@@ -1,0 +1,70 @@
+import { describe, expect, it, vi } from 'vitest';
+import { db, writeSaved } from './db';
+import { cooldownLeft, saveReport, sendReports } from './outbox';
+
+const reply = (status, body) => new Response(JSON.stringify(body), { status });
+const signIn = (id = 'u1') => writeSaved('account', { user: { id } });
+const queue = (id, extra = {}) =>
+  db.outbox.add({ id, userId: 'u1', vehicleId: 1, stopId: 2, note: '', seenAt: 1000, state: 'pending', reason: '', ...extra });
+
+describe('saving a report', () => {
+  it('keeps the time it was seen and starts the cooldown', async () => {
+    const id = await saveReport({ userId: 'u1', vehicleId: 1, stopId: 2, note: ' full ' });
+    expect(await db.outbox.get(id)).toMatchObject({ note: 'full', state: 'pending' });
+    expect(await cooldownLeft('u1')).toBeGreaterThan(299_000);
+    await expect(saveReport({ userId: 'u1', vehicleId: 1, stopId: 3 })).rejects.toThrow(/wait/);
+    expect(await cooldownLeft('u2')).toBe(0);
+  });
+
+  it('ignores a cooldown from the future', async () => {
+    await writeSaved('lastReport:u1', Date.now() + 9_999_999);
+    expect(await cooldownLeft('u1')).toBe(0);
+  });
+});
+
+describe('sending reports', () => {
+  it('sends oldest first and removes what was accepted', async () => {
+    await signIn();
+    await queue('new', { seenAt: 2000 });
+    await queue('old', { seenAt: 1000 });
+    const fetch = vi.fn(async () => reply(201, {}));
+    vi.stubGlobal('fetch', fetch);
+    expect(await sendReports()).toEqual({ sent: 2, rejected: 0 });
+    expect(fetch.mock.calls.map(([, init]) => JSON.parse(init.body).id)).toEqual(['old', 'new']);
+    expect(await db.outbox.count()).toBe(0);
+  });
+
+  it.each([
+    ['no signal', () => Promise.reject(new TypeError('offline'))],
+    ['a server error', async () => reply(500, { error: {} })],
+    ['a Wi-Fi sign-in page', async () => new Response('<html>', { status: 200 })],
+    ['an expired session', async () => reply(401, { error: { code: 'SIGN_IN_REQUIRED' } })],
+  ])('keeps reports after %s', async (_name, respond) => {
+    await signIn();
+    await queue('a');
+    vi.stubGlobal('fetch', vi.fn(respond));
+    expect(await sendReports()).toEqual({ sent: 0, rejected: 0 });
+    expect(await db.outbox.get('a')).toMatchObject({ state: 'pending' });
+  });
+
+  it('marks a refused report with the reason and still sends the next one', async () => {
+    await signIn();
+    await queue('a');
+    await queue('b', { seenAt: 2000 });
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(reply(409, { error: { code: 'COOLDOWN', message: 'Too soon.' } }))
+      .mockResolvedValueOnce(reply(201, {})));
+    expect(await sendReports()).toEqual({ sent: 1, rejected: 1 });
+    expect(await db.outbox.toArray()).toMatchObject([{ id: 'a', state: 'rejected', reason: 'Too soon.' }]);
+  });
+
+  it("never sends another student's reports from a shared phone", async () => {
+    await signIn('u2');
+    await queue('a');
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    await sendReports();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(await db.outbox.count()).toBe(1);
+  });
+});

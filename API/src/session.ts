@@ -14,7 +14,7 @@ async function sha256(text: string): Promise<string> {
 
 /** Admins are listed in ADMIN_EMAILS, so removing an address takes effect immediately. */
 export function isAdminEmail(env: Env, email: string): boolean {
-  const admins = env.ADMIN_EMAILS.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+  const admins = (env.ADMIN_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
   return admins.includes(email.toLowerCase());
 }
 

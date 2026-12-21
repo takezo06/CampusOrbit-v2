@@ -30,6 +30,7 @@ export default defineConfig({
     }),
   ],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
-  server: { proxy: { '/api': 'http://localhost:8787' } },
+  // changeOrigin stays off so the API sees the page's own address and accepts its writes.
+  server: { proxy: { '/api': { target: 'http://localhost:8787', changeOrigin: false } } },
   test: { environment: 'jsdom', setupFiles: ['./src/test/setup.js'], globals: true },
 });

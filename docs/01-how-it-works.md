@@ -1,99 +1,48 @@
-# CampusOrbit: how it works
+# How CampusOrbit works
 
-This is the plain-language version: what the app does and how its parts fit together. For frameworks, files, and endpoints, read [02-tech-stack.md](02-tech-stack.md).
+CampusOrbit answers one question: **where was the jeep last seen?** There is no GPS yet. Students who see a jeep report it, and everyone else sees the latest report and how old it is.
 
-## The idea
+## Reporting a sighting
 
-Students at UP Mindanao can't tell whether a campus jeep has just passed or is about to arrive. CampusOrbit lets them tell each other. Someone who sees a vehicle reports where it is, and everyone else can look up where it was last seen.
+1. Sign in with a UP Google account (`@up.edu.ph`).
+2. Choose the vehicle and the stop, and add a note such as "full" if it helps.
+3. The report is saved on the phone first, then sent.
 
-There is no GPS. Every position in the app is a sighting typed in by a person, so the data is only as fresh as the last report.
+With no signal, the report waits on the phone and goes out when the connection returns. It keeps the time the jeep was seen, so a late report never replaces a newer one. Reports more than 24 hours old are refused.
 
-## The main concepts
+On Android, waiting reports can often be sent even after the app is closed. On iPhones, they are sent the next time the app is open with signal.
 
-| Concept | Meaning |
+## What works without signal
+
+| Works offline | Needs a connection |
 |---|---|
-| **Ping** | One sighting: this vehicle, at this stop, at this time, with an optional note such as "full" |
-| **Vehicle** (or "unit") | A registered jeep or tricycle, with a plate number and a body number |
-| **Ikot / Toda** | The two vehicle types: *ikot* jeeps and *toda* tricycles |
-| **Location** | A named stop, such as CSM, Kalimudan, or Mintal. It has no map coordinates |
-| **Points and level** | The reward for pinging |
-| **Cooldown** | The wait between pings, which limits spam |
+| Opening the app after the first visit | New sightings |
+| The last downloaded sightings, with their age | Signing in or out |
+| Stops, vehicles and usual times | Confirming a sighting |
+| Saving a report | The leaderboard and admin pages |
 
-The interface uses space-themed wording for the same things: a "transmission" is a ping, and the "Command Center" is the user's dashboard.
+Open the app on Wi-Fi before heading out, so the phone has recent sightings.
 
-## Who uses it
+## Can a sighting be trusted?
 
-| Person | What they can do |
-|---|---|
-| **Guest** | Browse vehicles, their last known stops, and recent pings |
-| **Passenger** | Everything a guest can, plus send pings, earn points, and see a personal dashboard |
-| **Driver** | Exists as a label and is counted in the statistics. Has no features of its own |
-| **Admin** | Manage vehicles, locations, users, and pings in a separate admin site |
+- Every sighting shows its age. After 30 minutes it is marked **Old sighting**.
+- Other signed-in students can tap **I see it too** within 30 minutes.
+- Admins can hide false reports and suspend accounts.
+- Each student can report once every 5 minutes.
 
-Everyone who signs up becomes a passenger. Only an admin can change a role.
+## Points
 
-## The core loop
+Each report earns 10 points, up to 100 a day. Every 100 points is a level. Hidden reports lose their points. The leaderboard is only for signed-in students and shows first names and last initials.
 
-```mermaid
-flowchart TD
-    A[Student sees a jeep] --> B[Sends a ping]
-    B --> C{Cooldown over?}
-    C -- No --> D[Told to wait]
-    C -- Yes --> E[Sighting saved]
-    E --> F[Student earns points]
-    E --> G[Others see last stop]
-```
+## Usual times
 
-1. The student picks a vehicle and a stop, and can add a note.
-2. The system checks that they are logged in and haven't pinged too recently.
-3. The sighting is saved and the student gets 10 points.
-4. The vehicle's "last seen" stop becomes the one just reported.
+Every night the app works out when vehicles are usually seen at each stop: the hours with sightings on at least 3 different days in the last 28. This comes from student reports and is not an official schedule. It stays empty for the first days of the pilot.
 
-A vehicle's position isn't stored on the vehicle. The app works it out each time by finding that vehicle's newest ping.
+## Admins
 
-### Points and levels
+Admins can add vehicles and stops, switch them on or off, hide sightings and suspend students. Vehicles and stops are switched off, never deleted, so past sightings stay intact.
 
-Each ping earns 10 points, and every 100 points is a new level. A new user starts at level 1 and reaches level 2 after 10 pings. The admin site shows a top-10 leaderboard.
+## Not built yet
 
-## The three parts
-
-```mermaid
-flowchart TD
-    U[Students] --> W[Student website]
-    AD[Admins] --> P[Admin site]
-    W --> S[Server]
-    P --> S
-    S --> DB[(Database)]
-```
-
-- **The student website** is what students see. It stores no transport data and asks the server for everything.
-- **The server** holds the rules: who can log in, who can ping, and how points work.
-- **The admin site** is part of the server and has its own login.
-
-## The student website, page by page
-
-| Page | Purpose |
-|---|---|
-| **Home** | Recent sightings, a quick ping form, a summary of your progress, and campus statistics. Refreshes every 30 seconds |
-| **Units** | All vehicles, split into jeeps and tricycles, with last stop, note, time, and status. "Details" shows the last five sightings |
-| **Ping Now** | The full ping form |
-| **Dashboard** | Your level, points, and ten most recent pings |
-| **About** | The project's story and team |
-| **Login / Sign up** | Account access. Sign up asks for an `@up.edu.ph` address |
-
-Only Home refreshes itself. Other pages load their data once, when opened.
-
-A vehicle's "Active" status is a switch set by an admin. It doesn't reflect whether anyone has seen the vehicle lately.
-
-## What works today
-
-The design above is what the code is meant to do. The current version doesn't fully get there:
-
-- **Sending a ping fails.** The server never fills in the vehicle type that the database requires. This is the app's central feature.
-- **On a Linux server, the list of recent pings fails too**, because of a folder-name mismatch.
-- **Signing up doesn't log you in.** The new account works, but you must then log in by hand.
-- **Guests don't see the home page statistics**, because the server only gives them to logged-in users.
-- **The website's own admin pages are mock-ups** showing sample data, and anyone can open them. The separate admin site is the real one.
-- **Some things on screen aren't built:** Google sign-in, password recovery, "remember username", and the claim that pings expire after 30 minutes.
-
-Causes and fixes are in [Known issues](02-tech-stack.md#known-issues).
+- **Live tracking** with ESP32 devices. The database already has room for it.
+- **Tricycles.** They are supported but switched off for the ikot pilot.

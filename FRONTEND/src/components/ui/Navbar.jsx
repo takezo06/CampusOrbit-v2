@@ -1,154 +1,87 @@
-import React, { useState, useRef, useEffect } from 'react';
-// FIX: Ensure useLocation is imported
-import { NavLink, useNavigate, useLocation } from 'react-router-dom'; 
-import api from '../../utils/api'; 
+import { useEffect, useRef, useState } from 'react';
+import { FaBars, FaXmark } from 'react-icons/fa6';
+import { NavLink, useLocation } from 'react-router-dom';
 import orbitLogo from '../../assets/orbit.png';
-import upminLogo from '../../assets/up.png';
+import upLogo from '../../assets/up.webp';
+import { useAccount } from '@/hooks/useAccount';
 
-const Navbar = () => {
-  const navigate = useNavigate();
-  const location = useLocation(); 
-  const [isUserOpen, setIsUserOpen] = useState(false);
-  const [userName, setUserName] = useState(null);
-  const userRef = useRef(null);
+const linkClass = ({ isActive }) =>
+  `flex min-h-[44px] items-center rounded-lg px-3 py-2 text-base font-semibold text-white transition-colors ${
+    isActive ? 'bg-white !text-maroon-dark' : 'hover:bg-white/10'
+  }`;
 
-  // 1. Create a reactive state for authentication
-  const [isAuthenticated, setIsAuthenticated] = useState(!!localStorage.getItem('orbit_token'));
-
-  // 2. Re-check authentication whenever the URL changes
-  useEffect(() => {
-    const token = localStorage.getItem('orbit_token');
-    setIsAuthenticated(!!token);
-
-    if (token) {
-      api.get('/auth/me')
-        .then(res => setUserName(res.data.data.name))
-        .catch(() => {
-            // Clear invalid token
-            localStorage.removeItem('orbit_token');
-            setIsAuthenticated(false);
-        });
-    } else {
-      setUserName(null);
-    }
-  }, [location.pathname]); // Re-verify on every page navigation
+export default function Navbar() {
+  const { account } = useAccount();
+  const location = useLocation();
+  // The menu remembers the page it was opened on. Navigating to another page closes it
+  // without an extra state update, so it cannot cover the new page.
+  const [menuPath, setMenuPath] = useState(null);
+  const menuOpen = menuPath === location.pathname;
+  const buttonRef = useRef(null);
 
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (userRef.current && !userRef.current.contains(event.target)) {
-        setIsUserOpen(false);
-      }
+    if (!menuOpen) return undefined;
+    const onKey = (event) => {
+      if (event.key !== 'Escape') return;
+      setMenuPath(null);
+      buttonRef.current?.focus();
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
-  const handleLogout = async () => {
-    try {
-      await api.post('/auth/logout'); //
-    } catch (err) {
-      console.error("Logout failed on server.");
-    } finally {
-      // Clear all potential keys to be safe
-      localStorage.removeItem('orbit_token');
-      localStorage.removeItem('token');
-      localStorage.removeItem('user_role');
-      
-      // Update local state immediately
-      setIsAuthenticated(false);
-      setUserName(null);
-      setIsUserOpen(false);
-      
-      navigate('/');
-    }
-  };
-
-  const navLinks = [
-    { label: "Home", path: "/" },
-    { label: "Units", path: "/units" },
-    { label: "Ping Now", path: "/ping" },
-    { label: "About", path: "/about" },
-    { label: "Dashboard", path: "/dashboard" }
+  const links = [
+    { to: '/', label: 'Home' },
+    { to: '/vehicles', label: 'Vehicles' },
+    { to: '/report', label: 'Report' },
+    { to: '/about', label: 'About' },
+    account ? { to: '/dashboard', label: 'My account' } : { to: '/login', label: 'Sign in' },
+    ...(account?.user.isAdmin ? [{ to: '/admin', label: 'Admin' }] : []),
   ];
 
   return (
-    <nav className="flex items-center justify-between py-4 bg-[#840000] text-white shadow-lg sticky top-0 z-[1000]" style={{ paddingLeft: 'var(--page-px)', paddingRight: 'var(--page-px)' }}>
-      <div className="flex items-center gap-4">
-        <NavLink to="/"><img src={orbitLogo} alt="Orbit" className="h-[40px] object-contain" /></NavLink>
-        <div className="w-[1px] h-6 bg-white/20" /> 
-        <img src={upminLogo} alt="UPMin" className="h-10 object-contain" />
-      </div>
+    <header className="sticky top-0 z-50 bg-maroon text-white shadow-md">
+      <nav aria-label="Main" className="orbit-container flex items-center justify-between gap-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <NavLink to="/" className="flex shrink-0 items-center rounded-md">
+            <img src={orbitLogo} alt="CampusOrbit home" className="h-9 w-auto object-contain" />
+          </NavLink>
+          <span aria-hidden="true" className="h-6 w-px bg-white/25" />
+          <img src={upLogo} alt="UP Mindanao" className="h-9 w-auto shrink-0 object-contain" />
+        </div>
 
-      <div className="flex items-center gap-8">
-        <div className="flex items-center gap-1">
-          {navLinks.map((link) => (
-            <NavLink
-              key={link.path}
-              to={link.path}
-              className={({ isActive }) => 
-                `px-4 py-1.5 text-[16px] text-white transition-all rounded-md font-medium ${
-                  isActive ? "bg-white !text-[#4e0000] font-bold shadow-sm" : "hover:bg-white/10"
-                }`
-              }
-            >
-              {link.label}
-            </NavLink>
+        <ul className="hidden items-center gap-1 md:flex">
+          {links.map((link) => (
+            <li key={link.to}>
+              <NavLink to={link.to} className={linkClass}>{link.label}</NavLink>
+            </li>
           ))}
-        </div>
-        
-        <div className="relative" ref={userRef}>
-          <div 
-            onClick={() => setIsUserOpen(!isUserOpen)}
-            className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-all ${
-              isUserOpen ? "bg-white text-[#840000]" : "bg-white/10 text-white hover:bg-white/20"
-            }`}
-          >
-            <i className="fa-solid fa-user"></i>
-          </div>
+        </ul>
 
-          {isUserOpen && (
-            <div className="absolute top-[50px] right-0 w-[220px] bg-white rounded-xl shadow-2xl py-3 flex flex-col border border-gray-100 z-[100]">
-              {isAuthenticated ? (
-                <>
-                  <div className="px-5 py-2 border-b border-gray-50 mb-1">
-                    <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest">Logged in as</p>
-                    <p className="text-[#4e0000] font-bold truncate text-base">{userName || "User Account"}</p>
-                  </div>
-                  <button 
-                    onClick={() => { navigate('/dashboard'); setIsUserOpen(false); }}
-                    className="w-full px-5 py-2 text-left text-[14px] font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-3"
-                  >
-                    <i className="fa-solid fa-gauge text-xs"></i> My Dashboard
-                  </button>
-                  <button 
-                    onClick={handleLogout}
-                    className="w-full px-5 py-2 text-left text-[14px] font-bold text-red-600 hover:bg-red-50 flex items-center gap-3"
-                  >
-                    <i className="fa-solid fa-right-from-bracket text-xs"></i> Log Out
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button 
-                    onClick={() => { navigate('/login'); setIsUserOpen(false); }}
-                    className="w-full px-5 py-2 text-left text-[14px] font-bold text-[#840000] hover:bg-gray-50 flex items-center gap-3"
-                  >
-                    <i className="fa-solid fa-right-to-bracket text-xs"></i> Login
-                  </button>
-                  <button 
-                    onClick={() => { navigate('/signup'); setIsUserOpen(false); }}
-                    className="w-full px-5 py-2 text-left text-[14px] font-medium text-[#757373] hover:bg-gray-50 flex items-center gap-3"
-                  >
-                    <i className="fa-solid fa-user-plus text-xs"></i> Sign Up
-                  </button>
-                </>
-              )}
-            </div>
-          )}
+        <button
+          ref={buttonRef}
+          type="button"
+          className="flex h-11 w-11 items-center justify-center rounded-lg text-white hover:bg-white/10 md:hidden"
+          aria-expanded={menuOpen}
+          aria-controls="mobile-menu"
+          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          onClick={() => setMenuPath(menuOpen ? null : location.pathname)}
+        >
+          {menuOpen ? <FaXmark aria-hidden="true" className="text-xl" /> : <FaBars aria-hidden="true" className="text-xl" />}
+        </button>
+      </nav>
+
+      {menuOpen && (
+        <div id="mobile-menu" className="border-t border-white/15 bg-maroon md:hidden">
+          <ul className="orbit-container flex flex-col gap-1 py-3">
+            {links.map((link) => (
+              <li key={link.to}>
+                <NavLink to={link.to} className={linkClass}>{link.label}</NavLink>
+              </li>
+            ))}
+          </ul>
         </div>
-      </div>
-    </nav>
+      )}
+    </header>
   );
-};
-
-export default Navbar;
+}

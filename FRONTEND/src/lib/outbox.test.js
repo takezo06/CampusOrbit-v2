@@ -58,6 +58,16 @@ describe('sending reports', () => {
     expect(await db.outbox.toArray()).toMatchObject([{ id: 'a', state: 'rejected', reason: 'Too soon.' }]);
   });
 
+  it.each([['UNKNOWN_STOP', 0], ['COOLDOWN', 299_000]])('after a %s refusal the wait is at least %i ms', async (code, atLeast) => {
+    await signIn();
+    await saveReport({ userId: 'u1', vehicleId: 1, stopId: 1 });
+    vi.stubGlobal('fetch', vi.fn(async () => reply(422, { error: { code, message: 'No.' } })));
+    await sendReports();
+    const left = await cooldownLeft('u1');
+    if (atLeast === 0) expect(left).toBe(0);
+    else expect(left).toBeGreaterThan(atLeast);
+  });
+
   it("never sends another student's reports from a shared phone", async () => {
     await signIn('u2');
     await queue('a');

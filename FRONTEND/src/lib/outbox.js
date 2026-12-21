@@ -26,6 +26,12 @@ export async function saveReport({ userId, vehicleId, stopId, note = '' }) {
 
 export const discardReport = (id) => db.outbox.delete(id);
 
+/** A refused report should not make the student wait, unless a newer report started the cooldown. */
+async function endCooldown(userId, seenAt) {
+  const key = `lastReport:${userId}`;
+  if ((await readSaved(key)) === seenAt) await db.saved.delete(key);
+}
+
 async function sendPending() {
   const result = { sent: 0, rejected: 0 };
   const account = await readSaved('account');
@@ -41,6 +47,7 @@ async function sendPending() {
     } catch (error) {
       if (error.isTemporary || error.status === 401) break;
       await db.outbox.update(id, { state: 'rejected', reason: error.message });
+      if (error.code !== 'COOLDOWN') await endCooldown(account.user.id, seenAt);
       result.rejected += 1;
     }
   }

@@ -5,23 +5,19 @@ export default {
     extend: {
       colors: {
         maroon: {
-          DEFAULT: '#8B0000',
-          dark:    '#5C0000',
-          soft:    '#B22222',
+          DEFAULT: '#840000',
+          dark: '#4e0000',
         },
-        'orbit-green': {
-          DEFAULT: '#2D6A4F',
-          dark:    '#1B4332',
+        green: {
+          DEFAULT: '#003a00',
         },
-        surface: '#F8F8F8',
+        ink: '#1e1e1e',
+        muted: '#5f5c5c',
+        line: '#dbdbdb',
+        wash: '#f3f3f3',
       },
       fontFamily: {
-        sans:    ['DM Sans', 'sans-serif'],
-        display: ['Sora', 'sans-serif'],
-        mono:    ['JetBrains Mono', 'monospace'],
-      },
-      boxShadow: {
-        card: '0 1px 4px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.04)',
+        sans: ['Plus Jakarta Sans Variable', 'sans-serif'],
       },
     },
   },

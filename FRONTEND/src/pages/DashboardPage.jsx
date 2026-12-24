@@ -1,104 +1,185 @@
-import React from 'react';
-import { useDashboardLogic } from '../features/dashboard/useDashboardLogic';
-import { cn } from '../utils/cn';
+import { useState } from 'react';
+import { POINTS_PER_LEVEL } from '@shared/rules';
+import { useQuery } from '@tanstack/react-query';
+import { Navigate } from 'react-router-dom';
+import { useAccount } from '@/account/useAccount';
+import { api } from '@/lib/api';
+import { queryKeys } from '@/lib/queryKeys';
+import { plural } from '@/lib/text';
+import { formatDateTime } from '@/lib/time';
+import { discardReport } from '@/reports/outbox';
+import { useOutbox } from '@/reports/useReports';
+import { useTransit } from '@/transit/useTransit';
+import ErrorMessage from '@/ui/ErrorMessage';
+import Page from '@/ui/Page';
 
-const DashboardPage = () => {
-    const { userData, globalStats, dashboardData, progressPercentage, loading, error } = useDashboardLogic();
+export default function DashboardPage() {
+  const { account, isLoaded } = useAccount();
 
-    if (loading) return <div className="flex min-h-screen items-center justify-center font-bold text-[#840000] animate-pulse">Establishing Connection...</div>;
-    if (error) return <div className="flex min-h-screen items-center justify-center text-red-600 font-bold">{error}</div>;
+  if (!isLoaded) return <Page title="My account"><p className="text-muted">Loading...</p></Page>;
+  if (!account) return <Navigate to="/login" replace />;
 
-    return (
-        <main className="w-full max-w-[1700px] px-[120px] pt-16 flex flex-col items-start gap-12 mx-auto select-none pb-20">
-            
-            <div className="flex flex-col gap-2">
-                <h1 className="font-body font-bold text-[86px] text-[#1e1e1e] tracking-tight leading-none">Command Center</h1>
-                <p className="font-body text-[24px] text-[#757373]">
-                    Safe travels, <span className="text-[#840000] font-bold">{userData?.name}</span>
-                </p>
-            </div>
+  return (
+    <Page title="My account">
+      <div className="orbit-card flex flex-col gap-2">
+        <p className="break-words text-2xl font-bold">{account.user.name}</p>
+        <p className="break-all text-muted">{account.user.email}</p>
+      </div>
+      <Level {...account} />
+      <SavedReports userId={account.user.id} />
+      <RecentReports reports={account.recent} />
+      <Leaderboard />
+      <SignOut userId={account.user.id} />
+    </Page>
+  );
+}
 
-            <div className="w-full grid grid-cols-1 lg:grid-cols-3 gap-10">
-                <div className="lg:col-span-2 flex flex-col gap-10">
-                    
-                    {/* User Rank & Progress */}
-                    <div className="bg-white border border-[#dbdbdb] rounded-[35px] p-12 shadow-sm relative overflow-hidden">
-                        <div className="absolute top-0 right-0 p-8 opacity-10">
-                            <i className="fa-solid fa-satellite-dish text-[120px]"></i>
-                        </div>
-                        <div className="flex justify-between items-end mb-8">
-                            <div>
-                                <span className="font-body font-bold text-[#757373] uppercase text-[14px] tracking-widest">Orbital Status</span>
-                                <h2 className="font-display font-bold text-[56px] text-[#840000] leading-none">Level {userData?.level || 1}</h2>
-                            </div>
-                            <div className="text-right">
-                                <div className="font-mono text-[24px] font-bold">{userData?.points || 0} XP</div>
-                                <div className="text-[12px] text-[#757373] uppercase font-bold">Total Transmissions: {dashboardData?.ping_count}</div>
-                            </div>
-                        </div>
-                        <div className="w-full h-[20px] bg-[#f2f2f2] rounded-full overflow-hidden">
-                            <div 
-                                className="h-full bg-gradient-to-r from-[#4e0000] to-[#840000] transition-all duration-1000" 
-                                style={{ width: `${progressPercentage}%` }} 
-                            />
-                        </div>
-                    </div>
+function Level({ level, points, pointsToNextLevel }) {
+  return (
+    <div className="orbit-card flex flex-col gap-4">
+      <p className="text-xl font-bold">Level {level} · {points} points</p>
+      <progress
+        value={POINTS_PER_LEVEL - pointsToNextLevel}
+        max={POINTS_PER_LEVEL}
+        aria-label="Progress to the next level"
+        className="h-4 w-full"
+      />
+      <p className="text-muted">{pointsToNextLevel} points to level {level + 1}</p>
+    </div>
+  );
+}
 
-                    {/* Recent Transmissions (Live Data) */}
-                    <div className="bg-white border border-[#dbdbdb] rounded-[35px] p-10 shadow-sm">
-                        <h3 className="font-display font-bold text-[28px] mb-8">Recent History</h3>
-                        <div className="flex flex-col gap-4">
-                            {dashboardData?.recent_pings?.length > 0 ? (
-                                dashboardData.recent_pings.map((ping) => (
-                                    <div key={ping.ping_id} className="flex items-center justify-between p-6 bg-[#fcfcfc] rounded-2xl border border-[#eeeeee]">
-                                        <div className="flex items-center gap-6">
-                                            <div className="w-12 h-12 bg-[#840000]/10 rounded-full flex items-center justify-center text-[#840000]">
-                                                <i className="fa-solid fa-location-dot"></i>
-                                            </div>
-                                            <div>
-                                                <p className="font-bold text-[18px]">{ping.location?.location_name}</p>
-                                                <p className="text-[14px] text-[#757373]">Unit: {ping.vehicle?.plate_number}</p>
-                                            </div>
-                                        </div>
-                                        <span className="font-mono text-[14px] text-gray-400">{new Date(ping.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                                    </div>
-                                ))
-                            ) : (
-                                <p className="text-center py-10 text-[#757373] italic">No transmissions recorded yet. Start pinging to earn points!</p>
-                            )}
-                        </div>
-                    </div>
-                </div>
+function Section({ title, urgent = false, children }) {
+  return (
+    <section aria-label={title} className="orbit-card flex flex-col gap-4">
+      <h2 className={`text-xl font-bold ${urgent ? 'text-maroon' : ''}`}>{title}</h2>
+      {children}
+    </section>
+  );
+}
 
-                {/* Sidebar Stats */}
-                <div className="flex flex-col gap-8">
-                    <div className="bg-[#840000] rounded-[35px] p-10 text-white shadow-xl">
-                        <div className="font-mono font-bold text-[56px] leading-tight">{globalStats?.active_vehicles || 0}</div>
-                        <div className="font-body text-[14px] uppercase font-bold opacity-70 tracking-widest">Active Fleet Units</div>
-                        <hr className="my-6 opacity-20" />
-                        <div className="font-mono font-bold text-[56px] leading-tight">{globalStats?.active_locations || 0}</div>
-                        <div className="font-body text-[14px] uppercase font-bold opacity-70 tracking-widest">Verified Stops</div>
-                    </div>
+const itemClass = 'flex flex-col gap-2 break-words border-t border-line pt-3';
 
-                    <div className="bg-white border border-[#dbdbdb] rounded-[35px] p-10 shadow-sm">
-                        <h3 className="font-display font-bold text-[24px] mb-6">Network Health</h3>
-                        <div className="flex flex-col gap-6">
-                            <div className="flex items-center gap-4">
-                                <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse"></div>
-                                <p className="text-sm font-bold text-green-700">Database Sync: ACTIVE</p>
-                            </div>
-                            <div className="p-6 bg-[#f9f9f9] rounded-2xl border-l-4 border-l-[#840000]">
-                                <p className="text-xs text-[#757373] uppercase font-bold mb-2">Transit Tip</p>
-                                <p className="text-sm leading-relaxed text-[#1e1e1e]">
-                                    Pings expire after 30 minutes of inactivity. Keep the orbit updated to help your fellow passengers!
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </main>
+function SavedReports({ userId }) {
+  const { waiting, rejected } = useOutbox(userId);
+  const { plateNumber, stopName } = useTransit();
+  const summary = (report) =>
+    `${plateNumber(report.vehicleId)}, ${stopName(report.stopId)}, ${formatDateTime(report.seenAt)}`;
+
+  return (
+    <>
+      {waiting.length > 0 && (
+        <Section title="Waiting to send">
+          <ul className="flex list-none flex-col gap-3 p-0">
+            {waiting.map((report) => <li key={report.id} className={itemClass}>{summary(report)}</li>)}
+          </ul>
+        </Section>
+      )}
+      {rejected.length > 0 && (
+        <Section title="Not accepted" urgent>
+          <ul className="flex list-none flex-col gap-3 p-0">
+            {rejected.map((report) => (
+              <li key={report.id} className={itemClass}>
+                <p>{summary(report)}</p>
+                <p className="text-muted">{report.reason}</p>
+                <button type="button" onClick={() => discardReport(report.id)} className="orbit-btn-outline self-start">
+                  Dismiss
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+    </>
+  );
+}
+
+function RecentReports({ reports }) {
+  return (
+    <Section title="Recent reports">
+      {reports.length === 0 ? (
+        <p className="text-muted">You have not made any reports yet.</p>
+      ) : (
+        <ul className="flex list-none flex-col gap-3 p-0">
+          {reports.map((report) => (
+            <li key={report.id} className="break-words border-t border-line pt-3">
+              <p>{report.plateNumber}, {report.stopName}, {formatDateTime(report.seenAt)}</p>
+              <p className="text-muted">{report.hidden ? 'Hidden by an admin' : `+${report.points} points`}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+function Leaderboard() {
+  const { data, isError } = useQuery({ queryKey: queryKeys.leaderboard, queryFn: () => api('/leaderboard') });
+
+  let body;
+  if (!data) body = <p className="text-muted">{isError ? 'Connect to see the leaderboard.' : 'Loading...'}</p>;
+  else if (data.leaders.length === 0) body = <p className="text-muted">No points yet.</p>;
+  else {
+    body = (
+      <ol className="flex list-none flex-col gap-2 p-0">
+        {data.leaders.map((leader, index) => (
+          <li key={index} className="flex justify-between gap-4 break-words">
+            <span>
+              {leader.rank}. {leader.name}
+              {leader.isYou && ' (you)'}
+            </span>
+            <span className="shrink-0">{leader.points} points</span>
+          </li>
+        ))}
+      </ol>
     );
-};
+  }
+  return <Section title="Top reporters">{body}</Section>;
+}
 
-export default DashboardPage;
+function SignOut({ userId }) {
+  const { signOut } = useAccount();
+  const { waiting } = useOutbox(userId);
+  const [askFirst, setAskFirst] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function doSignOut() {
+    setBusy(true);
+    setError(null);
+    try {
+      await signOut();
+    } catch (failure) {
+      setError(failure.isTemporary ? new Error('You need a connection to sign out.') : failure);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {askFirst ? (
+        <div className="orbit-card flex flex-col gap-4 border-maroon">
+          <p>
+            {plural(waiting.length, "report hasn't", "reports haven't")} been sent.{' '}
+            {waiting.length === 1 ? 'It' : 'They'} will stay on this phone until you sign in again.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" onClick={doSignOut} disabled={busy} className="orbit-btn-maroon">Sign out anyway</button>
+            <button type="button" onClick={() => setAskFirst(false)} className="orbit-btn-outline">Cancel</button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => (waiting.length > 0 ? setAskFirst(true) : doSignOut())}
+          className="orbit-btn-maroon self-start"
+        >
+          Sign out
+        </button>
+      )}
+      <ErrorMessage error={error} />
+    </div>
+  );
+}

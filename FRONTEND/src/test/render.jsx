@@ -6,11 +6,12 @@ import { vi } from 'vitest';
 /** Renders a page with routing and data fetching, as the real app does. */
 export function renderPage(element, { path = '/' } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>{element}</MemoryRouter>
     </QueryClientProvider>,
   );
+  return { ...view, client };
 }
 
 /**

@@ -3,6 +3,7 @@ import { EMAIL_DOMAIN, NOTE_MAX } from '@shared/rules';
 import { Link } from 'react-router-dom';
 import { useAccount } from '@/account/useAccount';
 import TransitGate from '@/transit/TransitGate';
+import { useTransit } from '@/transit/useTransit';
 import Field from '@/ui/Field';
 import Page from '@/ui/Page';
 import { useCooldown, useReport } from './useReports';
@@ -15,9 +16,7 @@ export default function ReportPage() {
       {isLoaded && (
         <div className="orbit-card flex max-w-xl flex-col gap-6">
           {account ? (
-            <TransitGate>
-              {({ vehicles, stops }) => <ReportForm userId={account.user.id} vehicles={vehicles} stops={stops} />}
-            </TransitGate>
+            <ReportForm userId={account.user.id} />
           ) : (
             <>
               <p>
@@ -45,7 +44,8 @@ const MESSAGES = {
   failed: (reason) => reason,
 };
 
-function ReportForm({ userId, vehicles, stops }) {
+function ReportForm({ userId }) {
+  const { vehicles, stops } = useTransit();
   const report = useReport();
   const waitMs = useCooldown(userId);
   const cooling = waitMs > 0;
@@ -56,8 +56,6 @@ function ReportForm({ userId, vehicles, stops }) {
   const [problems, setProblems] = useState({});
   const [outcome, setOutcome] = useState(null);
   const [busy, setBusy] = useState(false);
-  // State only changes on the next render, which is too late to stop a quick second click.
-  const sending = useRef(false);
   const vehicleField = useRef(null);
   const stopField = useRef(null);
 
@@ -66,7 +64,6 @@ function ReportForm({ userId, vehicles, stops }) {
 
   async function submit(event) {
     event.preventDefault();
-    if (sending.current) return;
 
     const found = {};
     if (!vehicleId) found.vehicle = 'Choose a vehicle.';
@@ -75,7 +72,6 @@ function ReportForm({ userId, vehicles, stops }) {
     if (found.vehicle) return vehicleField.current.focus();
     if (found.stop) return stopField.current.focus();
 
-    sending.current = true;
     setBusy(true);
     setOutcome(null);
     try {
@@ -89,64 +85,68 @@ function ReportForm({ userId, vehicles, stops }) {
     } catch (error) {
       setOutcome({ status: 'failed', reason: error.message });
     } finally {
-      sending.current = false;
       setBusy(false);
     }
   }
 
   return (
     <>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-6">
-        <Field
-          as="select"
-          label="Vehicle"
-          ref={vehicleField}
-          value={vehicleId}
-          onChange={(event) => {
-            setVehicleChoice(event.target.value);
-            setProblems((current) => ({ ...current, vehicle: undefined }));
-          }}
-          problem={problems.vehicle}
-        >
-          <option value="">Choose a vehicle</option>
-          {vehicles.map((vehicle) => (
-            <option key={vehicle.id} value={vehicle.id}>
-              {vehicle.plateNumber} (body no. {vehicle.bodyNumber})
-            </option>
-          ))}
-        </Field>
+      {/* Only the fields are inside the gate, so a note and the last result survive the list becoming empty. */}
+      <TransitGate>
+        {() => (
+          <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+            <Field
+              as="select"
+              label="Vehicle"
+              ref={vehicleField}
+              value={vehicleId}
+              onChange={(event) => {
+                setVehicleChoice(event.target.value);
+                setProblems((current) => ({ ...current, vehicle: undefined }));
+              }}
+              problem={problems.vehicle}
+            >
+              <option value="">Choose a vehicle</option>
+              {vehicles.map((vehicle) => (
+                <option key={vehicle.id} value={vehicle.id}>
+                  {vehicle.plateNumber} (body no. {vehicle.bodyNumber})
+                </option>
+              ))}
+            </Field>
 
-        <Field
-          as="select"
-          label="Stop"
-          ref={stopField}
-          value={stopChoice}
-          onChange={(event) => {
-            setStopChoice(event.target.value);
-            setProblems((current) => ({ ...current, stop: undefined }));
-          }}
-          problem={problems.stop}
-        >
-          <option value="">Choose a stop</option>
-          {stops.map((stop) => (
-            <option key={stop.id} value={stop.id}>{stop.name}</option>
-          ))}
-        </Field>
+            <Field
+              as="select"
+              label="Stop"
+              ref={stopField}
+              value={stopChoice}
+              onChange={(event) => {
+                setStopChoice(event.target.value);
+                setProblems((current) => ({ ...current, stop: undefined }));
+              }}
+              problem={problems.stop}
+            >
+              <option value="">Choose a stop</option>
+              {stops.map((stop) => (
+                <option key={stop.id} value={stop.id}>{stop.name}</option>
+              ))}
+            </Field>
 
-        <Field
-          as="textarea"
-          label="Note (optional)"
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-          maxLength={NOTE_MAX}
-          rows={3}
-          hint={`${note.length} of ${NOTE_MAX} characters`}
-        />
+            <Field
+              as="textarea"
+              label="Note (optional)"
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              maxLength={NOTE_MAX}
+              rows={3}
+              hint={`${note.length} of ${NOTE_MAX} characters`}
+            />
 
-        <button type="submit" disabled={cooling || busy} className="orbit-btn-maroon self-start">
-          {busy ? 'Sending...' : cooling ? `You can report again in ${formatCountdown(waitMs)}` : 'Report sighting'}
-        </button>
-      </form>
+            <button type="submit" disabled={cooling || busy} className="orbit-btn-maroon self-start">
+              {busy ? 'Sending...' : cooling ? `You can report again in ${formatCountdown(waitMs)}` : 'Report sighting'}
+            </button>
+          </form>
+        )}
+      </TransitGate>
 
       <p role="status" className="break-words">{outcome && MESSAGES[outcome.status](outcome.reason)}</p>
     </>

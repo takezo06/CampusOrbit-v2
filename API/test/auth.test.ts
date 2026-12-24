@@ -124,6 +124,19 @@ describe('POST /api/auth/dev', () => {
     expect(admin.status).toBe(200);
   });
 
+  it('stores only a SHA-256 hash of the session token', async () => {
+    const res = await call('/api/auth/dev', { method: 'POST', body: { email: 'sam@up.edu.ph' } });
+    const token = sessionCookie(res)!.split('=')[1];
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+    expect(await env.DB.prepare('SELECT token_hash FROM sessions').first('token_hash')).toBe(Buffer.from(digest).toString('hex'));
+  });
+
+  it('refuses a session that has expired', async () => {
+    const cookie = sessionCookie(await call('/api/auth/dev', { method: 'POST', body: { email: 'admin@up.edu.ph' } }))!;
+    await env.DB.prepare('UPDATE sessions SET expires_at = ?').bind(Date.now() - 1).run();
+    expect((await call('/api/admin/vehicles', { cookie })).status).toBe(401);
+  });
+
   it('refuses other domains', async () => {
     const res = await call('/api/auth/dev', { method: 'POST', body: { email: 'someone@gmail.com' } });
     expect(res.status).toBe(403);

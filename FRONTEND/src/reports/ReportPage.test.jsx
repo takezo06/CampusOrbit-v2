@@ -61,6 +61,18 @@ it('makes only one request when the button is clicked twice quickly', async () =
   expect(requests(fetch, 'POST /sightings')).toHaveLength(1);
 });
 
+it('keeps the note when the last vehicle is switched off for a while', async () => {
+  await saveTransit();
+  await saveAccount();
+  fakeServer({});
+  renderPage(<ReportPage />, { path: '/report' });
+  await userEvent.type(await screen.findByLabelText('Note (optional)'), 'full');
+  await saveTransit([]);
+  await screen.findByText('No vehicles are running in the pilot right now.');
+  await saveTransit();
+  expect(await screen.findByLabelText('Note (optional)')).toHaveValue('full');
+});
+
 it('moves focus to the first missing choice', async () => {
   await saveTransit([vehicle(), vehicle({ id: 2, plateNumber: 'ABC123', bodyNumber: '02' })]);
   await saveAccount();

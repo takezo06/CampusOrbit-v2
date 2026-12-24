@@ -1,11 +1,10 @@
-import { z } from 'zod';
 import { EMAIL_DOMAIN } from '../../SHARED/rules';
 import { ApiError } from './http';
 
 /** The email in lower case, or 403 WRONG_DOMAIN when it is not a UP address. */
 export function campusEmail(raw: string): string {
   const email = raw.toLowerCase();
-  if (!z.email().safeParse(email).success || !email.endsWith(`@${EMAIL_DOMAIN}`)) throw wrongDomain();
+  if (!email.endsWith(`@${EMAIL_DOMAIN}`)) throw wrongDomain();
   return email;
 }
 

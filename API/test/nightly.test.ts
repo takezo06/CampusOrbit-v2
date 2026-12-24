@@ -31,12 +31,14 @@ describe('runNightly', () => {
     ]);
   });
 
-  it('ignores sightings older than 28 days', async () => {
+  it('counts the last 28 days and nothing older', async () => {
     const me = await signedIn();
-    // 1 to 3 November is more than 28 days before NOW, so these fall outside the window.
-    for (const day of [1, 2, 3]) await addSighting({ userId: me.id, stopId: 6, seenAt: Date.UTC(2026, 10, day, 1) });
+    // 28 days before NOW is 02:00 in Manila on 25 November. These are all at 9 AM in Manila.
+    const november = (day: number) => Date.UTC(2026, 10, day, 1);
+    for (const day of [22, 23, 24]) await addSighting({ userId: me.id, stopId: 6, seenAt: november(day) });
+    for (const day of [25, 26, 27]) await addSighting({ userId: me.id, stopId: 7, seenAt: november(day) });
     await runNightly(env, NOW);
-    expect(await usual()).toEqual([]);
+    expect(await usual()).toEqual([{ stopId: 7, hour: 9, daysSeen: 3 }]);
   });
 
   it('removes usual times that stopped happening', async () => {

@@ -1,13 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { forgetSaved, writeSaved } from '@/lib/db';
 import { queryKeys } from '@/lib/queryKeys';
 import { useSaved } from '@/lib/useSaved';
+import { ACCOUNT_KEY, forgetAccount, saveAccount } from './savedAccount';
 
 async function refreshAccount() {
   const account = await api('/me');
-  if (account.user) await writeSaved('account', account);
-  else await forgetSaved('account');
+  if (account.user) await saveAccount(account);
+  else await forgetAccount();
   return account;
 }
 
@@ -19,7 +19,7 @@ async function refreshAccount() {
 export function useAccount() {
   const client = useQueryClient();
   useQuery({ queryKey: queryKeys.account, queryFn: refreshAccount, staleTime: 60_000 });
-  const saved = useSaved('account');
+  const saved = useSaved(ACCOUNT_KEY);
 
   return {
     isLoaded: saved !== undefined,
@@ -32,7 +32,7 @@ export function useAccount() {
     /** Needs a connection, because the server must end the session. Throws ApiError when offline. */
     signOut: async () => {
       await api('/auth/sign-out', { method: 'POST' });
-      await forgetSaved('account');
+      await forgetAccount();
       client.removeQueries({ queryKey: queryKeys.private });
     },
   };

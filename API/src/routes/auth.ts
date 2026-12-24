@@ -34,7 +34,7 @@ auth.post('/auth/google', async (c) => {
 
 auth.post('/auth/dev', async (c) => {
   if (!isDevLoginAllowed(c)) throw notFound();
-  const { email } = await readBody(c, z.object({ email: z.string().max(254) }));
+  const { email } = await readBody(c, z.object({ email: z.email().max(254) }));
   return signIn(c, { sub: null, email: campusEmail(email), name: null });
 });
 

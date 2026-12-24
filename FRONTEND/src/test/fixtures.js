@@ -1,3 +1,4 @@
+import { saveAccount as save } from '@/account/savedAccount';
 import { writeSaved } from '@/lib/db';
 
 export const stops = [
@@ -32,4 +33,4 @@ export const savedReport = (overrides = {}) => ({
 export const saveTransit = (vehicles = [vehicle()], minutesAgo = 0) =>
   writeSaved('transit', { stops, vehicles, fetchedAt: Date.now() - minutesAgo * 60_000, clockOffset: 0 });
 
-export const saveAccount = (account = student) => writeSaved('account', account);
+export const saveAccount = (account = student) => save(account);

@@ -16,6 +16,7 @@ export const POINTS_PER_LEVEL = 100;
 /** Usual times are worked out from this many days of reports. */
 export const USUAL_TIMES_DAYS = 28;
 
+/** A new type also needs a migration, because the database checks these, and a label in AdminVehicles.jsx. */
 export const VEHICLE_TYPES = ['ikot', 'toda'] as const;
 
 export const NOTE_MAX = 200;

@@ -1,4 +1,5 @@
 import { COOLDOWN_MS } from '@shared/rules';
+import { signedInUserId } from '@/account/savedAccount';
 import { api } from '@/lib/api';
 import { db, forgetSaved, readSaved, writeSaved } from '@/lib/db';
 
@@ -45,10 +46,10 @@ export async function reportOutcome(id) {
 export const discardReport = (id) => db.outbox.delete(id);
 
 async function sendPending() {
-  const account = await readSaved('account');
-  if (!account) return { sent: 0, waiting: 0 };
+  const userId = await signedInUserId();
+  if (!userId) return { sent: 0, waiting: 0 };
 
-  const reports = await db.outbox.where('userId').equals(account.user.id).sortBy('seenAt');
+  const reports = await db.outbox.where('userId').equals(userId).sortBy('seenAt');
   const pending = reports.filter((report) => report.state === 'pending');
   let sent = 0;
   let rejected = 0;
@@ -61,7 +62,7 @@ async function sendPending() {
     } catch (error) {
       if (error.isTemporary || error.status === 401) break;
       await db.outbox.update(id, { state: 'rejected', reason: error.message });
-      if (error.code !== 'COOLDOWN') await endCooldown(account.user.id, seenAt);
+      if (error.code !== 'COOLDOWN') await endCooldown(userId, seenAt);
       rejected += 1;
     }
   }

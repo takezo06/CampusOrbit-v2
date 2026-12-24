@@ -38,13 +38,15 @@ it('names a stop that is no longer in the list instead of crashing', async () =>
   await screen.findByText('Unknown stop');
 });
 
-it('marks a sighting older than 30 minutes as old, with a text label', async () => {
-  await saveTransit([vehicle({ sightings: [sighting({ seenAt: Date.now() - 45 * 60_000 })] })]);
+it('marks a sighting older than 30 minutes as old and does not offer to confirm it', async () => {
+  const old = sighting({ id: 'old', seenAt: Date.now() - 45 * 60_000 });
+  await saveTransit([vehicle({ sightings: [old] }), vehicle({ id: 2, sightings: [sighting()] })]);
   await saveAccount();
   fakeServer({ 'GET /me': student });
   renderPage(<VehiclesPage />);
-  await screen.findByText('Old sighting');
-  expect(screen.queryByRole('button', { name: 'I see it too' })).not.toBeInTheDocument();
+  // Only the other vehicle's recent sighting can be confirmed.
+  expect(await screen.findAllByRole('button', { name: 'I see it too' })).toHaveLength(1);
+  expect(screen.getAllByText('Old sighting')).toHaveLength(1);
 });
 
 it('shows saved sightings when there is no signal', async () => {

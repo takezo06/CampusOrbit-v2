@@ -19,10 +19,11 @@ transit.get('/transit', async (c) => {
       `SELECT id, plate_number AS plateNumber, body_number AS bodyNumber, type
        FROM vehicles WHERE is_active = 1 ORDER BY body_number, id`,
     ),
+    // CROSS JOIN makes SQLite start from the few vehicles. With a plain JOIN it reads every sighting ever made.
     c.env.DB.prepare(
       `SELECT s.id, s.vehicle_id AS vehicleId, s.stop_id AS stopId, s.lat, s.lng, s.note, s.seen_at AS seenAt,
               (SELECT COUNT(*) FROM confirmations c WHERE c.sighting_id = s.id) AS confirmations
-       FROM vehicles v JOIN sightings s ON s.id IN (
+       FROM vehicles v CROSS JOIN sightings s ON s.id IN (
          SELECT id FROM sightings WHERE vehicle_id = v.id AND hidden = 0
          ORDER BY seen_at DESC LIMIT ?)
        WHERE v.is_active = 1

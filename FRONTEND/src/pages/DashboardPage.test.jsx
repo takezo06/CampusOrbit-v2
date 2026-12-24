@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { expect, it } from 'vitest';
 import { db } from '@/lib/db';
+import { queryKeys } from '@/lib/queryKeys';
 import { saveAccount, saveTransit, savedReport, student } from '@/test/fixtures';
 import { fakeServer, renderPage, requests } from '@/test/render';
 import DashboardPage from './DashboardPage';
@@ -92,4 +93,24 @@ it('sends guests to sign in from the account page', async () => {
     { path: '/dashboard' },
   );
   await screen.findByText('Login page');
+});
+
+it('forgets the leaderboard on sign-out, so the next student on this phone never sees it', async () => {
+  await saveAccount();
+  fakeServer({
+    'GET /me': student,
+    'GET /leaderboard': { leaders: [{ rank: 1, name: 'Sam C.', points: 30, isYou: true }] },
+    'POST /auth/sign-out': { ok: true },
+  });
+  const { client } = renderPage(
+    <Routes>
+      <Route path="/dashboard" element={<DashboardPage />} />
+      <Route path="/login" element={<p>Login page</p>} />
+    </Routes>,
+    { path: '/dashboard' },
+  );
+  await screen.findByText(/Sam C\. \(you\)/);
+  await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+  await screen.findByText('Login page');
+  await waitFor(() => expect(client.getQueryData(queryKeys.leaderboard)).toBeUndefined());
 });

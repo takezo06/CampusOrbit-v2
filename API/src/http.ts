@@ -1,5 +1,4 @@
 import type { Context } from 'hono';
-import { HTTPException } from 'hono/http-exception';
 import type { z } from 'zod';
 
 export type User = { id: string; email: string; name: string; isAdmin: boolean };
@@ -14,11 +13,15 @@ export type ErrorCode =
 type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 422 | 500;
 
 /** Throw this from any route. The app's error handler turns it into { error: { code, message } }. */
-export class ApiError extends HTTPException {
-  constructor(status: ErrorStatus, readonly code: ErrorCode, message: string) {
-    super(status, { message });
+export class ApiError extends Error {
+  constructor(readonly status: ErrorStatus, readonly code: ErrorCode, message: string) {
+    super(message);
   }
 }
+
+export const notFound = () => new ApiError(404, 'NOT_FOUND', 'Not found.');
+
+export const errorResponse = (c: Context, { status, code, message }: ApiError) => c.json({ error: { code, message } }, status);
 
 /** Reads and validates a JSON body, or throws 422 VALIDATION naming the first bad field. */
 export async function readBody<S extends z.ZodType>(c: Context, schema: S): Promise<z.infer<S>> {
@@ -34,6 +37,6 @@ export async function readBody<S extends z.ZodType>(c: Context, schema: S): Prom
 /** Reads a positive whole-number :id from the path, or throws 404. */
 export function readId(c: Context): number {
   const id = Number(c.req.param('id'));
-  if (!Number.isSafeInteger(id) || id < 1) throw new ApiError(404, 'NOT_FOUND', 'Not found.');
+  if (!Number.isSafeInteger(id) || id < 1) throw notFound();
   return id;
 }

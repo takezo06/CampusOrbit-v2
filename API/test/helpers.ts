@@ -1,4 +1,5 @@
 import { env, exports } from 'cloudflare:workers';
+import { SESSION_COOKIE, createSession } from '../src/session';
 
 const BASE = 'http://localhost';
 
@@ -16,22 +17,20 @@ export function call(path: string, init: { method?: string; body?: unknown; cook
   );
 }
 
-/** Creates a user and a session directly in the database, so tests do not depend on the sign-in routes. */
+/** Creates a user and a session without the sign-in routes, so other tests do not depend on them. */
 export async function signedIn(email = 'student@up.edu.ph', name = 'Sam Student'): Promise<{ id: string; cookie: string }> {
   const id = crypto.randomUUID();
-  const token = crypto.randomUUID();
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
-  const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  await env.DB.batch([
-    env.DB.prepare('INSERT INTO users (id, email, name, created_at) VALUES (?, ?, ?, ?)').bind(id, email, name, Date.now()),
-    env.DB.prepare('INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
-      .bind(hash, id, Date.now(), Date.now() + 60_000),
-  ]);
-  return { id, cookie: `orbit_session=${token}` };
+  await env.DB.prepare('INSERT INTO users (id, email, name, created_at) VALUES (?, ?, ?, ?)').bind(id, email, name, Date.now()).run();
+  return { id, cookie: `${SESSION_COOKIE}=${await createSession(env.DB, id)}` };
 }
 
 /** The address in ADMIN_EMAILS (see vitest.config.ts). */
 export const asAdmin = () => signedIn('admin@up.edu.ph', 'Ada Admin');
+
+/** The JSON body of a GET. */
+export async function get<T>(path: string, cookie?: string): Promise<T> {
+  return (await call(path, { cookie })).json();
+}
 
 /** Inserts a sighting directly, bypassing cooldown and points rules. */
 export async function addSighting(s: {

@@ -1,11 +1,12 @@
 import { env, exports } from 'cloudflare:workers';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK } from 'jose';
 import { describe, expect, it } from 'vitest';
+import { saveUser } from '../src/accounts';
 import { verifyGoogleCredential } from '../src/google';
 import { asAdmin, call } from './helpers';
-import { saveUser } from '../src/routes/auth';
 
 const ISSUER = 'https://accounts.google.com';
+const CLIENT_ID = 'test-client-id';
 
 /** A Google-style ID token signed by the given key, with every claim overridable. */
 async function googleToken(
@@ -24,7 +25,7 @@ async function googleToken(
     .setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
     .setSubject('google-sub-123')
     .setIssuer(options.iss ?? ISSUER)
-    .setAudience(options.aud ?? 'test-client-id')
+    .setAudience(options.aud ?? CLIENT_ID)
     .setIssuedAt()
     .setExpirationTime(options.exp ?? Math.floor(Date.now() / 1000) + 3600)
     .sign(privateKey);
@@ -40,44 +41,38 @@ describe('verifyGoogleCredential', () => {
   it('accepts a verified @up.edu.ph account and lower-cases the email', async () => {
     const { privateKey, keys } = await keyPair();
     const token = await googleToken(privateKey, { email: 'Sam@UP.edu.ph' });
-    const profile = await verifyGoogleCredential(token, env, keys);
+    const profile = await verifyGoogleCredential(token, CLIENT_ID, keys);
     expect(profile).toEqual({ sub: 'google-sub-123', email: 'sam@up.edu.ph', name: 'Sam Student' });
-  });
-
-  it('falls back to the part before @ when there is no name', async () => {
-    const { privateKey, keys } = await keyPair();
-    const token = await googleToken(privateKey, { name: undefined });
-    expect((await verifyGoogleCredential(token, env, keys)).name).toBe('sam');
   });
 
   it('refuses a token made for another app', async () => {
     const { privateKey, keys } = await keyPair();
     const token = await googleToken(privateKey, {}, { aud: 'someone-else' });
-    await expect(verifyGoogleCredential(token, env, keys)).rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIAL' });
+    await expect(verifyGoogleCredential(token, CLIENT_ID, keys)).rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIAL' });
   });
 
   it('refuses an expired token', async () => {
     const { privateKey, keys } = await keyPair();
     const token = await googleToken(privateKey, {}, { exp: Math.floor(Date.now() / 1000) - 60 });
-    await expect(verifyGoogleCredential(token, env, keys)).rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIAL' });
+    await expect(verifyGoogleCredential(token, CLIENT_ID, keys)).rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIAL' });
   });
 
   it('refuses a token from another issuer', async () => {
     const { privateKey, keys } = await keyPair();
     const token = await googleToken(privateKey, {}, { iss: 'https://evil.example' });
-    await expect(verifyGoogleCredential(token, env, keys)).rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIAL' });
+    await expect(verifyGoogleCredential(token, CLIENT_ID, keys)).rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIAL' });
   });
 
   it('refuses an address Google has not verified', async () => {
     const { privateKey, keys } = await keyPair();
     const token = await googleToken(privateKey, { email_verified: false });
-    await expect(verifyGoogleCredential(token, env, keys)).rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIAL' });
+    await expect(verifyGoogleCredential(token, CLIENT_ID, keys)).rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIAL' });
   });
 
   it('refuses a personal Gmail account, which has no hd claim', async () => {
     const { privateKey, keys } = await keyPair();
     const token = await googleToken(privateKey, { email: 'sam@gmail.com', hd: undefined });
-    await expect(verifyGoogleCredential(token, env, keys)).rejects.toMatchObject({
+    await expect(verifyGoogleCredential(token, CLIENT_ID, keys)).rejects.toMatchObject({
       status: 403,
       code: 'WRONG_DOMAIN',
       message: 'Please use your @up.edu.ph account.',
@@ -87,21 +82,20 @@ describe('verifyGoogleCredential', () => {
   it('refuses a look-alike domain even when hd says up.edu.ph', async () => {
     const { privateKey, keys } = await keyPair();
     const token = await googleToken(privateKey, { email: 'x@notup.edu.ph' });
-    await expect(verifyGoogleCredential(token, env, keys)).rejects.toMatchObject({ status: 403, code: 'WRONG_DOMAIN' });
+    await expect(verifyGoogleCredential(token, CLIENT_ID, keys)).rejects.toMatchObject({ status: 403, code: 'WRONG_DOMAIN' });
   });
 
   it('refuses a token signed by a different key', async () => {
     const trusted = await keyPair();
     const attacker = await keyPair();
     const token = await googleToken(attacker.privateKey);
-    await expect(verifyGoogleCredential(token, env, trusted.keys)).rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIAL' });
+    await expect(verifyGoogleCredential(token, CLIENT_ID, trusted.keys)).rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIAL' });
   });
 
   it('refuses everything when no client id is configured', async () => {
     const { privateKey, keys } = await keyPair();
-    const token = await googleToken(privateKey);
-    const unconfigured = { ...env, GOOGLE_CLIENT_ID: '' };
-    await expect(verifyGoogleCredential(token, unconfigured, keys)).rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIAL' });
+    const token = await googleToken(privateKey, {}, { aud: '' });
+    await expect(verifyGoogleCredential(token, '', keys)).rejects.toMatchObject({ status: 401, code: 'INVALID_CREDENTIAL' });
   });
 });
 
@@ -216,6 +210,11 @@ describe('saveUser', () => {
     expect(await env.DB.prepare('SELECT email, name FROM users').all()).toMatchObject({
       results: [{ email: 'new@up.edu.ph', name: 'Sam R' }],
     });
+  });
+
+  it('uses the part of the email before @ when there is no name', async () => {
+    await saveUser(env.DB, { sub: 'g-3', email: 'sam@up.edu.ph', name: ' ' });
+    expect(await env.DB.prepare('SELECT name FROM users').first('name')).toBe('sam');
   });
 
   it('links a Google account to a user who already exists with that email', async () => {

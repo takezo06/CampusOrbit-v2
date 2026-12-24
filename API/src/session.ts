@@ -2,10 +2,11 @@ import type { Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { createMiddleware } from 'hono/factory';
 import { ApiError, type AppEnv, type User } from './http';
+import { DAY_MS } from './rules';
 
-const COOKIE = 'orbit_session';
+export const SESSION_COOKIE = 'orbit_session';
 /** Roughly one semester, so losing signal never signs a student out. */
-export const SESSION_DAYS = 180;
+const SESSION_MS = 180 * DAY_MS;
 
 async function sha256(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -18,32 +19,42 @@ export function isAdminEmail(env: Env, email: string): boolean {
   return admins.includes(email.toLowerCase());
 }
 
-/** Only the token's hash is stored, so a leaked database cannot be used to sign in. */
-export async function startSession(c: Context<AppEnv>, userId: string): Promise<void> {
+/** Returns the new session's token. Only its hash is stored, so a leaked database cannot be used to sign in. */
+export async function createSession(db: D1Database, userId: string): Promise<string> {
   const token = crypto.randomUUID() + crypto.randomUUID();
   const now = Date.now();
-  const maxAge = SESSION_DAYS * 24 * 60 * 60;
-  await c.env.DB.prepare('INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
-    .bind(await sha256(token), userId, now, now + maxAge * 1000)
+  await db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+    .bind(await sha256(token), userId, now, now + SESSION_MS)
     .run();
-  setCookie(c, COOKIE, token, {
+  return token;
+}
+
+export async function startSession(c: Context<AppEnv>, userId: string): Promise<void> {
+  setCookie(c, SESSION_COOKIE, await createSession(c.env.DB, userId), {
     httpOnly: true,
     secure: new URL(c.req.url).protocol === 'https:',
     sameSite: 'Lax',
     path: '/',
-    maxAge,
+    maxAge: SESSION_MS / 1000,
   });
 }
 
 export async function endSession(c: Context<AppEnv>): Promise<void> {
-  const token = getCookie(c, COOKIE);
+  const token = getCookie(c, SESSION_COOKIE);
   if (token) await c.env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await sha256(token)).run();
-  deleteCookie(c, COOKIE, { path: '/' });
+  deleteCookie(c, SESSION_COOKIE, { path: '/' });
 }
+
+/** Signs a user out everywhere. Returned as a statement so it can share a batch with the reason for it. */
+export const deleteSessionsOf = (db: D1Database, userId: string) =>
+  db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId);
+
+export const deleteExpiredSessions = (db: D1Database, now: number) =>
+  db.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(now);
 
 /** Sets c.var.user from the session cookie, or null for guests. */
 export const loadUser = createMiddleware<AppEnv>(async (c, next) => {
-  const token = getCookie(c, COOKIE);
+  const token = getCookie(c, SESSION_COOKIE);
   let user: User | null = null;
   if (token) {
     const row = await c.env.DB.prepare(

@@ -17,7 +17,6 @@
   // ADMIN_EMAILS is a secret, not a var, so nobody's address is committed. See docs/03-setup-and-deploy.md.
   "vars": {
     "GOOGLE_CLIENT_ID": "",
-    "ALLOWED_EMAIL_DOMAIN": "up.edu.ph",
     "DEV_LOGIN": "false"
   }
 }

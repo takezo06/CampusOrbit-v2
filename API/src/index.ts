@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
-import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
-import { ApiError, type AppEnv } from './http';
+import { ApiError, errorResponse, notFound, type AppEnv } from './http';
 import { runNightly } from './nightly';
 import { admin } from './routes/admin';
 import { auth } from './routes/auth';
@@ -20,19 +19,17 @@ app.use(async (c, next) => {
 app.use(sameOriginWrites);
 app.use(loadUser);
 
-app.get('/health', (c) => c.json({ ok: true }));
 app.route('/', auth);
 app.route('/', transit);
 app.route('/', sightings);
 app.route('/', me);
 app.route('/admin', admin);
 
-app.notFound((c) => c.json({ error: { code: 'NOT_FOUND', message: 'Not found.' } }, 404));
+app.notFound((c) => errorResponse(c, notFound()));
 app.onError((err, c) => {
-  if (err instanceof ApiError) return c.json({ error: { code: err.code, message: err.message } }, err.status);
-  if (err instanceof HTTPException) return err.getResponse();
+  if (err instanceof ApiError) return errorResponse(c, err);
   console.error(err);
-  return c.json({ error: { code: 'SERVER_ERROR', message: 'Something went wrong. Please try again.' } }, 500);
+  return errorResponse(c, new ApiError(500, 'SERVER_ERROR', 'Something went wrong. Please try again.'));
 });
 
 export default {

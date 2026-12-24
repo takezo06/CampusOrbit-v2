@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { runNightly } from '../src/nightly';
-import { addSighting, signedIn } from './helpers';
+import { addSighting, get, signedIn } from './helpers';
 
 const DAY = 86_400_000;
 /** 02:00 in Manila on 23 Dec 2026. */
@@ -9,11 +9,8 @@ const NOW = Date.UTC(2026, 11, 22, 18, 0);
 /** A Manila wall-clock time on a given date, e.g. manila(10, 9, 15). */
 const manila = (day: number, hour: number, minute = 0) => Date.UTC(2026, 11, day, hour - 8, minute);
 
-async function usual(): Promise<{ stop_id: number; hour: number; days_seen: number }[]> {
-  const rows = await env.DB.prepare('SELECT stop_id, hour, days_seen FROM usual_times ORDER BY stop_id, hour')
-    .all<{ stop_id: number; hour: number; days_seen: number }>();
-  return rows.results;
-}
+type UsualTime = { stopId: number; hour: number; daysSeen: number };
+const usual = async () => (await get<{ usualTimes: UsualTime[] }>('/api/usual-times')).usualTimes;
 
 describe('runNightly', () => {
   it('needs sightings on 3 different days, counted by Manila date, at Manila hours', async () => {
@@ -29,8 +26,8 @@ describe('runNightly', () => {
     await runNightly(env, NOW);
 
     expect(await usual()).toEqual([
-      { stop_id: 1, hour: 9, days_seen: 3 },
-      { stop_id: 4, hour: 23, days_seen: 3 },
+      { stopId: 1, hour: 9, daysSeen: 3 },
+      { stopId: 4, hour: 23, daysSeen: 3 },
     ]);
   });
 
@@ -42,7 +39,7 @@ describe('runNightly', () => {
     expect(await usual()).toEqual([]);
   });
 
-  it('removes stale usual times and rebuilds them', async () => {
+  it('removes usual times that stopped happening', async () => {
     await env.DB.prepare('INSERT INTO usual_times (stop_id, hour, days_seen) VALUES (7, 3, 5)').run();
     await runNightly(env, NOW);
     expect(await usual()).toEqual([]);

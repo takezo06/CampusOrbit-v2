@@ -2,65 +2,42 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../http';
 import { RECENT_PER_VEHICLE } from '../rules';
 
-type SightingRow = {
-  vehicle_id: number;
-  plate_number: string;
-  body_number: string;
-  type: 'ikot' | 'toda';
-  id: string | null;
-  stop_id: number | null;
-  lat: number | null;
-  lng: number | null;
-  note: string | null;
-  seen_at: number | null;
-  confirmations: number;
+type Stop = { id: number; name: string; description: string; lat: number | null; lng: number | null };
+type Vehicle = { id: number; plateNumber: string; bodyNumber: string; type: string };
+type Sighting = {
+  id: string; vehicleId: number; stopId: number | null; lat: number | null; lng: number | null;
+  note: string; seenAt: number; confirmations: number;
 };
 
 export const transit = new Hono<AppEnv>();
 
+/** Public, so nothing here may identify a student. */
 transit.get('/transit', async (c) => {
-  const [stops, rows] = await c.env.DB.batch([
+  const [stops, vehicles, sightings] = await c.env.DB.batch([
+    c.env.DB.prepare('SELECT id, name, description, lat, lng FROM stops WHERE is_active = 1 ORDER BY sort_order, id'),
     c.env.DB.prepare(
-      'SELECT id, name, description, lat, lng FROM stops WHERE is_active = 1 ORDER BY sort_order, id',
+      `SELECT id, plate_number AS plateNumber, body_number AS bodyNumber, type
+       FROM vehicles WHERE is_active = 1 ORDER BY body_number, id`,
     ),
-    c.env.DB.prepare(`
-      SELECT v.id AS vehicle_id, v.plate_number, v.body_number, v.type,
-             s.id, s.stop_id, s.lat, s.lng, s.note, s.seen_at,
-             (SELECT COUNT(*) FROM confirmations c WHERE c.sighting_id = s.id) AS confirmations
-      FROM vehicles v
-      LEFT JOIN sightings s ON s.id IN (
-        SELECT id FROM sightings WHERE vehicle_id = v.id AND hidden = 0
-        ORDER BY seen_at DESC LIMIT 5)
-      WHERE v.is_active = 1
-      ORDER BY v.body_number, v.id, s.seen_at DESC
-    `),
-  ]);
+    c.env.DB.prepare(
+      `SELECT s.id, s.vehicle_id AS vehicleId, s.stop_id AS stopId, s.lat, s.lng, s.note, s.seen_at AS seenAt,
+              (SELECT COUNT(*) FROM confirmations c WHERE c.sighting_id = s.id) AS confirmations
+       FROM vehicles v JOIN sightings s ON s.id IN (
+         SELECT id FROM sightings WHERE vehicle_id = v.id AND hidden = 0
+         ORDER BY seen_at DESC LIMIT ?)
+       WHERE v.is_active = 1
+       ORDER BY s.seen_at DESC`,
+    ).bind(RECENT_PER_VEHICLE),
+  ]) as [D1Result<Stop>, D1Result<Vehicle>, D1Result<Sighting>];
 
-  const vehicles = new Map<number, {
-    id: number; plateNumber: string; bodyNumber: string; type: string;
-    sightings: { id: string; stopId: number | null; lat: number | null; lng: number | null; note: string; seenAt: number; confirmations: number }[];
-  }>();
-  for (const row of (rows?.results ?? []) as SightingRow[]) {
-    let vehicle = vehicles.get(row.vehicle_id);
-    if (!vehicle) {
-      vehicle = { id: row.vehicle_id, plateNumber: row.plate_number, bodyNumber: row.body_number, type: row.type, sightings: [] };
-      vehicles.set(row.vehicle_id, vehicle);
-    }
-    // The SQL already keeps only the newest RECENT_PER_VEHICLE; this keeps the rule in code too.
-    if (row.id !== null && row.seen_at !== null && vehicle.sightings.length < RECENT_PER_VEHICLE) {
-      vehicle.sightings.push({
-        id: row.id, stopId: row.stop_id, lat: row.lat, lng: row.lng,
-        note: row.note ?? '', seenAt: row.seen_at, confirmations: row.confirmations,
-      });
-    }
-  }
-
+  const byVehicle = Map.groupBy(sightings.results, (sighting) => sighting.vehicleId);
   return c.json({
     serverTime: Date.now(),
-    stops: ((stops?.results ?? []) as { id: number; name: string; description: string; lat: number | null; lng: number | null }[]).map((s) => ({
-      id: s.id, name: s.name, description: s.description, lat: s.lat, lng: s.lng,
+    stops: stops.results,
+    vehicles: vehicles.results.map((vehicle) => ({
+      ...vehicle,
+      sightings: (byVehicle.get(vehicle.id) ?? []).map(({ vehicleId: _, ...sighting }) => sighting),
     })),
-    vehicles: [...vehicles.values()],
   });
 });
 

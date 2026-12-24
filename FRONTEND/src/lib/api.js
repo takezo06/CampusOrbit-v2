@@ -1,4 +1,4 @@
-const TIMEOUT_MS = 20_000;
+import { REQUEST_TIMEOUT_MS } from '@shared/rules';
 
 /** status is 0 when the server could not be reached. */
 export class ApiError extends Error {
@@ -22,7 +22,7 @@ export async function api(path, { method = 'GET', body } = {}) {
       method,
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     data = await response.json();
   } catch {

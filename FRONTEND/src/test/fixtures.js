@@ -1,0 +1,35 @@
+import { writeSaved } from '@/lib/db';
+
+export const stops = [
+  { id: 1, name: 'Gate 1', description: '', lat: null, lng: null },
+  { id: 2, name: 'Library', description: '', lat: null, lng: null },
+];
+
+export const sighting = (overrides = {}) => ({
+  id: 's1', stopId: 1, lat: null, lng: null, note: '', seenAt: Date.now() - 60_000, confirmations: 0, ...overrides,
+});
+
+export const vehicle = (overrides = {}) => ({
+  id: 1, plateNumber: 'VFK307', bodyNumber: '01', type: 'ikot', sightings: [sighting()], ...overrides,
+});
+
+/** What GET /transit answers. */
+export const transit = (vehicles = [vehicle()]) => ({ serverTime: Date.now(), stops, vehicles });
+
+/** What GET /me answers for a student. */
+export const student = {
+  user: { id: 'u1', name: 'Sam Reyes Cruz', email: 'sam@up.edu.ph', isAdmin: false },
+  points: 30, level: 1, pointsToNextLevel: 70, reportCount: 1, recent: [],
+};
+
+export const admin = { ...student, user: { id: 'a1', name: 'Ada Admin', email: 'admin@up.edu.ph', isAdmin: true } };
+
+/** A report waiting on the phone, as the outbox stores it. */
+export const savedReport = (overrides = {}) => ({
+  id: 'w', userId: 'u1', vehicleId: 1, stopId: 1, note: '', seenAt: Date.now(), state: 'pending', reason: '', ...overrides,
+});
+
+export const saveTransit = (vehicles = [vehicle()], minutesAgo = 0) =>
+  writeSaved('transit', { stops, vehicles, fetchedAt: Date.now() - minutesAgo * 60_000, clockOffset: 0 });
+
+export const saveAccount = (account = student) => writeSaved('account', account);

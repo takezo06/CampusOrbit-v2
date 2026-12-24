@@ -1,7 +1,6 @@
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
-import { SYNC_TAG, sendReports } from './lib/outbox';
-import { db } from './lib/db';
+import { SYNC_TAG, sendReports } from './reports/outbox';
 
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
@@ -12,10 +11,9 @@ self.addEventListener('message', (event) => {
 });
 
 async function sendInBackground() {
-  await sendReports();
-  const pending = await db.outbox.filter((report) => report.state === 'pending').count();
+  const { waiting } = await sendReports();
   // Failing tells the browser to try again later.
-  if (pending > 0) throw new Error('Some reports are still waiting.');
+  if (waiting > 0) throw new Error('Some reports are still waiting.');
 }
 
 self.addEventListener('sync', (event) => {

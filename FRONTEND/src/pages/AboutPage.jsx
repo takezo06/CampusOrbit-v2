@@ -1,7 +1,7 @@
 import jedPhoto from '@/assets/jed.webp';
 import joshPhoto from '@/assets/josh.webp';
 import zachPhoto from '@/assets/zach.webp';
-import AboutIdCard from '@/components/ui/AboutIdCard';
+import AboutIdCard from './AboutIdCard';
 
 // Bios and links are copied word for word. Change them only with the team.
 const TEAM = [
@@ -82,13 +82,7 @@ export default function AboutPage() {
         <ul className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {TEAM.map((member) => (
             <li key={member.name}>
-              <AboutIdCard
-                name={member.name}
-                role={member.role}
-                bio={member.bio}
-                photo={member.photo}
-                socials={member.socials}
-              />
+              <AboutIdCard {...member} />
             </li>
           ))}
         </ul>

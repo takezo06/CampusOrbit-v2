@@ -28,3 +28,10 @@ export function fakeServer(routes) {
   vi.stubGlobal('fetch', fetch);
   return fetch;
 }
+
+/** The bodies sent to one route, such as 'POST /sightings', in order. */
+export function requests(fetch, route) {
+  return fetch.mock.calls
+    .filter(([url, init = {}]) => `${init.method ?? 'GET'} ${String(url).replace(/^\/api/, '')}` === route)
+    .map(([, init]) => init?.body && JSON.parse(init.body));
+}

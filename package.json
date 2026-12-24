@@ -1,0 +1,11 @@
+{
+  "name": "campusorbit",
+  "private": true,
+  "scripts": {
+    "setup": "npm --prefix API install && npm --prefix FRONTEND install && npm --prefix FRONTEND run build && npm --prefix API run db:local",
+    "dev:api": "npm --prefix API run dev",
+    "dev:web": "npm --prefix FRONTEND run dev",
+    "check": "npm --prefix API run typecheck && npm --prefix API test && npm --prefix FRONTEND run lint && npm --prefix FRONTEND test && npm --prefix FRONTEND run build",
+    "deploy": "npm run check && npm --prefix API run db:remote && npm --prefix API run deploy"
+  }
+}

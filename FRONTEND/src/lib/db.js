@@ -4,7 +4,7 @@ import Dexie from 'dexie';
  * Everything the app remembers without a connection.
  *
  * saved:  { key, value } where key is 'transit', 'usualTimes', 'account' or `lastReport:<userId>`
- * outbox: { id, userId, vehicleId, stopId, note, seenAt, state: 'pending' | 'rejected', reason }
+ * outbox: { id, userId, vehicleId, stopId, note, seenAt, holdUntil?, state: 'pending' | 'rejected', reason }
  *
  * After an update, new code first reads what the old version saved. So keep these shapes readable,
  * or add a Dexie version that converts them.

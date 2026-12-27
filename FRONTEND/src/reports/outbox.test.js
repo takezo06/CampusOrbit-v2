@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { db, writeSaved } from '@/lib/db';
 import { savedReport } from '@/test/fixtures';
-import { cooldownLeft, saveReport, sendReports } from './outbox';
+import { cooldownLeft, saveReport, sendReports, undoReport, UNDO_MS } from './outbox';
 
 const reply = (status, body) => new Response(JSON.stringify(body), { status });
 const signIn = (id = 'u1') => writeSaved('account', { user: { id } });
@@ -19,6 +19,34 @@ describe('saving a report', () => {
   it('ignores a cooldown from the future', async () => {
     await writeSaved('lastReport:u1', Date.now() + 9_999_999);
     expect(await cooldownLeft('u1')).toBe(0);
+  });
+});
+
+describe('undoing a report', () => {
+  it('is not sent while it can be undone, and is gone after', async () => {
+    await signIn();
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const id = await saveReport({ userId: 'u1', vehicleId: 1, stopId: 1, holdMs: UNDO_MS });
+    // It still counts as waiting, so the service worker tries again later.
+    expect(await sendReports()).toEqual({ sent: 0, waiting: 1 });
+    expect(await undoReport(id)).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(await db.outbox.count()).toBe(0);
+    expect(await cooldownLeft('u1')).toBe(0);
+  });
+
+  it('is refused once the time is over', async () => {
+    await queue('a', { holdUntil: Date.now() - 1 });
+    expect(await undoReport('a')).toBe(false);
+    expect(await db.outbox.count()).toBe(1);
+  });
+
+  it('does not hold a report for long when the clock was moved back', async () => {
+    await signIn();
+    await queue('a', { holdUntil: Date.now() + 9_999_999 });
+    vi.stubGlobal('fetch', vi.fn(async () => reply(201, {})));
+    expect(await sendReports()).toEqual({ sent: 1, waiting: 0 });
   });
 });
 

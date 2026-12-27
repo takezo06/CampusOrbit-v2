@@ -9,11 +9,11 @@
    ========================================================================== */
 @layer base {
   :root {
-    /* UP Maroon, Pantone 1955 C in the UP Visual Identity Guidebook. The same in both themes, always
+    /* UP Maroon, #7b1113. The same in both themes, always
        as a solid area with white on it. It is too dark to read as text on black: use --accent there.
        Repeated in index.html and vite.config.js for the browser bar. */
-    --maroon: 138 21 56;
-    --maroon-pressed: 112 16 45;
+    --maroon: 123 17 19;
+    --maroon-pressed: 98 12 14;
 
     color-scheme: light;
     --page: 245 245 247;
@@ -60,8 +60,10 @@
    ========================================================================== */
 @layer base {
   :root {
-    /* The height of TabBar.jsx. Everything that must stay clear of it uses this. */
-    --tab-bar: calc(4rem + env(safe-area-inset-bottom));
+    /* TabBar.jsx floats this far above the bottom of the screen. */
+    --tab-bar-gap: max(12px, env(safe-area-inset-bottom));
+    /* The height of TabBar.jsx with that gap. Everything that must stay clear of it uses this. */
+    --tab-bar: calc(4rem + var(--tab-bar-gap));
   }
 
   html {
@@ -228,12 +230,12 @@
     background-color: rgb(var(--fresh) / 0.12);
   }
 
-  /* The ring is one thin line on whichever edge meets the page. */
+  /* Floats over the page. The ring keeps its edge visible on black, where a shadow is not. */
   .orbit-bar {
     background-color: rgb(var(--card) / 0.8);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     backdrop-filter: blur(20px) saturate(180%);
-    box-shadow: 0 0 0 1px rgb(var(--line) / 0.6);
+    box-shadow: 0 0 0 1px rgb(var(--line) / 0.6), 0 8px 24px rgb(0 0 0 / 0.16);
   }
 
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {

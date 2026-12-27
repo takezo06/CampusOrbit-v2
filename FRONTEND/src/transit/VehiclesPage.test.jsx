@@ -1,14 +1,15 @@
+import { onlineManager } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
-import { saveAccount, saveTransit, sighting, student, vehicle } from '@/test/fixtures';
+import { saveAccount, saveTransit, sighting, student, transit, vehicle } from '@/test/fixtures';
 import { fakeServer, renderPage, requests } from '@/test/render';
 import VehiclesPage from './VehiclesPage';
 
 it('shows the sightings page loading state before saved data arrives', () => {
   fakeServer({});
   renderPage(<VehiclesPage />);
-  expect(screen.getByText('Loading sightings...')).toBeInTheDocument();
+  expect(screen.getByText('Loading sightings…')).toBeInTheDocument();
 });
 
 it('says so when nothing was ever downloaded', async () => {
@@ -94,6 +95,36 @@ it("does not offer to confirm a student's own report", async () => {
   renderPage(<VehiclesPage />);
   // Only the other vehicle's sighting can be confirmed.
   expect(await screen.findAllByRole('button', { name: 'I see it too' })).toHaveLength(1);
+});
+
+it('says that a refresh finished', async () => {
+  await saveTransit();
+  fakeServer({ 'GET /transit': transit() });
+  renderPage(<VehiclesPage />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Refresh' }));
+  expect(await screen.findByText('Sightings refreshed.')).toHaveAttribute('role', 'status');
+});
+
+it('says that a refresh failed and keeps the saved sightings', async () => {
+  await saveTransit();
+  fakeServer({});
+  renderPage(<VehiclesPage />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Refresh' }));
+  expect(await screen.findByText('Could not refresh. Showing the sightings saved on this phone.')).toHaveAttribute('role', 'status');
+  expect(screen.getByText('VFK307')).toBeInTheDocument();
+});
+
+it('says at once that it cannot refresh when the phone has no signal', async () => {
+  await saveTransit();
+  fakeServer({});
+  onlineManager.setOnline(false);
+  try {
+    renderPage(<VehiclesPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Refresh' }));
+    expect(await screen.findByText('Could not refresh. Showing the sightings saved on this phone.')).toHaveAttribute('role', 'status');
+  } finally {
+    onlineManager.setOnline(true);
+  }
 });
 
 it('lists usual hours only for stops that have them', async () => {

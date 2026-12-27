@@ -1,4 +1,6 @@
+import { useId } from 'react';
 import { OLD_AFTER_MS } from '@shared/rules';
+import { FaCircleCheck, FaClock, FaClockRotateLeft } from 'react-icons/fa6';
 import { plural } from '@/lib/text';
 import { formatAge, formatClock, formatDateTime } from '@/lib/time';
 import ConfirmButton from './ConfirmButton';
@@ -19,23 +21,33 @@ export default function VehicleList() {
 }
 
 function VehicleCard({ vehicle, stopName, now }) {
+  const plateId = useId();
   const [latest, ...earlier] = vehicle.sightings;
+  const age = latest ? now - latest.seenAt : 0;
+  const isOld = age >= OLD_AFTER_MS;
 
   return (
     <li className="orbit-card flex min-w-0 flex-col gap-3">
-      <div>
-        <h3 className="break-words text-2xl font-bold">{vehicle.plateNumber}</h3>
-        <p className="text-muted">Body no. {vehicle.bodyNumber}</p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 id={plateId} className="orbit-h3">{vehicle.plateNumber}</h3>
+          <p className="text-muted">Body no. {vehicle.bodyNumber}</p>
+        </div>
+        {latest && <AgeBadge seenAt={latest.seenAt} age={age} isOld={isOld} />}
       </div>
 
-      {latest ? <LatestSighting sighting={latest} stopName={stopName} now={now} /> : <p className="font-semibold">No sightings yet</p>}
+      {latest ? (
+        <LatestSighting sighting={latest} stopName={stopName} isOld={isOld} describedBy={plateId} />
+      ) : (
+        <p className="orbit-h2 text-muted">No sightings yet</p>
+      )}
 
       {earlier.length > 0 && (
         <details className="text-muted">
-          <summary className="min-h-11 cursor-pointer py-2 font-semibold text-maroon">Earlier sightings</summary>
-          <ul className="list-none gap-1 p-0">
+          <summary className="cursor-pointer py-3 font-semibold text-maroon">Earlier sightings</summary>
+          <ul className="flex list-none flex-col gap-2 p-0 tabular-nums">
             {earlier.map((sighting) => (
-              <li key={sighting.id} className="py-1">
+              <li key={sighting.id}>
                 {stopName(sighting.stopId)}, {formatDateTime(sighting.seenAt)}
               </li>
             ))}
@@ -46,23 +58,40 @@ function VehicleCard({ vehicle, stopName, now }) {
   );
 }
 
-function LatestSighting({ sighting, stopName, now }) {
-  const age = now - sighting.seenAt;
-  const isOld = age >= OLD_AFTER_MS;
+/** How long ago. Old sightings say so in words and have their own icon, so colour is not the only sign. */
+function AgeBadge({ seenAt, age, isOld }) {
+  const Icon = isOld ? FaClockRotateLeft : FaClock;
 
   return (
+    <p className={isOld ? 'orbit-badge' : 'orbit-badge-fresh'}>
+      <Icon aria-hidden="true" />
+      {isOld && (
+        <>
+          <span>Old sighting</span>
+          <span aria-hidden="true">·</span>
+        </>
+      )}
+      <time dateTime={new Date(seenAt).toISOString()}>{formatAge(age)}</time>
+    </p>
+  );
+}
+
+function LatestSighting({ sighting, stopName, isOld, describedBy }) {
+  return (
     <div className="flex flex-col gap-2">
-      {isOld && <p className="font-semibold text-muted">Old sighting</p>}
-      <p className={isOld ? 'break-words text-muted' : 'break-words font-semibold'}>{stopName(sighting.stopId)}</p>
-      <p className="text-muted">
-        <time dateTime={new Date(sighting.seenAt).toISOString()}>
-          {formatAge(age)}, {formatClock(sighting.seenAt)}
-        </time>
-      </p>
+      <div>
+        <p className={isOld ? 'orbit-h2 text-muted' : 'orbit-h2'}>{stopName(sighting.stopId)}</p>
+        <p className="tabular-nums text-muted">Seen at {formatClock(sighting.seenAt)}</p>
+      </div>
       {sighting.note && <p className="break-words">{sighting.note}</p>}
-      {sighting.confirmations > 0 && <p className="text-muted">Confirmed by {plural(sighting.confirmations, 'student')}</p>}
+      {sighting.confirmations > 0 && (
+        <p className={`flex items-center gap-2 ${isOld ? 'text-muted' : 'text-fresh'}`}>
+          <FaCircleCheck aria-hidden="true" className="shrink-0" />
+          Confirmed by {plural(sighting.confirmations, 'student')}
+        </p>
+      )}
       {/* The key resets "Confirmed" when a newer sighting takes this one's place. */}
-      {!isOld && <ConfirmButton key={sighting.id} sightingId={sighting.id} />}
+      {!isOld && <ConfirmButton key={sighting.id} sightingId={sighting.id} describedBy={describedBy} />}
     </div>
   );
 }

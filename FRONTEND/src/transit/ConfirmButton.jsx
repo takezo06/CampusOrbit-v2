@@ -5,7 +5,7 @@ import { queryKeys } from '@/lib/queryKeys';
 import ErrorMessage from '@/ui/ErrorMessage';
 
 /** "I see it too" for signed-in students. They cannot confirm their own reports. */
-export default function ConfirmButton({ sightingId }) {
+export default function ConfirmButton({ sightingId, describedBy }) {
   const { account } = useAccount();
   const client = useQueryClient();
   const confirm = useMutation({
@@ -22,7 +22,9 @@ export default function ConfirmButton({ sightingId }) {
         type="button"
         onClick={() => confirm.mutate()}
         disabled={confirm.isPending || confirm.isSuccess}
-        className="orbit-btn-green self-start"
+        // Every card has a button with the same name, so say which vehicle this one is for.
+        aria-describedby={describedBy}
+        className="orbit-btn orbit-btn-secondary sm:self-start"
       >
         {confirm.isSuccess ? 'Confirmed' : 'I see it too'}
       </button>

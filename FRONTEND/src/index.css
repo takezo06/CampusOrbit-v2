@@ -272,9 +272,9 @@
   .orbit-choice {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
     min-height: 48px;
-    padding: 8px 12px;
+    padding: 8px; /* Tight, so that a stop name fits beside its circle in half a phone's width */
     overflow-wrap: anywhere;
     border: 1px solid rgb(var(--control));
     border-radius: 12px;
@@ -313,14 +313,9 @@
 
 /* ==========================================================================
    5. BUTTONS
-   orbit-btn-maroon, orbit-btn-green and orbit-btn-outline are old names, kept until every
-   screen is redesigned.
    ========================================================================== */
 @layer components {
-  .orbit-btn,
-  .orbit-btn-maroon,
-  .orbit-btn-green,
-  .orbit-btn-outline {
+  .orbit-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -340,15 +335,12 @@
     transition: transform 100ms ease-out, background-color 100ms ease-out;
   }
 
-  .orbit-btn-primary,
-  .orbit-btn-maroon,
-  .orbit-btn-green {
+  .orbit-btn-primary {
     color: #ffffff;
     background-color: rgb(var(--fill));
   }
 
-  .orbit-btn-secondary,
-  .orbit-btn-outline {
+  .orbit-btn-secondary {
     color: rgb(var(--ink));
     background-color: rgb(var(--wash));
   }
@@ -358,14 +350,11 @@
   }
 
   @media (hover: hover) {
-    .orbit-btn-primary:hover,
-    .orbit-btn-maroon:hover,
-    .orbit-btn-green:hover {
+    .orbit-btn-primary:hover {
       background-color: rgb(var(--fill) / 0.88);
     }
 
-    .orbit-btn-secondary:hover,
-    .orbit-btn-outline:hover {
+    .orbit-btn-secondary:hover {
       background-color: rgb(var(--line));
     }
 
@@ -374,18 +363,12 @@
     }
   }
 
-  .orbit-btn:active,
-  .orbit-btn-maroon:active,
-  .orbit-btn-green:active,
-  .orbit-btn-outline:active {
+  .orbit-btn:active {
     transform: scale(0.97);
   }
 
   /* Grey rather than faded, because a disabled button can hold text to read, such as the countdown. */
-  .orbit-btn:disabled,
-  .orbit-btn-maroon:disabled,
-  .orbit-btn-green:disabled,
-  .orbit-btn-outline:disabled {
+  .orbit-btn:disabled {
     color: rgb(var(--muted));
     background-color: rgb(var(--wash));
     cursor: not-allowed;
@@ -393,19 +376,13 @@
   }
 
   @media (prefers-contrast: more) {
-    .orbit-btn,
-    .orbit-btn-maroon,
-    .orbit-btn-green,
-    .orbit-btn-outline {
+    .orbit-btn {
       border-color: currentColor;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .orbit-btn:active,
-    .orbit-btn-maroon:active,
-    .orbit-btn-green:active,
-    .orbit-btn-outline:active {
+    .orbit-btn:active {
       transform: none;
     }
   }

@@ -1,4 +1,8 @@
-import { useId } from 'react';
+import { Fragment, useId } from 'react';
+
+/** Lets a long name such as "CHSS/Admin" wrap after its slash instead of in the middle of a word. */
+const wrapAtSlash = (text) =>
+  text.split('/').map((part, index) => <Fragment key={index}>{index > 0 && <>/<wbr /></>}{part}</Fragment>);
 
 /**
  * Pick one option from a visible list of radio buttons.
@@ -34,7 +38,7 @@ export default function ChoiceGroup({ label, options, value, onChange, problem, 
                 aria-describedby={option.detail ? `${optionId}-detail` : undefined}
               />
               <span className="min-w-0">
-                <span id={`${optionId}-label`} className="block font-medium">{option.label}</span>
+                <span id={`${optionId}-label`} className="block font-medium">{wrapAtSlash(option.label)}</span>
                 {option.detail && <span id={`${optionId}-detail`} className="block text-sm text-muted">{option.detail}</span>}
               </span>
             </label>

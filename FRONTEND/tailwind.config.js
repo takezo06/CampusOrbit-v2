@@ -15,9 +15,8 @@ export default {
         wash: themed('wash'),
         fill: themed('fill'),
         fresh: themed('fresh'),
-        // Old names, kept until every screen is redesigned: maroon-dark and green.
-        maroon: { DEFAULT: themed('maroon'), dark: '#4e0000' },
-        green: { DEFAULT: '#003a00' },
+        maroon: themed('maroon'),
+        brand: '#840000', // UP maroon, the same in both themes. Only for the photo banner.
       },
       borderRadius: { card: '20px' },
       fontFamily: {

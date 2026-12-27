@@ -20,8 +20,9 @@ export default function HomePage() {
     <div className="orbit-container flex flex-col gap-6 py-4 md:gap-8 md:py-8">
       <header className="relative isolate flex flex-col gap-2 overflow-hidden rounded-card px-4 py-6 text-white md:px-8 md:py-12">
         <img src={heroImage} alt="" width="1600" height="800" className="absolute inset-0 -z-10 h-full w-full object-cover" />
-        {/* The sky in the photo is nearly white. At 80% the tint keeps white text above 4.5 to 1 in both themes. */}
-        <div className="absolute inset-0 -z-10 bg-fill/80" />
+        {/* The sky in the photo is nearly white. An 80% tint behind the text keeps it above 4.5 to 1.
+            Wide screens have room to show more of the campus beside the text. */}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-brand/80 via-brand/80 to-brand/80 md:to-brand/20" />
         {/* The usual maroon focus outline would not show on the tint. */}
         <h1 tabIndex={-1} className="orbit-h1 focus-visible:outline-white">Where’s the jeep?</h1>
         <p className="max-w-prose">See where students last saw the ikot, even with weak signal.</p>

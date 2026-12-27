@@ -6,7 +6,7 @@ import { useEffect } from 'react';
  */
 export default function Page({ title, intro, action, narrow = false, children }) {
   useEffect(() => {
-    document.title = `${title} · CampusOrbit`;
+    document.title = title.includes('CampusOrbit') ? title : `${title} · CampusOrbit`;
   }, [title]);
 
   return (

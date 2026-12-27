@@ -55,11 +55,17 @@
    2. BASE
    ========================================================================== */
 @layer base {
+  :root {
+    /* The height of TabBar.jsx. Everything that must stay clear of it uses this. */
+    --tab-bar: calc(4rem + env(safe-area-inset-bottom));
+  }
+
   html {
     -webkit-text-size-adjust: 100%;
-    /* Keeps a focused control clear of the header and the phone tab bar. */
+    /* Keeps a focused control clear of the header, the phone tab bar and the update message.
+       UpdatePrompt.jsx sets --update-message while it is on screen. */
     scroll-padding-top: 5rem;
-    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(var(--tab-bar) + var(--update-message, 0px) + 1rem);
   }
 
   html:has(dialog[open]) {

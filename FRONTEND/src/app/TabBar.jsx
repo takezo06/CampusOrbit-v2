@@ -3,7 +3,7 @@ import { useSiteLinks } from './useSiteLinks';
 
 /**
  * The phone's main navigation. It must stay outside the header: the header's blur would
- * otherwise hold this fixed bar inside the header.
+ * otherwise hold this fixed bar inside the header. Its height is --tab-bar in index.css.
  */
 export default function TabBar() {
   const { home, vehicles, report, account } = useSiteLinks();

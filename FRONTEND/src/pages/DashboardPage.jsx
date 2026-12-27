@@ -11,7 +11,7 @@ import { discardReport } from '@/reports/outbox';
 import { useOutbox } from '@/reports/useReports';
 import { useTransit } from '@/transit/useTransit';
 import Dialog from '@/ui/Dialog';
-import ErrorMessage from '@/ui/ErrorMessage';
+import ErrorMessage, { Problem } from '@/ui/ErrorMessage';
 import { focusHeading } from '@/ui/focusHeading';
 import Page from '@/ui/Page';
 import Section from '@/ui/Section';
@@ -42,15 +42,15 @@ export default function DashboardPage() {
 
 function Level({ level, points, pointsToNextLevel }) {
   return (
-    <div className="orbit-card flex flex-col gap-3 tabular-nums">
+    <div className="orbit-card orbit-maroon flex flex-col gap-3 tabular-nums">
       <p className="orbit-h3">Level {level} · {points} points</p>
       <progress
         value={POINTS_PER_LEVEL - pointsToNextLevel}
         max={POINTS_PER_LEVEL}
         aria-label="Progress to the next level"
-        className="h-3 w-full appearance-none [forced-color-adjust:none] forced-colors:border forced-colors:border-[CanvasText] overflow-hidden rounded-full border-0 bg-wash [&::-moz-progress-bar]:bg-maroon [&::-webkit-progress-bar]:bg-wash [&::-webkit-progress-value]:bg-maroon"
+        className="h-3 w-full appearance-none [forced-color-adjust:none] forced-colors:border forced-colors:border-[CanvasText] overflow-hidden rounded-full border-0 bg-white/25 [&::-moz-progress-bar]:bg-white [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-white"
       />
-      <p className="text-muted">{pointsToNextLevel} points to level {level + 1}</p>
+      <p>{pointsToNextLevel} points to level {level + 1}</p>
     </div>
   );
 }
@@ -79,7 +79,7 @@ function SavedReports({ userId }) {
               <li key={report.id} className="orbit-row flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4">
                 <div className="min-w-0">
                   <p id={`report-${report.id}`}>{summary(report)}</p>
-                  <p className="text-maroon">{report.reason}</p>
+                  <Problem>{report.reason}</Problem>
                 </div>
                 <button
                   type="button"

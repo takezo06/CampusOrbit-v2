@@ -1,3 +1,5 @@
+import { Problem } from '@/ui/ErrorMessage';
+
 /** A downloaded list, or that it is loading, failed (with a retry) or empty. children(item) returns an <li>. */
 export default function AdminList({ query, items, loadingText, emptyText, children }) {
   return (
@@ -5,7 +7,7 @@ export default function AdminList({ query, items, loadingText, emptyText, childr
       {query.isPending && <p className="orbit-card text-muted">{loadingText}</p>}
       {query.isError && (
         <div role="alert" className="orbit-card flex flex-col items-start gap-3">
-          <p className="text-maroon">{query.error.message}</p>
+          <Problem>{query.error.message}</Problem>
           <button type="button" onClick={() => query.refetch()} className="orbit-btn orbit-btn-secondary">
             Try again
           </button>

@@ -34,7 +34,7 @@ The website and the API are separate packages. `SHARED/rules.ts` holds the rules
 | Sessions, admin access, blocking other websites | `API/src/session.ts` |
 | Database tables | `API/migrations/`. Add a new file; never edit one that is already deployed |
 | Nightly job | `API/src/nightly.ts` |
-| Colours | `FRONTEND/src/index.css`. The page colours are also in `FRONTEND/public/theme.js`, `FRONTEND/index.html` and `FRONTEND/vite.config.js` |
+| Colours | `FRONTEND/src/index.css`. The maroon is also in `FRONTEND/index.html` and `FRONTEND/vite.config.js` |
 | Font and names of colours | `FRONTEND/tailwind.config.js` |
 | Links in the header, tab bar and footer | `FRONTEND/src/app/useSiteLinks.js` |
 | Buttons, cards and form fields | `FRONTEND/src/index.css` |

@@ -5,20 +5,25 @@
 /* ==========================================================================
    1. THEMES
    Red, green and blue parts, so Tailwind can add opacity: bg-maroon/10.
-   public/theme.js sets data-theme and repeats the two page colours for the browser bar.
+   public/theme.js sets data-theme.
    ========================================================================== */
 @layer base {
   :root {
+    /* UP Maroon, Pantone 1955 C in the UP Visual Identity Guidebook. The same in both themes, always
+       as a solid area with white on it. It is too dark to read as text on black: use --accent there.
+       Repeated in index.html and vite.config.js for the browser bar. */
+    --maroon: 138 21 56;
+    --maroon-pressed: 112 16 45;
+
     color-scheme: light;
     --page: 245 245 247;
     --card: 255 255 255;
     --ink: 29 29 31;
     --muted: 102 102 107;
     --line: 210 210 215;
-    --control: 134 134 139; /* Edges of text boxes and choices: at least 3 to 1 against the card */
-    --wash: 232 232 237;
-    --fill: 132 0 0;
-    --maroon: 132 0 0;
+    --control: 118 118 123; /* Edges of text boxes and choices: at least 3 to 1 against the card and wash */
+    --wash: 236 236 240;
+    --accent: var(--maroon); /* Links, error text and focus outlines */
     --fresh: 27 107 44;
   }
 
@@ -29,10 +34,9 @@
     --ink: 245 245 247;
     --muted: 161 161 166;
     --line: 56 56 58;
-    --control: 118 118 124;
+    --control: 142 142 147;
     --wash: 44 44 46;
-    --fill: 163 21 21;
-    --maroon: 255 138 128;
+    --accent: 245 245 247;
     --fresh: 111 208 140;
   }
 
@@ -94,7 +98,7 @@
   }
 
   :focus-visible {
-    outline: 3px solid rgb(var(--maroon));
+    outline: 3px solid rgb(var(--accent));
     outline-offset: 2px;
   }
 }
@@ -158,6 +162,16 @@
 
   .orbit-card {
     padding: 16px;
+  }
+
+  /* The maroon area at the top of every page, and anything else that is solid maroon. */
+  .orbit-maroon {
+    color: #ffffff;
+    background-color: rgb(var(--maroon));
+  }
+
+  .orbit-maroon :focus-visible {
+    outline-color: #ffffff;
   }
 
   .orbit-list {
@@ -271,7 +285,7 @@
   }
 
   .orbit-input[aria-invalid='true'] {
-    border-color: rgb(var(--maroon));
+    border-color: rgb(var(--accent));
   }
 
   .orbit-choice {
@@ -281,7 +295,8 @@
     min-height: 48px;
     padding: 8px; /* Tight, so that a stop name fits beside its circle in half a phone's width */
     overflow-wrap: anywhere;
-    border: 1px solid rgb(var(--control));
+    background-color: rgb(var(--wash));
+    border: 1px solid transparent; /* Shows when the device replaces our colours */
     border-radius: 12px;
     cursor: pointer;
     transition: background-color 100ms ease-out;
@@ -292,22 +307,38 @@
     width: 20px;
     height: 20px;
     margin: 0;
-    accent-color: rgb(var(--maroon));
+    appearance: none;
+    -webkit-appearance: none;
+    background-color: rgb(var(--card));
+    border: 2px solid rgb(var(--control));
+    border-radius: 9999px;
   }
 
   .orbit-choice:active {
-    background-color: rgb(var(--wash));
+    background-color: rgb(var(--line));
   }
 
-  .orbit-choice:has(:checked) {
-    background-color: rgb(var(--maroon) / 0.08);
-    border-color: rgb(var(--maroon));
-    box-shadow: inset 0 0 0 1px rgb(var(--maroon));
+  .orbit-choice:has(:checked),
+  .orbit-choice:has(:checked) .text-muted {
+    color: #ffffff;
+    background-color: rgb(var(--maroon));
+  }
+
+  .orbit-choice input:checked {
+    background-color: rgb(var(--maroon));
+    border: 6px solid #ffffff;
+  }
+
+  @media (forced-colors: active) {
+    .orbit-choice input {
+      appearance: auto;
+      -webkit-appearance: auto;
+    }
   }
 
   /* Outline the whole choice instead of only its small circle. */
   .orbit-choice:has(:focus-visible) {
-    outline: 3px solid rgb(var(--maroon));
+    outline: 3px solid rgb(var(--accent));
     outline-offset: 2px;
   }
 
@@ -342,7 +373,7 @@
 
   .orbit-btn-primary {
     color: #ffffff;
-    background-color: rgb(var(--fill));
+    background-color: rgb(var(--maroon));
   }
 
   .orbit-btn-secondary {
@@ -351,12 +382,21 @@
   }
 
   .orbit-btn-quiet {
+    color: rgb(var(--accent));
+  }
+
+  .orbit-maroon .orbit-btn-secondary {
     color: rgb(var(--maroon));
+    background-color: #ffffff;
+  }
+
+  .orbit-maroon .orbit-btn-quiet {
+    color: #ffffff;
   }
 
   @media (hover: hover) {
     .orbit-btn-primary:hover {
-      background-color: rgb(var(--fill) / 0.88);
+      background-color: rgb(var(--maroon-pressed));
     }
 
     .orbit-btn-secondary:hover {
@@ -364,7 +404,15 @@
     }
 
     .orbit-btn-quiet:hover {
-      background-color: rgb(var(--maroon) / 0.08);
+      background-color: rgb(var(--accent) / 0.08);
+    }
+
+    .orbit-maroon .orbit-btn-secondary:hover {
+      background-color: rgb(255 255 255 / 0.88);
+    }
+
+    .orbit-maroon .orbit-btn-quiet:hover {
+      background-color: rgb(255 255 255 / 0.12);
     }
   }
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { EMAIL_DOMAIN, NOTE_MAX } from '@shared/rules';
-import { FaCircleCheck, FaCircleExclamation, FaClock } from 'react-icons/fa6';
+import { PiCheckCircleFill, PiClockFill, PiWarningCircleFill } from 'react-icons/pi';
 import { Link } from 'react-router-dom';
 import { useAccount } from '@/account/useAccount';
 import TransitGate from '@/transit/TransitGate';
@@ -37,10 +37,10 @@ function formatCountdown(ms) {
 }
 
 const OUTCOMES = {
-  sent: { message: () => 'Thanks! Your sighting is live.', Icon: FaCircleCheck, tone: 'text-fresh' },
-  saved: { message: () => 'Saved on your phone. It will be sent when you have signal.', Icon: FaClock, tone: 'text-muted' },
-  rejected: { message: (reason) => `Not accepted: ${reason}`, Icon: FaCircleExclamation, tone: 'text-maroon' },
-  failed: { message: (reason) => reason, Icon: FaCircleExclamation, tone: 'text-maroon' },
+  sent: { message: () => 'Thanks! Your sighting is live.', Icon: PiCheckCircleFill, tone: 'text-fresh' },
+  saved: { message: () => 'Saved on your phone. It will be sent when you have signal.', Icon: PiClockFill, tone: 'text-muted' },
+  rejected: { message: (reason) => `Not accepted: ${reason}`, Icon: PiWarningCircleFill, tone: 'text-accent' },
+  failed: { message: (reason) => reason, Icon: PiWarningCircleFill, tone: 'text-accent' },
 };
 
 /** The result of the last report. Always on the page, so that screen readers announce what appears in it. */
@@ -62,7 +62,7 @@ function Outcome({ outcome }) {
     >
       {shown && (
         <>
-          <shown.Icon aria-hidden="true" className={`mt-1 shrink-0 ${shown.tone}`} />
+          <shown.Icon aria-hidden="true" className={`h-7 w-7 shrink-0 ${shown.tone}`} />
           <span className="min-w-0">{shown.message(outcome.reason)}</span>
         </>
       )}

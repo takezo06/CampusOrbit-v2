@@ -13,10 +13,9 @@ export default {
         muted: themed('muted'),
         line: themed('line'),
         wash: themed('wash'),
-        fill: themed('fill'),
         fresh: themed('fresh'),
         maroon: themed('maroon'),
-        brand: '#840000', // UP maroon, the same in both themes. Only for the photo banner.
+        accent: themed('accent'),
       },
       borderRadius: { card: '20px' },
       fontFamily: {

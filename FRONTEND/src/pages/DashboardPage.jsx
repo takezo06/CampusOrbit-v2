@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { POINTS_PER_LEVEL } from '@shared/rules';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate } from 'react-router-dom';
@@ -150,12 +150,6 @@ function SignOut({ userId }) {
   const [askFirst, setAskFirst] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const button = useRef(null);
-
-  // The button was disabled while signing out, which drops keyboard focus. Give it back to try again.
-  useEffect(() => {
-    if (error && !busy) button.current.focus();
-  }, [error, busy]);
 
   async function doSignOut() {
     setBusy(true);
@@ -172,10 +166,10 @@ function SignOut({ userId }) {
   return (
     <>
       <button
-        ref={button}
         type="button"
-        disabled={busy}
-        onClick={() => (waiting.length > 0 ? setAskFirst(true) : doSignOut())}
+        // Not disabled, because that would drop keyboard focus.
+        aria-disabled={busy}
+        onClick={() => !busy && (waiting.length > 0 ? setAskFirst(true) : doSignOut())}
         className="orbit-btn orbit-btn-secondary"
       >
         Sign out
@@ -193,7 +187,6 @@ function SignOut({ userId }) {
                 setAskFirst(false);
                 doSignOut();
               }}
-              disabled={busy}
               className="orbit-btn orbit-btn-primary"
             >
               Sign out anyway

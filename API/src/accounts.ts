@@ -17,6 +17,16 @@ export async function saveUser(db: D1Database, profile: Profile): Promise<{ id: 
   const { sub, email } = profile;
   const name = profile.name?.trim() || email.slice(0, email.indexOf('@'));
 
+  // The same address with another Google id means the university gave it to someone new. The previous
+  // owner keeps their account and reports, but not the address or their open sessions.
+  if (sub) {
+    const previousOwner = 'email = ?1 AND google_sub <> ?2';
+    await db.batch([
+      db.prepare(`DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE ${previousOwner})`).bind(email, sub),
+      db.prepare(`UPDATE users SET email = id || '@former.invalid' WHERE ${previousOwner}`).bind(email, sub),
+    ]);
+  }
+
   // Google's sub never changes but an email can, so someone with a new address keeps their account.
   const known = await db.prepare('UPDATE users SET email = ?2, name = ?3 WHERE google_sub = ?1 RETURNING id, suspended')
     .bind(sub, email, name).first<{ id: string; suspended: number }>();

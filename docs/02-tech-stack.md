@@ -60,6 +60,7 @@ The API routes and their data are listed in the [design](superpowers/specs/2026-
 
 - Google's sign-in token is verified on the server: signature, app, expiry, verified email and the `up.edu.ph` domain.
 - The session is in a cookie that page scripts cannot read, lasts 180 days, and is stored only as a hash.
+- An account belongs to a Google id, not to an address. If the university gives an address to someone new, they get a new account, and the previous owner is signed out.
 - Writes from other websites are refused.
 - Public responses never include names, emails or user ids.
 - Development sign-in needs both `DEV_LOGIN=true` and a `localhost` address.

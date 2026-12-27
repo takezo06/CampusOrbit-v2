@@ -7,17 +7,16 @@ import HomePage from '@/pages/HomePage';
 import PrivacyPage from '@/pages/PrivacyPage';
 import ReportPage from '@/reports/ReportPage';
 import VehiclesPage from '@/transit/VehiclesPage';
+import Page from '@/ui/Page';
 import Layout from './Layout';
 
 // Admin is rarely opened by students, so its code is only downloaded when needed.
 const AdminPage = lazy(() => import('@/admin/AdminPage'));
 
 const NotFound = () => (
-  <div className="orbit-container flex flex-col items-center gap-4 py-20 text-center">
-    <h1 className="orbit-h1">Page not found</h1>
-    <p className="text-muted">This page doesn't exist. Try the vehicles list instead.</p>
-    <Link className="orbit-btn-maroon" to="/vehicles">See vehicles</Link>
-  </div>
+  <Page title="Page not found" intro="This page doesn't exist. Try the vehicles list instead.">
+    <Link className="orbit-btn orbit-btn-primary self-start" to="/vehicles">See vehicles</Link>
+  </Page>
 );
 
 const App = () => (
@@ -34,7 +33,7 @@ const App = () => (
         <Route
           path="admin/*"
           element={
-            <Suspense fallback={<p className="orbit-container py-12">Loading...</p>}>
+            <Suspense fallback={<p role="status" className="orbit-container py-12 text-muted">Loading…</p>}>
               <AdminPage />
             </Suspense>
           }

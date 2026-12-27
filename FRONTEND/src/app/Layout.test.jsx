@@ -1,7 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Route, Routes } from 'react-router-dom';
-import { expect, it, vi } from 'vitest';
+import { Link, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { admin, saveAccount } from '@/test/fixtures';
 import { fakeServer, renderPage } from '@/test/render';
 import Layout from './Layout';
@@ -13,39 +13,86 @@ vi.mock('virtual:pwa-register/react', () => ({
 const appRoutes = () => (
   <Routes>
     <Route element={<Layout />}>
-      <Route index element={<p>Home page</p>} />
-      <Route path="report" element={<p>Report page</p>} />
+      <Route index element={<><h1>Home page</h1><Link to="/report">Report now</Link><Link to="/later">Open later</Link></>} />
+      <Route path="report" element={<h1>Report page</h1>} />
+      <Route path="later" element={<p>Still downloading</p>} />
+      <Route path="admin" element={<><h1>Admin page</h1><Link to="/admin/users">Users</Link></>} />
+      <Route path="admin/users" element={<><h1>Admin page</h1><Link to="/admin/users">Users</Link></>} />
     </Route>
   </Routes>
 );
 
-it('opens the menu, closes it on Escape and returns focus to the button', async () => {
-  const user = userEvent.setup();
-  fakeServer({});
-  renderPage(appRoutes());
-  const toggle = await screen.findByRole('button', { name: 'Open menu' });
-  expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  expect(toggle).toHaveAttribute('aria-controls', 'mobile-menu');
-  expect(document.getElementById('mobile-menu')).toBeNull();
+// jsdom applies no CSS, so the header links and the tab bar are both there. The tab bar is outside the header.
+const tabBar = () => screen.getAllByRole('navigation', { name: 'Main' }).find((nav) => !nav.closest('header'));
 
-  await user.click(toggle);
-  expect(screen.getByRole('button', { name: 'Close menu' })).toHaveAttribute('aria-expanded', 'true');
-  expect(document.getElementById('mobile-menu')).not.toBeNull();
-
-  await user.keyboard('{Escape}');
-  expect(document.getElementById('mobile-menu')).toBeNull();
-  expect(screen.getByRole('button', { name: 'Open menu' })).toHaveFocus();
+beforeEach(() => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
 });
 
-it('closes the menu when a link is followed', async () => {
+afterEach(() => {
+  delete document.documentElement.dataset.theme;
+  localStorage.clear();
+});
+
+it('has a tab bar with four links that marks the current page and moves to Report', async () => {
   const user = userEvent.setup();
   fakeServer({});
   renderPage(appRoutes());
-  await user.click(await screen.findByRole('button', { name: 'Open menu' }));
-  const menu = document.getElementById('mobile-menu');
-  await user.click(within(menu).getByRole('link', { name: 'Report' }));
-  expect(await screen.findByText('Report page')).toBeInTheDocument();
-  expect(document.getElementById('mobile-menu')).toBeNull();
+  await screen.findByRole('heading', { name: 'Home page' });
+  const links = within(tabBar()).getAllByRole('link');
+  expect(links.map((link) => link.textContent)).toEqual(['Home', 'Vehicles', 'Report', 'Sign in']);
+  expect(links[0]).toHaveAttribute('aria-current', 'page');
+
+  await user.click(links[2]);
+  expect(screen.getByRole('heading', { name: 'Report page' })).toBeInTheDocument();
+  expect(links[2]).toHaveAttribute('aria-current', 'page');
+  expect(links[0]).not.toHaveAttribute('aria-current');
+});
+
+it('calls the fourth tab Account for a signed-in student', async () => {
+  fakeServer({});
+  await saveAccount();
+  renderPage(appRoutes());
+  await waitFor(() => expect(within(tabBar()).getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/dashboard'));
+});
+
+it("focuses the new page's heading after navigation, but not on first load", async () => {
+  const user = userEvent.setup();
+  fakeServer({});
+  renderPage(appRoutes());
+  await screen.findByRole('heading', { name: 'Home page' });
+  expect(document.body).toHaveFocus();
+  expect(window.scrollTo).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole('link', { name: 'Report now' }));
+  expect(screen.getByRole('heading', { name: 'Report page' })).toHaveFocus();
+  expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
+});
+
+it('focuses the main area when the new page has no heading yet', async () => {
+  const user = userEvent.setup();
+  fakeServer({});
+  renderPage(appRoutes());
+  await user.click(await screen.findByRole('link', { name: 'Open later' }));
+  expect(screen.getByRole('main')).toHaveFocus();
+});
+
+it('leaves focus alone when moving within admin', async () => {
+  const user = userEvent.setup();
+  fakeServer({});
+  renderPage(appRoutes(), { path: '/admin' });
+  const link = await screen.findByRole('link', { name: 'Users' });
+  await user.click(link);
+  expect(screen.getByRole('link', { name: 'Users' })).toHaveFocus();
+});
+
+it('switches the theme and renames the button', async () => {
+  const user = userEvent.setup();
+  fakeServer({});
+  renderPage(appRoutes());
+  await user.click(await screen.findByRole('button', { name: 'Switch to dark mode' }));
+  await user.click(await screen.findByRole('button', { name: 'Switch to light mode' }));
+  expect(await screen.findByRole('button', { name: 'Switch to dark mode' })).toBeInTheDocument();
 });
 
 it('shows the Admin link only to admins', async () => {

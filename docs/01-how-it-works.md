@@ -28,7 +28,7 @@ Open the app on Wi-Fi before heading out, so the phone has recent sightings.
 - Every sighting shows its age. After 30 minutes it is marked **Old sighting**.
 - Other signed-in students can tap **I see it too** within 30 minutes.
 - Admins can hide false reports and suspend accounts.
-- Each student can report once every 5 minutes.
+- Each student can report once every 5 minutes. At most 10 reports in 24 hours can arrive late, which means more than 5 minutes after the jeep was seen.
 
 ## Points
 

@@ -8,7 +8,7 @@ export type AppEnv = { Bindings: Env; Variables: { user: User | null } };
 export type ErrorCode =
   | 'VALIDATION' | 'BAD_ORIGIN' | 'NOT_FOUND' | 'SERVER_ERROR'
   | 'SIGN_IN_REQUIRED' | 'INVALID_CREDENTIAL' | 'WRONG_DOMAIN' | 'SUSPENDED' | 'ADMIN_ONLY'
-  | 'COOLDOWN' | 'TOO_OLD' | 'IN_FUTURE' | 'UNKNOWN_VEHICLE' | 'UNKNOWN_STOP' | 'ID_TAKEN' | 'OTHER_ACCOUNT'
+  | 'COOLDOWN' | 'TOO_MANY_LATE' | 'TOO_OLD' | 'IN_FUTURE' | 'UNKNOWN_VEHICLE' | 'UNKNOWN_STOP' | 'ID_TAKEN' | 'OTHER_ACCOUNT'
   | 'OWN_SIGHTING' | 'ALREADY_EXISTS' | 'CANNOT_SUSPEND_ADMIN';
 
 type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 422 | 500;

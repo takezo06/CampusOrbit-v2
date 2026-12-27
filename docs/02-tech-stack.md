@@ -54,6 +54,7 @@ The API routes and their data are listed in the [design](superpowers/specs/2026-
 - **Wrong phone clocks:** the phone sends when it saw the jeep and when it is sending, both by its own clock. The server uses only the difference between them.
 - **Sending twice:** the phone creates the report's id, so a repeat returns the first result.
 - **Cooldown:** the check and the insert are one SQL statement, so simultaneous requests cannot both pass. The phone waits 300 seconds and the server requires 270, because a slow upload can shift a report's time.
+- **Late reports:** the phone says how old a report is, so the server accepts only 10 late ones per student in 24 hours. The limits are at the top of `API/src/rules.ts`.
 - **Points** are always added up from the sightings, never stored as a total.
 
 ## Security

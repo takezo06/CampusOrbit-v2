@@ -14,6 +14,13 @@ export const DAILY_POINTS_CAP = 100;
  */
 export const MIN_GAP_MS = COOLDOWN_MS - REQUEST_TIMEOUT_MS - 10_000;
 export const MAX_REPORT_AGE_MS = DAY_MS;
+/**
+ * A report older than this when it arrives is late: it waited on the phone for signal. The phone
+ * says how old a report is, so without a limit someone could invent a whole day of them at once.
+ */
+export const LATE_AFTER_MS = COOLDOWN_MS;
+/** Late reports accepted from one student in 24 hours. As many as earn points in a day. */
+export const LATE_PER_DAY = DAILY_POINTS_CAP / POINTS_PER_REPORT;
 export const RECENT_PER_VEHICLE = 5;
 /** The website also uses these to recognise a student's own sighting, which they cannot confirm. */
 export const RECENT_PER_STUDENT = 5;

@@ -22,7 +22,8 @@ export default function ChoiceGroup({ label, options, value, onChange, problem, 
     >
       <p id={id} className="font-semibold">{label}</p>
       {problem && <p id={problemId} className="text-maroon">{problem}</p>}
-      <div className="grid grid-cols-2 gap-2">
+      {/* Two columns, or one when the screen is too narrow or the text too large for them. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(max(8.5rem,40%),1fr))] gap-2">
         {options.map((option, index) => {
           const optionId = `${id}-${option.value}`;
           return (

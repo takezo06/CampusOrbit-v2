@@ -60,12 +60,11 @@
     /* Keeps a focused control clear of the header and the phone tab bar. */
     scroll-padding-top: 5rem;
     scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
-    /* Stops the page moving sideways when a dialog hides the scrollbar. */
-    scrollbar-gutter: stable;
   }
 
   html:has(dialog[open]) {
     overflow: hidden;
+    scrollbar-gutter: stable; /* Stops the page moving sideways when its scrollbar goes */
   }
 
   body {
@@ -368,7 +367,8 @@
   }
 
   /* Grey rather than faded, because a disabled button can hold text to read, such as the countdown. */
-  .orbit-btn:disabled {
+  .orbit-btn:disabled,
+  .orbit-btn[aria-disabled='true'] {
     color: rgb(var(--muted));
     background-color: rgb(var(--wash));
     cursor: not-allowed;

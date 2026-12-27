@@ -23,6 +23,7 @@ it('lists waiting and refused reports and lets the student dismiss a refused one
   await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
   await waitFor(() => expect(screen.queryByText('Too soon.')).not.toBeInTheDocument());
   expect(await db.outbox.get('w')).toBeDefined();
+  expect(screen.getByRole('heading', { name: 'My account' })).toHaveFocus();
 });
 
 it('shows points, the leaderboard with yourself marked, and recent reports', async () => {

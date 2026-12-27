@@ -118,7 +118,7 @@ function UserRow({ user, busy, onSuspend, onUnsuspend }) {
             aria-disabled={user.suspended && busy}
             aria-describedby={`${nameId} ${emailId}`}
             onClick={user.suspended ? onUnsuspend : onSuspend}
-            className="orbit-btn orbit-btn-secondary aria-disabled:text-muted"
+            className="orbit-btn orbit-btn-secondary"
           >
             {user.suspended ? 'Unsuspend' : 'Suspend'}
           </button>

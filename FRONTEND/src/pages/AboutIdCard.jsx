@@ -7,10 +7,10 @@ const SOCIALS = [
   { key: 'github', label: 'GitHub', Icon: FaGithub },
 ];
 
-export default function AboutIdCard({ photo, name, role, bio, socials }) {
+export default function AboutIdCard({ photo, photoPosition = 'object-top', name, role, bio, socials }) {
   return (
     <article className="orbit-card flex h-full flex-col gap-4">
-      <img src={photo} alt={name} width="480" height="224" loading="lazy" className="h-56 w-full rounded-xl object-cover object-top" />
+      <img src={photo} alt={name} width="480" height="224" loading="lazy" className={`h-56 w-full rounded-xl object-cover ${photoPosition}`} />
       <div>
         <h3 className="orbit-h3">{name}</h3>
         <p className="text-muted">{role}</p>

@@ -55,7 +55,7 @@ export default function LoginPage() {
             className="flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
-              mutate({ path: '/auth/dev', body: { email } });
+              if (!isPending) mutate({ path: '/auth/dev', body: { email } });
             }}
           >
             <Field
@@ -67,7 +67,7 @@ export default function LoginPage() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
-            <button type="submit" className="orbit-btn orbit-btn-primary" disabled={isPending}>
+            <button type="submit" className="orbit-btn orbit-btn-primary" aria-disabled={isPending}>
               Sign in (development only)
             </button>
           </form>

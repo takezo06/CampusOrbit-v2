@@ -27,8 +27,8 @@ export default function TabBar() {
               <NavLink
                 to={to}
                 className={({ isActive }) =>
-                  `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold ${
-                    isActive ? 'bg-maroon/10 text-maroon' : 'text-ink'
+                  `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[min(0.75rem,16px)] font-semibold ${
+                    isActive ? 'bg-maroon/10 text-maroon forced-colors:underline' : 'text-ink'
                   }`
                 }
               >

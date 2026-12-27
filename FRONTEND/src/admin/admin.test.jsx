@@ -120,6 +120,7 @@ it('loads the next page of sightings once', async () => {
   await screen.findByText('Second page');
   expect(screen.getByText('First page')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.getAllByRole('heading', { level: 3 })[1]).toHaveFocus());
 });
 
 it('suspends a student only after a second click', async () => {

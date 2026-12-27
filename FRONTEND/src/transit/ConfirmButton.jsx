@@ -16,18 +16,22 @@ export default function ConfirmButton({ sightingId, describedBy }) {
   if (!account) return null;
   if (account.recent.some((report) => report.id === sightingId)) return null;
 
+  const isDone = confirm.isPending || confirm.isSuccess;
+
   return (
     <div className="flex flex-col gap-2">
       <button
         type="button"
-        onClick={() => confirm.mutate()}
-        disabled={confirm.isPending || confirm.isSuccess}
+        onClick={() => !isDone && confirm.mutate()}
+        // Not disabled, because that would drop keyboard focus.
+        aria-disabled={isDone}
         // Every card has a button with the same name, so say which vehicle this one is for.
         aria-describedby={describedBy}
         className="orbit-btn orbit-btn-secondary sm:self-start"
       >
         {confirm.isSuccess ? 'Confirmed' : 'I see it too'}
       </button>
+      <p role="status" className="sr-only">{confirm.isSuccess && 'Sighting confirmed.'}</p>
       <ErrorMessage error={confirm.error} />
     </div>
   );

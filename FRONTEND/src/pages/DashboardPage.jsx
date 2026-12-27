@@ -12,6 +12,7 @@ import { useOutbox } from '@/reports/useReports';
 import { useTransit } from '@/transit/useTransit';
 import Dialog from '@/ui/Dialog';
 import ErrorMessage from '@/ui/ErrorMessage';
+import { focusHeading } from '@/ui/focusHeading';
 import Page from '@/ui/Page';
 import Section from '@/ui/Section';
 
@@ -47,7 +48,7 @@ function Level({ level, points, pointsToNextLevel }) {
         value={POINTS_PER_LEVEL - pointsToNextLevel}
         max={POINTS_PER_LEVEL}
         aria-label="Progress to the next level"
-        className="h-3 w-full appearance-none overflow-hidden rounded-full border-0 bg-wash [&::-moz-progress-bar]:bg-maroon [&::-webkit-progress-bar]:bg-wash [&::-webkit-progress-value]:bg-maroon"
+        className="h-3 w-full appearance-none [forced-color-adjust:none] forced-colors:border forced-colors:border-[CanvasText] overflow-hidden rounded-full border-0 bg-wash [&::-moz-progress-bar]:bg-maroon [&::-webkit-progress-bar]:bg-wash [&::-webkit-progress-value]:bg-maroon"
       />
       <p className="text-muted">{pointsToNextLevel} points to level {level + 1}</p>
     </div>
@@ -82,7 +83,10 @@ function SavedReports({ userId }) {
                 </div>
                 <button
                   type="button"
-                  onClick={() => discardReport(report.id)}
+                  onClick={() => {
+                    focusHeading();
+                    discardReport(report.id);
+                  }}
                   aria-describedby={`report-${report.id}`}
                   className="orbit-btn orbit-btn-secondary shrink-0"
                 >

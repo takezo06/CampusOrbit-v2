@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { focusHeading } from '@/ui/focusHeading';
 
 /** Offers the new version without interrupting the student. The old one keeps working until they tap Update. */
 export default function UpdatePrompt() {
@@ -35,7 +36,14 @@ export default function UpdatePrompt() {
           <button type="button" className="orbit-btn orbit-btn-primary" onClick={() => updateServiceWorker(true)}>
             Update
           </button>
-          <button type="button" className="orbit-btn orbit-btn-secondary" onClick={() => setNeedRefresh(false)}>
+          <button
+            type="button"
+            className="orbit-btn orbit-btn-secondary"
+            onClick={() => {
+              focusHeading();
+              setNeedRefresh(false);
+            }}
+          >
             Later
           </button>
         </div>

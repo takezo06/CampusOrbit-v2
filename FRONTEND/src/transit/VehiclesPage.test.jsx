@@ -72,7 +72,9 @@ it('confirms a sighting once and shows Confirmed', async () => {
   renderPage(<VehiclesPage />);
   const button = await screen.findByRole('button', { name: 'I see it too' });
   await userEvent.click(button);
-  await screen.findByRole('button', { name: 'Confirmed' });
+  const confirmed = await screen.findByRole('button', { name: 'Confirmed' });
+  expect(confirmed).toHaveFocus();
+  await userEvent.click(confirmed);
   expect(requests(fetch, 'POST /sightings/s1/confirm')).toHaveLength(1);
 });
 

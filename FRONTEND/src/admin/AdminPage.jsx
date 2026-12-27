@@ -1,4 +1,5 @@
-import { NavLink, Route, Routes } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useAccount } from '@/account/useAccount';
 import Page from '@/ui/Page';
 import AdminSightings from './AdminSightings';
@@ -16,11 +17,18 @@ const SECTIONS = [
 
 const tabClass = ({ isActive }) =>
   `inline-flex min-h-11 flex-auto items-center justify-center rounded-xl px-2 font-semibold md:px-4 ${
-    isActive ? 'bg-fill text-white' : 'text-ink hover:bg-card'
+    isActive ? 'bg-fill text-white forced-colors:underline' : 'text-ink hover:bg-card'
   }`;
 
 export default function AdminPage() {
   const { account, isLoaded } = useAccount();
+  const { pathname } = useLocation();
+  const sections = useRef(null);
+
+  // On very narrow screens the links scroll sideways, so bring the current one into view.
+  useEffect(() => {
+    sections.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [pathname, isLoaded]);
 
   if (!isLoaded) return <Page title="Admin"><p className="text-muted">Loading…</p></Page>;
   if (!account?.user.isAdmin) return <Page title="Admin"><p>Only admins can see this page.</p></Page>;
@@ -28,7 +36,7 @@ export default function AdminPage() {
   return (
     <Page title="Admin">
       {/* The padding leaves room for the focus outline, which scrolling would otherwise cut off. */}
-      <nav aria-label="Admin sections" className="flex overflow-x-auto rounded-card bg-wash p-2 md:self-start">
+      <nav ref={sections} aria-label="Admin sections" className="flex overflow-x-auto rounded-card bg-wash p-2 md:self-start">
         {SECTIONS.map(({ path, label }) => (
           <NavLink key={path} to={path ? `/admin/${path}` : '/admin'} end className={tabClass}>{label}</NavLink>
         ))}

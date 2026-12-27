@@ -129,7 +129,7 @@ export default function CatalogAdmin({ list, title, noun, nameOf, describe, Fiel
                       )
                     }
                     aria-label={`${switchLabel} ${nameOf(entry)}`}
-                    className="orbit-btn orbit-btn-secondary aria-disabled:text-muted"
+                    className="orbit-btn orbit-btn-secondary"
                   >
                     {switchLabel}
                   </button>

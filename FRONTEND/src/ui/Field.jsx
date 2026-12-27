@@ -12,6 +12,8 @@ export default function Field({ as: Control = 'input', label, problem, hint, wid
         aria-invalid={problem ? 'true' : undefined}
         aria-describedby={problem ? problemId : undefined}
         className="orbit-input"
+        // Browsers leave a tall text box partly behind the phone tab bar.
+        onFocus={(event) => event.currentTarget.scrollIntoView?.({ block: 'nearest' })}
         {...control}
       />
       {problem && <p id={problemId} className="text-maroon">{problem}</p>}

@@ -5,7 +5,7 @@ import { useSiteLinks } from './useSiteLinks';
 
 const linkClass = ({ isActive }) =>
   `flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 font-semibold ${
-    isActive ? 'bg-maroon/10 text-maroon' : 'text-ink hover:bg-wash'
+    isActive ? 'bg-maroon/10 text-maroon forced-colors:underline' : 'text-ink hover:bg-wash'
   }`;
 
 /** The top bar. On phones it holds only the logo and theme button, and TabBar has the links. */

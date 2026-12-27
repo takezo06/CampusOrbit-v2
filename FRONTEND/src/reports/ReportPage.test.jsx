@@ -14,7 +14,7 @@ it('sends a report and says it is live', async () => {
     'POST /sightings': { status: 201, body: { id: 'x', seenAt: Date.now(), points: 10 } },
   });
   renderPage(<ReportPage />, { path: '/report' });
-  await userEvent.selectOptions(await screen.findByLabelText('Stop'), '2');
+  await userEvent.click(await screen.findByRole('radio', { name: 'Library' }));
   await userEvent.click(screen.getByRole('button', { name: 'Report sighting' }));
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Thanks! Your sighting is live.'));
   expect(requests(fetch, 'POST /sightings')).toMatchObject([{ vehicleId: 1, stopId: 2, note: '' }]);
@@ -25,7 +25,7 @@ it('saves a report on the phone when there is no signal', async () => {
   await saveAccount();
   fakeServer({});
   renderPage(<ReportPage />, { path: '/report' });
-  await userEvent.selectOptions(await screen.findByLabelText('Stop'), '1');
+  await userEvent.click(await screen.findByRole('radio', { name: 'Gate 1' }));
   await userEvent.click(screen.getByRole('button', { name: 'Report sighting' }));
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved on your phone. It will be sent when you have signal.'));
   expect(await db.outbox.count()).toBe(1);
@@ -41,7 +41,7 @@ it('shows why the server refused a report', async () => {
     'POST /sightings': { status: 422, body: { error: { code: 'TOO_OLD', message: 'This report is more than 24 hours old.' } } },
   });
   renderPage(<ReportPage />, { path: '/report' });
-  await userEvent.selectOptions(await screen.findByLabelText('Stop'), '1');
+  await userEvent.click(await screen.findByRole('radio', { name: 'Gate 1' }));
   await userEvent.click(screen.getByRole('button', { name: 'Report sighting' }));
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Not accepted: This report is more than 24 hours old.'));
 });
@@ -54,7 +54,7 @@ it('makes only one request when the button is clicked twice quickly', async () =
     'POST /sightings': { status: 201, body: { id: 'x', seenAt: Date.now(), points: 10 } },
   });
   renderPage(<ReportPage />, { path: '/report' });
-  await userEvent.selectOptions(await screen.findByLabelText('Stop'), '1');
+  await userEvent.click(await screen.findByRole('radio', { name: 'Gate 1' }));
   const button = screen.getByRole('button', { name: 'Report sighting' });
   await userEvent.dblClick(button);
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Thanks! Your sighting is live.'));
@@ -74,13 +74,37 @@ it('keeps the note when the last vehicle is switched off for a while', async () 
 });
 
 it('moves focus to the first missing choice', async () => {
-  await saveTransit([vehicle(), vehicle({ id: 2, plateNumber: 'ABC123', bodyNumber: '02' })]);
+  const both = [vehicle(), vehicle({ id: 2, plateNumber: 'ABC123', bodyNumber: '02' })];
+  await saveTransit(both);
   await saveAccount();
-  fakeServer({ 'GET /transit': transit([vehicle(), vehicle({ id: 2, plateNumber: 'ABC123', bodyNumber: '02' })]) });
+  fakeServer({ 'GET /transit': transit(both) });
   renderPage(<ReportPage />, { path: '/report' });
   await userEvent.click(await screen.findByRole('button', { name: 'Report sighting' }));
-  expect(screen.getByLabelText('Vehicle')).toHaveFocus();
-  expect(screen.getByLabelText('Vehicle')).toHaveAccessibleDescription('Choose a vehicle.');
+  expect(screen.getByRole('radio', { name: 'VFK307' })).toHaveFocus();
+  expect(screen.getByRole('radiogroup', { name: 'Vehicle' })).toHaveAccessibleDescription('Choose a vehicle.');
+
+  await userEvent.click(screen.getByRole('radio', { name: 'ABC123' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Report sighting' }));
+  expect(screen.getByRole('radio', { name: 'Gate 1' })).toHaveFocus();
+  expect(screen.getByRole('radiogroup', { name: 'Stop' })).toHaveAccessibleDescription('Choose a stop.');
+});
+
+it('lets the arrow keys choose a stop, and focuses the result', async () => {
+  await saveTransit();
+  await saveAccount();
+  const fetch = fakeServer({
+    'GET /transit': transit(),
+    'POST /sightings': { status: 201, body: { id: 'x', seenAt: Date.now(), points: 10 } },
+  });
+  renderPage(<ReportPage />, { path: '/report' });
+  (await screen.findByRole('radio', { name: 'Gate 1' })).focus();
+  await userEvent.keyboard('{ArrowDown}');
+  expect(screen.getByRole('radio', { name: 'Library' })).toBeChecked();
+  screen.getByRole('button', { name: 'Report sighting' }).focus();
+  await userEvent.keyboard('{Enter}');
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Thanks! Your sighting is live.'));
+  expect(screen.getByRole('status')).toHaveFocus();
+  expect(requests(fetch, 'POST /sightings')).toMatchObject([{ stopId: 2 }]);
 });
 
 it('disables the report button during the cooldown', async () => {

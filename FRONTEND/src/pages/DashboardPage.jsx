@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { POINTS_PER_LEVEL } from '@shared/rules';
 import { useQuery } from '@tanstack/react-query';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useAccount } from '@/account/useAccount';
 import { api } from '@/lib/api';
 import { queryKeys } from '@/lib/queryKeys';
@@ -10,55 +10,51 @@ import { formatDateTime } from '@/lib/time';
 import { discardReport } from '@/reports/outbox';
 import { useOutbox } from '@/reports/useReports';
 import { useTransit } from '@/transit/useTransit';
+import Dialog from '@/ui/Dialog';
 import ErrorMessage from '@/ui/ErrorMessage';
 import Page from '@/ui/Page';
+import Section from '@/ui/Section';
 
 export default function DashboardPage() {
   const { account, isLoaded } = useAccount();
 
-  if (!isLoaded) return <Page title="My account"><p className="text-muted">Loading...</p></Page>;
+  if (!isLoaded) return <Page title="My account"><p role="status" className="text-muted">Loading…</p></Page>;
   if (!account) return <Navigate to="/login" replace />;
 
   return (
     <Page title="My account">
-      <div className="orbit-card flex flex-col gap-2">
-        <p className="break-words text-2xl font-bold">{account.user.name}</p>
-        <p className="break-all text-muted">{account.user.email}</p>
+      <div className="orbit-card flex flex-col gap-1">
+        <p className="orbit-h2">{account.user.name}</p>
+        <p className="text-muted">{account.user.email}</p>
       </div>
       <Level {...account} />
       <SavedReports userId={account.user.id} />
       <RecentReports reports={account.recent} />
       <Leaderboard />
-      <SignOut userId={account.user.id} />
+      <div className="flex flex-col gap-4 md:items-start">
+        {account.user.isAdmin && <Link to="/admin" className="orbit-btn orbit-btn-secondary">Admin</Link>}
+        <SignOut userId={account.user.id} />
+      </div>
     </Page>
   );
 }
 
 function Level({ level, points, pointsToNextLevel }) {
   return (
-    <div className="orbit-card flex flex-col gap-4">
-      <p className="text-xl font-bold">Level {level} · {points} points</p>
+    <div className="orbit-card flex flex-col gap-3 tabular-nums">
+      <p className="orbit-h3">Level {level} · {points} points</p>
       <progress
         value={POINTS_PER_LEVEL - pointsToNextLevel}
         max={POINTS_PER_LEVEL}
         aria-label="Progress to the next level"
-        className="h-4 w-full"
+        className="h-3 w-full appearance-none overflow-hidden rounded-full border-0 bg-wash [&::-moz-progress-bar]:bg-maroon [&::-webkit-progress-bar]:bg-wash [&::-webkit-progress-value]:bg-maroon"
       />
       <p className="text-muted">{pointsToNextLevel} points to level {level + 1}</p>
     </div>
   );
 }
 
-function Section({ title, urgent = false, children }) {
-  return (
-    <section aria-label={title} className="orbit-card flex flex-col gap-4">
-      <h2 className={`text-xl font-bold ${urgent ? 'text-maroon' : ''}`}>{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-const itemClass = 'flex flex-col gap-2 break-words border-t border-line pt-3';
+const Empty = ({ children }) => <p className="orbit-card text-muted">{children}</p>;
 
 function SavedReports({ userId }) {
   const { waiting, rejected } = useOutbox(userId);
@@ -70,19 +66,26 @@ function SavedReports({ userId }) {
     <>
       {waiting.length > 0 && (
         <Section title="Waiting to send">
-          <ul className="flex list-none flex-col gap-3 p-0">
-            {waiting.map((report) => <li key={report.id} className={itemClass}>{summary(report)}</li>)}
+          <ul className="orbit-list">
+            {waiting.map((report) => <li key={report.id} className="orbit-row">{summary(report)}</li>)}
           </ul>
         </Section>
       )}
       {rejected.length > 0 && (
-        <Section title="Not accepted" urgent>
-          <ul className="flex list-none flex-col gap-3 p-0">
+        <Section title="Not accepted">
+          <ul className="orbit-list">
             {rejected.map((report) => (
-              <li key={report.id} className={itemClass}>
-                <p>{summary(report)}</p>
-                <p className="text-muted">{report.reason}</p>
-                <button type="button" onClick={() => discardReport(report.id)} className="orbit-btn-outline self-start">
+              <li key={report.id} className="orbit-row flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4">
+                <div className="min-w-0">
+                  <p id={`report-${report.id}`}>{summary(report)}</p>
+                  <p className="text-maroon">{report.reason}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => discardReport(report.id)}
+                  aria-describedby={`report-${report.id}`}
+                  className="orbit-btn orbit-btn-secondary shrink-0"
+                >
                   Dismiss
                 </button>
               </li>
@@ -98,13 +101,13 @@ function RecentReports({ reports }) {
   return (
     <Section title="Recent reports">
       {reports.length === 0 ? (
-        <p className="text-muted">You have not made any reports yet.</p>
+        <Empty>You have not made any reports yet.</Empty>
       ) : (
-        <ul className="flex list-none flex-col gap-3 p-0">
+        <ul className="orbit-list">
           {reports.map((report) => (
-            <li key={report.id} className="break-words border-t border-line pt-3">
-              <p>{report.plateNumber}, {report.stopName}, {formatDateTime(report.seenAt)}</p>
-              <p className="text-muted">{report.hidden ? 'Hidden by an admin' : `+${report.points} points`}</p>
+            <li key={report.id} className="orbit-row flex flex-wrap items-center justify-between gap-2">
+              <p className="min-w-0">{report.plateNumber}, {report.stopName}, {formatDateTime(report.seenAt)}</p>
+              <p className="orbit-badge">{report.hidden ? 'Hidden by an admin' : `+${report.points} points`}</p>
             </li>
           ))}
         </ul>
@@ -117,18 +120,18 @@ function Leaderboard() {
   const { data, isError } = useQuery({ queryKey: queryKeys.leaderboard, queryFn: () => api('/leaderboard') });
 
   let body;
-  if (!data) body = <p className="text-muted">{isError ? 'Connect to see the leaderboard.' : 'Loading...'}</p>;
-  else if (data.leaders.length === 0) body = <p className="text-muted">No points yet.</p>;
+  if (!data) body = <Empty>{isError ? 'Connect to see the leaderboard.' : 'Loading…'}</Empty>;
+  else if (data.leaders.length === 0) body = <Empty>No points yet.</Empty>;
   else {
     body = (
-      <ol className="flex list-none flex-col gap-2 p-0">
+      <ol className="orbit-list tabular-nums">
         {data.leaders.map((leader, index) => (
-          <li key={index} className="flex justify-between gap-4 break-words">
-            <span>
+          <li key={index} className={`orbit-row flex justify-between gap-4 ${leader.isYou ? 'font-semibold' : ''}`}>
+            <span className="min-w-0">
               {leader.rank}. {leader.name}
               {leader.isYou && ' (you)'}
             </span>
-            <span className="shrink-0">{leader.points} points</span>
+            <span className="shrink-0 text-muted">{leader.points} points</span>
           </li>
         ))}
       </ol>
@@ -143,6 +146,12 @@ function SignOut({ userId }) {
   const [askFirst, setAskFirst] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const button = useRef(null);
+
+  // The button was disabled while signing out, which drops keyboard focus. Give it back to try again.
+  useEffect(() => {
+    if (error && !busy) button.current.focus();
+  }, [error, busy]);
 
   async function doSignOut() {
     setBusy(true);
@@ -157,29 +166,46 @@ function SignOut({ userId }) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      {askFirst ? (
-        <div className="orbit-card flex flex-col gap-4 border-maroon">
+    <>
+      <button
+        ref={button}
+        type="button"
+        disabled={busy}
+        onClick={() => (waiting.length > 0 ? setAskFirst(true) : doSignOut())}
+        className="orbit-btn orbit-btn-secondary"
+      >
+        Sign out
+      </button>
+      <Dialog
+        open={askFirst}
+        title="Sign out?"
+        onClose={() => setAskFirst(false)}
+        actions={
+          <>
+            <button type="button" onClick={() => setAskFirst(false)} className="orbit-btn orbit-btn-secondary">Cancel</button>
+            <button
+              type="button"
+              onClick={() => {
+                setAskFirst(false);
+                doSignOut();
+              }}
+              disabled={busy}
+              className="orbit-btn orbit-btn-primary"
+            >
+              Sign out anyway
+            </button>
+          </>
+        }
+      >
+        {/* A closed dialog stays in the page, so the message is only there while it is being asked. */}
+        {askFirst && (
           <p>
             {plural(waiting.length, "report hasn't", "reports haven't")} been sent.{' '}
             {waiting.length === 1 ? 'It' : 'They'} will stay on this phone until you sign in again.
           </p>
-          <div className="flex flex-wrap gap-3">
-            <button type="button" onClick={doSignOut} disabled={busy} className="orbit-btn-maroon">Sign out anyway</button>
-            <button type="button" onClick={() => setAskFirst(false)} className="orbit-btn-outline">Cancel</button>
-          </div>
-        </div>
-      ) : (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => (waiting.length > 0 ? setAskFirst(true) : doSignOut())}
-          className="orbit-btn-maroon self-start"
-        >
-          Sign out
-        </button>
-      )}
+        )}
+      </Dialog>
       <ErrorMessage error={error} />
-    </div>
+    </>
   );
 }

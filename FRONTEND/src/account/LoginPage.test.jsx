@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { saveAccount, student } from '@/test/fixtures';
 import { fakeServer, renderPage, requests } from '@/test/render';
 import LoginPage from './LoginPage';
@@ -38,6 +38,17 @@ it('loads Google sign-in on the login page when a client id is set', async () =>
   await waitFor(() =>
     expect(document.querySelector('script[src="https://accounts.google.com/gsi/client"]')).not.toBeNull());
   expect(screen.queryByText("Sign-in isn't set up yet.")).toBeNull();
+});
+
+it("draws Google's button again in dark colours when the theme changes", async () => {
+  const renderButton = vi.fn();
+  vi.stubGlobal('google', { accounts: { id: { initialize: vi.fn(), renderButton } } });
+  fakeServer({ 'GET /config': { googleClientId: 'test-client-id', devLogin: false } });
+  renderPage(<LoginPage />, { path: '/login' });
+  await waitFor(() => expect(renderButton).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ theme: 'outline' })));
+  document.documentElement.dataset.theme = 'dark';
+  await waitFor(() => expect(renderButton).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ theme: 'filled_black' })));
+  delete document.documentElement.dataset.theme;
 });
 
 it('signs in with development login and reaches the dashboard', async () => {

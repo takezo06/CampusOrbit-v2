@@ -141,7 +141,12 @@ function Leaderboard() {
       </ol>
     );
   }
-  return <Section title="Top reporters">{body}</Section>;
+  return (
+    <Section title="Top reporters">
+      {body}
+      <p className="text-sm text-muted">Updated once a day, at midnight. Your own points above are always up to date.</p>
+    </Section>
+  );
 }
 
 function SignOut({ userId }) {

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { manilaDayStart } from '../src/rules';
 import { addSighting, asAdmin, call, get, signedIn } from './helpers';
 import { env } from 'cloudflare:workers';
 
 const MIN = 60_000;
+/** The leaderboard only counts reports received before today. */
+const yesterday = () => manilaDayStart(Date.now()) - MIN;
 
 type Me = {
   user: { id: string; name: string; email: string; isAdmin: boolean } | null;
@@ -66,11 +69,11 @@ describe('GET /leaderboard', () => {
     const cara = await signedIn('cara@up.edu.ph', 'Cara Dela Cruz');
     const dan = await signedIn('dan@up.edu.ph', 'Dan Ong');
     const ghost = await signedIn('ghost@up.edu.ph', 'Ghost Hidden');
-    await addSighting({ userId: ana.id, points: 50 });
-    await addSighting({ userId: ben.id, points: 30 });
-    await addSighting({ userId: cara.id, points: 30 });
-    await addSighting({ userId: dan.id, points: 10 });
-    await addSighting({ userId: ghost.id, points: 10, hidden: 1 });
+    await addSighting({ userId: ana.id, points: 50, seenAt: yesterday() });
+    await addSighting({ userId: ben.id, points: 30, seenAt: yesterday() });
+    await addSighting({ userId: cara.id, points: 30, seenAt: yesterday() });
+    await addSighting({ userId: dan.id, points: 10, seenAt: yesterday() });
+    await addSighting({ userId: ghost.id, points: 10, hidden: 1, seenAt: yesterday() });
 
     const res = await call('/api/leaderboard', { cookie: dan.cookie });
     expect(await res.json()).toEqual({
@@ -83,11 +86,28 @@ describe('GET /leaderboard', () => {
     });
   });
 
+  it('does not change when someone reports, so it cannot show who just did', async () => {
+    const ana = await signedIn('ana@up.edu.ph', 'Ana Reyes');
+    const ben = await signedIn('ben@up.edu.ph', 'Ben Santos');
+    await addSighting({ userId: ben.id, points: 20, seenAt: yesterday() });
+    const before = await get('/api/leaderboard', ana.cookie);
+
+    const now = Date.now();
+    // One report from now, and one that was seen yesterday but only arrives now.
+    for (const age of [0, 20 * 60 * MIN]) {
+      const body = { id: crypto.randomUUID(), vehicleId: 1, stopId: 1, note: '', seenAt: now - age, sentAt: now };
+      expect((await call('/api/sightings', { method: 'POST', cookie: ben.cookie, body })).status).toBe(201);
+    }
+    expect(await get('/api/leaderboard', ana.cookie)).toEqual(before);
+    // Ben still sees his own points at once.
+    expect(await get<Me>('/api/me', ben.cookie)).toMatchObject({ points: 40 });
+  });
+
   it('leaves out suspended students and never returns emails or ids', async () => {
     const ana = await signedIn('ana@up.edu.ph', 'Ana Reyes');
     const ben = await signedIn('ben@up.edu.ph', 'Ben Santos');
-    await addSighting({ userId: ana.id, points: 10 });
-    await addSighting({ userId: ben.id, points: 20 });
+    await addSighting({ userId: ana.id, points: 10, seenAt: yesterday() });
+    await addSighting({ userId: ben.id, points: 20, seenAt: yesterday() });
     await env.DB.prepare('UPDATE users SET suspended = 1 WHERE id = ?').bind(ben.id).run();
     const text = await (await call('/api/leaderboard', { cookie: ana.cookie })).text();
     expect(text).not.toContain('Ben');

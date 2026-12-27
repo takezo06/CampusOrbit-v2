@@ -32,7 +32,7 @@ Open the app on Wi-Fi before heading out, so the phone has recent sightings.
 
 ## Points
 
-Each report earns 10 points, up to 100 a day. Every 100 points is a level. Hidden reports lose their points. The leaderboard is only for signed-in students and shows first names and last initials.
+Each report earns 10 points, up to 100 a day. Every 100 points is a level. Hidden reports lose their points. The leaderboard is only for signed-in students and shows first names and last initials. It is updated once a day, at midnight, so nobody can tell from it who has just reported.
 
 ## Usual times
 

@@ -1,14 +1,18 @@
+import { useId, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { queryKeys } from '@/lib/queryKeys';
 import { formatDateTime } from '@/lib/time';
 import ErrorMessage from '@/ui/ErrorMessage';
+import Section from '@/ui/Section';
 import AdminList, { AdminRow } from './AdminList';
+import Announcement from './Announcement';
 import { useAdminChange } from './useAdminChange';
 
 const LATE_AFTER_MS = 2 * 60_000;
 
 export default function AdminSightings() {
+  const [notice, setNotice] = useState('');
   const query = useInfiniteQuery({
     queryKey: queryKeys.admin('sightings'),
     queryFn: ({ pageParam }) => api(`/admin/sightings${pageParam === null ? '' : `?before=${pageParam}`}`),
@@ -17,59 +21,85 @@ export default function AdminSightings() {
   });
   const change = useAdminChange('sightings');
 
+  const setHidden = (sighting, hidden) => {
+    setNotice('');
+    change.mutate({ id: sighting.id, body: { hidden } }, {
+      onSuccess: () => setNotice(`${sighting.plateNumber} sighting ${hidden ? 'hidden' : 'shown'}.`),
+    });
+  };
+
+  const loadMore = async () => {
+    setNotice('');
+    // A second click while loading must not restart the download.
+    const result = await query.fetchNextPage({ cancelRefetch: false });
+    if (!result.isError) setNotice('More sightings loaded.');
+  };
+
   return (
-    <div className="flex flex-col gap-6">
-      <h2 className="text-2xl font-bold">Sightings</h2>
+    <Section title="Sightings">
       <ErrorMessage error={change.error} />
+      <Announcement message={notice} />
 
       <AdminList
         query={query}
         items={query.data?.pages.flatMap((page) => page.sightings)}
-        loadingText="Loading sightings..."
+        loadingText="Loading sightings…"
         emptyText="No sightings have been reported yet."
       >
         {(sighting) => (
-          <AdminRow
+          <SightingRow
             key={sighting.id}
-            faded={sighting.hidden}
-            actions={
-              <button
-                type="button"
-                disabled={change.isPending}
-                onClick={() => change.mutate({ id: sighting.id, body: { hidden: !sighting.hidden } })}
-                className="orbit-btn-outline"
-              >
-                {sighting.hidden ? 'Show' : 'Hide'}
-              </button>
-            }
-          >
-            <p className="break-words text-lg font-bold">
-              {sighting.plateNumber} at {sighting.stopName ?? 'an unknown stop'}
-            </p>
-            <p className="text-muted">Seen {formatDateTime(sighting.seenAt)}</p>
-            {sighting.receivedAt - sighting.seenAt > LATE_AFTER_MS && (
-              <p className="text-muted">Sent late, received {formatDateTime(sighting.receivedAt)}</p>
-            )}
-            {sighting.note && <p className="break-words">{sighting.note}</p>}
-            <p className="break-words text-muted">
-              {sighting.userId ? `${sighting.userName}, ${sighting.userEmail}` : 'No student (device)'} ·{' '}
-              {sighting.confirmations} confirmed
-            </p>
-            {sighting.hidden && <p className="font-semibold text-maroon">Hidden from the public</p>}
-          </AdminRow>
+            sighting={sighting}
+            busy={change.isPending}
+            onToggle={() => setHidden(sighting, !sighting.hidden)}
+          />
         )}
       </AdminList>
 
       {query.hasNextPage && (
         <button
           type="button"
-          onClick={() => query.fetchNextPage()}
-          disabled={query.isFetchingNextPage}
-          className="orbit-btn-outline self-start"
+          onClick={loadMore}
+          aria-disabled={query.isFetchingNextPage}
+          className="orbit-btn orbit-btn-secondary aria-disabled:text-muted md:self-start"
         >
           Load more
         </button>
       )}
-    </div>
+    </Section>
+  );
+}
+
+function SightingRow({ sighting, busy, onToggle }) {
+  const titleId = useId();
+  const timeId = useId();
+  return (
+    <AdminRow
+      actions={
+        <button
+          type="button"
+          aria-disabled={busy}
+          aria-describedby={`${titleId} ${timeId}`}
+          onClick={onToggle}
+          className="orbit-btn orbit-btn-secondary aria-disabled:text-muted"
+        >
+          {sighting.hidden ? 'Show' : 'Hide'}
+        </button>
+      }
+    >
+      <h3 id={titleId} className="orbit-h3">
+        {sighting.plateNumber} at {sighting.stopName ?? 'an unknown stop'}
+      </h3>
+      <p id={timeId} className="tabular-nums text-muted">Seen {formatDateTime(sighting.seenAt)}</p>
+      {sighting.receivedAt - sighting.seenAt > LATE_AFTER_MS && (
+        <p className="tabular-nums text-muted">Sent late, received {formatDateTime(sighting.receivedAt)}</p>
+      )}
+      {sighting.note && <p>{sighting.note}</p>}
+      <p className="tabular-nums text-muted">
+        {sighting.userId ? `${sighting.userName}, ${sighting.userEmail}` : 'No student (device)'} ·{' '}
+        {sighting.confirmations} confirmed
+      </p>
+      {sighting.hidden && <p className="orbit-badge">Hidden from the public</p>}
+    </AdminRow>
   );
 }

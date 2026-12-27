@@ -15,19 +15,20 @@ const SECTIONS = [
 ];
 
 const tabClass = ({ isActive }) =>
-  `inline-flex min-h-11 items-center rounded-lg px-4 font-semibold ${
-    isActive ? 'bg-maroon text-white' : 'text-maroon hover:bg-maroon/5'
+  `inline-flex min-h-11 flex-auto items-center justify-center rounded-xl px-2 font-semibold md:px-4 ${
+    isActive ? 'bg-fill text-white' : 'text-ink hover:bg-card'
   }`;
 
 export default function AdminPage() {
   const { account, isLoaded } = useAccount();
 
-  if (!isLoaded) return <Page title="Admin"><p className="text-muted">Loading...</p></Page>;
+  if (!isLoaded) return <Page title="Admin"><p className="text-muted">Loading…</p></Page>;
   if (!account?.user.isAdmin) return <Page title="Admin"><p>Only admins can see this page.</p></Page>;
 
   return (
     <Page title="Admin">
-      <nav aria-label="Admin sections" className="flex flex-wrap gap-2 border-b border-line pb-2">
+      {/* The padding leaves room for the focus outline, which scrolling would otherwise cut off. */}
+      <nav aria-label="Admin sections" className="flex overflow-x-auto rounded-card bg-wash p-2 md:self-start">
         {SECTIONS.map(({ path, label }) => (
           <NavLink key={path} to={path ? `/admin/${path}` : '/admin'} end className={tabClass}>{label}</NavLink>
         ))}

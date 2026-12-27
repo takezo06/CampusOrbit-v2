@@ -96,6 +96,16 @@ describe('sending reports', () => {
     else expect(left).toBeGreaterThan(atLeast);
   });
 
+  it('says whose report it is, so the server can refuse it for anyone else', async () => {
+    await signIn();
+    await queue('a');
+    const fetch = vi.fn(async () => reply(401, { error: { code: 'OTHER_ACCOUNT', message: 'No.' } }));
+    vi.stubGlobal('fetch', fetch);
+    expect(await sendReports()).toEqual({ sent: 0, waiting: 1 });
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({ id: 'a', userId: 'u1' });
+    expect(await db.outbox.get('a')).toMatchObject({ state: 'pending' });
+  });
+
   it("never sends another student's reports from a shared phone", async () => {
     await signIn('u2');
     await queue('a');

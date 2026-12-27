@@ -5,7 +5,7 @@ import { addSighting, call, signedIn } from './helpers';
 
 const MIN = 60_000;
 
-type Body = { id: string; vehicleId: number; stopId: number; note: string; seenAt: number; sentAt: number };
+type Body = { id: string; userId?: string; vehicleId: number; stopId: number; note: string; seenAt: number; sentAt: number };
 
 /** A report the phone sent `ageMs` after it was seen. Negative ages are sent as-is. */
 function report(ageMs = 0, overrides: Partial<Body> = {}): Body {
@@ -137,6 +137,17 @@ describe('POST /sightings', () => {
     for (let i = 1; i <= 10; i++) await addSighting({ userId: me.id, seenAt: start - 5 * MIN - i * MIN, points: 10 });
     const res = await post(me.cookie, report());
     expect(await res.json()).toMatchObject({ points: 10 });
+  });
+
+  it("refuses a report saved by another student on the same phone, and stores nothing", async () => {
+    const ana = await signedIn('ana@up.edu.ph');
+    const ben = await signedIn('ben@up.edu.ph');
+    const res = await post(ben.cookie, report(0, { userId: ana.id }));
+    // The website keeps a report waiting after a 401.
+    expect(res.status).toBe(401);
+    expect(await res.json()).toMatchObject({ error: { code: 'OTHER_ACCOUNT' } });
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM sightings').first('n')).toBe(0);
+    expect((await post(ana.cookie, report(0, { userId: ana.id }))).status).toBe(201);
   });
 
   it('refuses a note over 200 characters and accepts 200', async () => {

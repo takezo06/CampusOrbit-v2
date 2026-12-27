@@ -7,6 +7,8 @@ import { requireUser } from '../session';
 
 const reportBody = z.object({
   id: z.uuid(),
+  /** Who saved the report. Older versions of the website do not send it. */
+  userId: z.string().optional(),
   vehicleId: z.number().int().positive(),
   stopId: z.number().int().positive(),
   note: z.string().trim().max(NOTE_MAX).default(''),
@@ -30,6 +32,11 @@ export const sightings = new Hono<AppEnv>();
 sightings.post('/sightings', async (c) => {
   const user = requireUser(c);
   const body = await readBody(c, reportBody);
+  // On a shared phone, someone else may have signed in while this report was waiting. The website
+  // keeps a report waiting after a 401, so it is sent when its own student signs in again.
+  if (body.userId && body.userId !== user.id) {
+    throw new ApiError(401, 'OTHER_ACCOUNT', 'This report was saved by another student.');
+  }
   const receivedAt = Date.now();
   const age = body.sentAt - body.seenAt;
 

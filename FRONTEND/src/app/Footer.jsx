@@ -3,12 +3,7 @@ import upLogo from '@/assets/up.webp';
 import { useSiteLinks } from './useSiteLinks';
 
 export default function Footer() {
-  const { personal } = useSiteLinks();
-  const links = [
-    { to: '/about', label: 'About' },
-    { to: '/privacy', label: 'Privacy' },
-    ...personal.filter((link) => link.to === '/admin'),
-  ];
+  const { about, privacy, admin } = useSiteLinks();
 
   return (
     <footer className="border-t border-line">
@@ -18,7 +13,7 @@ export default function Footer() {
           <p className="text-sm text-muted">A student project at UP Mindanao.</p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
-          {links.map((link) => (
+          {[about, privacy, admin].filter(Boolean).map((link) => (
             <Link key={link.to} to={link.to} className="flex min-h-11 min-w-11 items-center text-sm text-muted hover:text-ink">
               {link.label}
             </Link>

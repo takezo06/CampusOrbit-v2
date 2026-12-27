@@ -1,52 +1,68 @@
 import { useId } from 'react';
 import { OLD_AFTER_MS } from '@shared/rules';
 import { PiCaretDownBold, PiCheckCircleFill, PiClockBold, PiClockCounterClockwiseBold } from 'react-icons/pi';
+import { Link } from 'react-router-dom';
 import { plural } from '@/lib/text';
 import { formatAge, formatClock, formatDateTime } from '@/lib/time';
 import ConfirmButton from './ConfirmButton';
 import TransitGate from './TransitGate';
 
+const lastSeen = (vehicle) => vehicle.sightings[0]?.seenAt ?? 0;
+
+/** The newest sighting comes first. When all are old, a card above them says so. */
 export default function VehicleList() {
   return (
     <TransitGate>
-      {({ vehicles, stopName, now }) => (
-        <ul className="grid list-none gap-4 p-0 md:grid-cols-2">
-          {vehicles.map((vehicle) => (
-            <VehicleCard key={vehicle.id} vehicle={vehicle} stopName={stopName} now={now} />
-          ))}
-        </ul>
-      )}
+      {({ vehicles, stopName, now }) => {
+        const [newest, ...others] = vehicles.toSorted((a, b) => lastSeen(b) - lastSeen(a));
+        const isOld = (vehicle) => now - lastSeen(vehicle) >= OLD_AFTER_MS;
+        return (
+          <ul className="grid list-none items-start gap-4 p-0 md:grid-cols-2">
+            {isOld(newest) && <NothingRecent />}
+            {[newest, ...others].map((vehicle) => (
+              <VehicleCard key={vehicle.id} vehicle={vehicle} stopName={stopName} now={now} isOld={isOld(vehicle)} />
+            ))}
+          </ul>
+        );
+      }}
     </TransitGate>
   );
 }
 
-function VehicleCard({ vehicle, stopName, now }) {
+function NothingRecent() {
+  return (
+    <li className="orbit-card flex flex-col items-start gap-3 md:col-span-2">
+      <h3 className="orbit-h2">No recent sightings</h3>
+      <p className="text-muted">Nobody has reported a jeep in the last {OLD_AFTER_MS / 60_000} minutes. If you see one, let others know.</p>
+      <Link to="/report" className="orbit-btn orbit-btn-primary">Report a sighting</Link>
+    </li>
+  );
+}
+
+function VehicleCard({ vehicle, stopName, now, isOld }) {
   const plateId = useId();
   const [latest, ...earlier] = vehicle.sightings;
-  const age = latest ? now - latest.seenAt : 0;
-  const isOld = age >= OLD_AFTER_MS;
 
   return (
-    <li className="orbit-card flex min-w-0 flex-col gap-3">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 id={plateId} className="orbit-h3">{vehicle.plateNumber}</h3>
-          <p className="text-muted">Body no. {vehicle.bodyNumber}</p>
+    <li className="orbit-card orbit-press flex min-w-0 flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <h3 className={isOld ? 'orbit-h2 text-muted' : 'orbit-stop'}>{latest ? stopName(latest.stopId) : 'No sightings yet'}</h3>
+          {latest && <AgeBadge seenAt={latest.seenAt} age={now - latest.seenAt} isOld={isOld} />}
         </div>
-        {latest && <AgeBadge seenAt={latest.seenAt} age={age} isOld={isOld} />}
+        <p className="tabular-nums text-muted">
+          <span id={plateId}>{vehicle.plateNumber}</span>, body no. {vehicle.bodyNumber}
+          {latest && <>. Seen at {formatClock(latest.seenAt)}.</>}
+        </p>
       </div>
 
-      {latest ? (
-        <LatestSighting sighting={latest} stopName={stopName} isOld={isOld} describedBy={plateId} />
-      ) : (
-        <p className="orbit-h2 text-muted">No sightings yet</p>
-      )}
+      {latest && <LatestSighting sighting={latest} isOld={isOld} describedBy={plateId} />}
 
       {earlier.length > 0 && (
-        <details className="group -mb-3 mt-auto text-muted open:mb-0">
+        <details className="orbit-details group -mb-3 text-muted open:mb-0">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl font-semibold text-accent [&::-webkit-details-marker]:hidden">
             Earlier sightings
-            <PiCaretDownBold aria-hidden="true" className="h-5 w-5 shrink-0 group-open:rotate-180" />
+            <PiCaretDownBold aria-hidden="true" className="h-5 w-5 shrink-0 transition-transform duration-300 ease-orbit group-open:rotate-180 motion-reduce:transition-none" />
           </summary>
           <ul className="flex list-none flex-col gap-2 p-0 tabular-nums">
             {earlier.map((sighting) => (
@@ -79,13 +95,9 @@ function AgeBadge({ seenAt, age, isOld }) {
   );
 }
 
-function LatestSighting({ sighting, stopName, isOld, describedBy }) {
+function LatestSighting({ sighting, isOld, describedBy }) {
   return (
-    <div className="flex flex-col gap-2">
-      <div>
-        <p className={isOld ? 'orbit-h2 text-muted' : 'orbit-h2'}>{stopName(sighting.stopId)}</p>
-        <p className="tabular-nums text-muted">Seen at {formatClock(sighting.seenAt)}</p>
-      </div>
+    <div className="flex flex-col gap-3 empty:hidden">
       {sighting.note && <p className="break-words">{sighting.note}</p>}
       {sighting.confirmations > 0 && (
         <p className={`flex items-center gap-2 ${isOld ? 'text-muted' : 'text-fresh'}`}>

@@ -6,7 +6,7 @@ import DashboardPage from '@/pages/DashboardPage';
 import HomePage from '@/pages/HomePage';
 import PrivacyPage from '@/pages/PrivacyPage';
 import ReportPage from '@/reports/ReportPage';
-import VehiclesPage from '@/transit/VehiclesPage';
+import TimesPage from '@/transit/TimesPage';
 import Page from '@/ui/Page';
 import Layout from './Layout';
 
@@ -14,8 +14,8 @@ import Layout from './Layout';
 const AdminPage = lazy(() => import('@/admin/AdminPage'));
 
 const NotFound = () => (
-  <Page title="Page not found" intro="This page doesn't exist. Try the vehicles list instead.">
-    <Link className="orbit-btn orbit-btn-primary self-start" to="/vehicles">See vehicles</Link>
+  <Page title="Page not found" intro="This page doesn't exist.">
+    <Link className="orbit-btn orbit-btn-primary self-start" to="/">See the latest sightings</Link>
   </Page>
 );
 
@@ -24,7 +24,7 @@ const App = () => (
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
-        <Route path="vehicles" element={<VehiclesPage />} />
+        <Route path="times" element={<TimesPage />} />
         <Route path="report" element={<ReportPage />} />
         <Route path="about" element={<AboutPage />} />
         <Route path="privacy" element={<PrivacyPage />} />
@@ -39,8 +39,9 @@ const App = () => (
           }
         />
 
-        {/* Old links from the first version of the app */}
-        <Route path="units" element={<Navigate to="/vehicles" replace />} />
+        {/* Old links from earlier versions of the app */}
+        <Route path="vehicles" element={<Navigate to="/" replace />} />
+        <Route path="units" element={<Navigate to="/" replace />} />
         <Route path="ping" element={<Navigate to="/report" replace />} />
         <Route path="signup" element={<Navigate to="/login" replace />} />
 

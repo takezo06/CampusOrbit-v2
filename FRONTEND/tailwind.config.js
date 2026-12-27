@@ -17,6 +17,8 @@ export default {
         maroon: themed('maroon'),
         accent: themed('accent'),
       },
+      // Quick to start and slow to settle, like a spring without a bounce.
+      transitionTimingFunction: { orbit: 'cubic-bezier(0.32, 0.72, 0, 1)' },
       borderRadius: { card: '20px' },
       fontFamily: {
         sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],

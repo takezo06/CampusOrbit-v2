@@ -34,13 +34,13 @@ afterEach(() => {
   localStorage.clear();
 });
 
-it('has a tab bar with four links that marks the current page and moves to Report', async () => {
+it('has a tab bar with five links that marks the current page and moves to Report', async () => {
   const user = userEvent.setup();
   fakeServer({});
   renderPage(appRoutes());
   await screen.findByRole('heading', { name: 'Home page' });
   const links = within(tabBar()).getAllByRole('link');
-  expect(links.map((link) => link.textContent)).toEqual(['Home', 'Vehicles', 'Report', 'Sign in']);
+  expect(links.map((link) => link.getAttribute('aria-label') ?? link.textContent)).toEqual(['Home', 'Times', 'Report', 'About', 'Sign in']);
   expect(links[0]).toHaveAttribute('aria-current', 'page');
 
   await user.click(links[2]);
@@ -49,7 +49,7 @@ it('has a tab bar with four links that marks the current page and moves to Repor
   expect(links[0]).not.toHaveAttribute('aria-current');
 });
 
-it('calls the fourth tab Account for a signed-in student', async () => {
+it('calls the last tab Account for a signed-in student', async () => {
   fakeServer({});
   await saveAccount();
   renderPage(appRoutes());

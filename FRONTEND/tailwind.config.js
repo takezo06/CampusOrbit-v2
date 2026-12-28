@@ -11,17 +11,13 @@ export default {
         green: {
           DEFAULT: '#003a00',
         },
+        ink: '#1e1e1e',
         muted: '#5f5c5c',
         line: '#dbdbdb',
+        wash: '#f3f3f3',
       },
       fontFamily: {
         sans: ['Plus Jakarta Sans Variable', 'sans-serif'],
-        display: ['Plus Jakarta Sans Variable', 'sans-serif'],
-        body: ['Plus Jakarta Sans Variable', 'sans-serif'],
-        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
-      },
-      boxShadow: {
-        card: '0 1px 4px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.04)',
       },
     },
   },

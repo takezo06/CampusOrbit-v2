@@ -13,22 +13,29 @@ flowchart TD
 | Part | Tools |
 |---|---|
 | Website (`FRONTEND/`) | React 19, Vite 8, Tailwind 3, Dexie, TanStack Query, vite-plugin-pwa |
+| Shared rules (`SHARED/`) | TypeScript constants |
 | API (`API/`) | Hono 5, TypeScript, Zod, jose, on Cloudflare Workers |
 | Database | Cloudflare D1 (SQLite) |
 | Tests | Vitest. API tests run in Cloudflare's own runtime with a real local D1 |
 
 ## Where things are
 
+The website and the API are separate packages. `SHARED/rules.ts` holds the rules both must follow, and both import it.
+
+`FRONTEND/src/` has one folder per feature: `transit` (sightings on screen), `reports` (making and sending them), `account` and `admin`. `app` is the frame around every page, `pages` holds pages that only combine features, `ui` holds general components, and `lib` holds helpers. Features may use `ui` and `lib`, never the other way round. Tests sit next to what they test.
+
 | To change | Look in |
 |---|---|
-| Points, cooldown and age limits on the server | `API/src/rules.ts` |
-| Cooldown on the phone, sending saved reports | `FRONTEND/src/lib/outbox.js` |
-| When a sighting counts as old | `OLD_AFTER_MS` in `FRONTEND/src/lib/time.js`, `CONFIRM_WINDOW_MS` in `API/src/rules.ts` |
-| Sign-in checks | `API/src/google.ts`, `API/src/routes/auth.ts` |
+| Cooldown, when a sighting counts as old, points per level, note length, email domain | `SHARED/rules.ts` |
+| Points per report, daily cap, oldest accepted report | `API/src/rules.ts` |
+| Sending saved reports | `FRONTEND/src/reports/outbox.js` |
+| A field of a vehicle or stop | `API/src/routes/admin/vehicles.ts` or `stops.ts`, `FRONTEND/src/admin/AdminVehicles.jsx` or `AdminStops.jsx`, and a migration. For students to see it, also `API/src/routes/transit.ts` |
+| Sign-in checks | `API/src/google.ts`, `API/src/accounts.ts`, `API/src/routes/auth.ts` |
 | Sessions, admin access, blocking other websites | `API/src/session.ts` |
 | Database tables | `API/migrations/`. Add a new file; never edit one that is already deployed |
 | Nightly job | `API/src/nightly.ts` |
-| Colours, buttons and form fields | `FRONTEND/src/index.css`, `FRONTEND/tailwind.config.js` |
+| Colours and font | `FRONTEND/tailwind.config.js` |
+| Buttons, cards and form fields | `FRONTEND/src/index.css` |
 | Website security policy | `FRONTEND/public/_headers` |
 
 The API routes and their data are listed in the [design](superpowers/specs/2026-12-22-offline-pwa-design.md#api).
@@ -36,7 +43,7 @@ The API routes and their data are listed in the [design](superpowers/specs/2026-
 ## How offline works
 
 - **The service worker** (`FRONTEND/src/sw.js`) keeps a copy of the app on the phone, so it opens without signal.
-- **Pages read from phone storage only**, through `FRONTEND/src/hooks/`. When there is signal, the hooks download fresh data every 30 seconds into that storage, and the pages update.
+- **Pages read from phone storage only**, through `useTransit`, `useUsualTimes`, `useAccount` and `useOutbox`. When there is signal, the hooks download fresh data every 30 seconds into that storage, and the pages update.
 - **Reports go into an outbox** on the phone. They are sent when the app opens, when signal returns, when the app comes back on screen, and every 30 seconds while open. Android browsers can also send in the background.
 - A failed connection leaves the report waiting. If the server refuses it, the student sees why.
 

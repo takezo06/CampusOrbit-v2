@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
-import { addSighting, asAdmin, call, signedIn } from './helpers';
+import { addSighting, asAdmin, call, get, signedIn } from './helpers';
 
 const ADMIN_ROUTES: Array<[method: string, path: string, body?: unknown]> = [
   ['GET', '/api/admin/vehicles'],
@@ -169,7 +169,7 @@ describe('stops', () => {
 
   it('lists stops in sort order', async () => {
     const admin = await asAdmin();
-    const { stops } = (await (await call('/api/admin/stops', { cookie: admin.cookie })).json()) as { stops: Array<{ name: string }> };
+    const { stops } = await get<{ stops: Array<{ name: string }> }>('/api/admin/stops', admin.cookie);
     expect(stops.map((s) => s.name)[0]).toBe('Sports Complex');
     expect(stops).toHaveLength(8);
   });
@@ -186,7 +186,7 @@ describe('sightings', () => {
     expect(await hide.json()).toEqual({ ok: true });
     expect(await env.DB.prepare('SELECT hidden FROM sightings WHERE id = ?').bind(id).first('hidden')).toBe(1);
 
-    const list = (await (await call('/api/admin/sightings', { cookie: admin.cookie })).json()) as { sightings: Array<{ id: string; hidden: boolean }> };
+    const list = await get<{ sightings: Array<{ id: string; hidden: boolean }> }>('/api/admin/sightings', admin.cookie);
     expect(list.sightings.find((s) => s.id === id)?.hidden).toBe(true);
 
     await call(`/api/admin/sightings/${id}`, { method: 'PATCH', cookie: admin.cookie, body: { hidden: false } });
@@ -246,10 +246,10 @@ describe('users', () => {
     await signedIn('other@up.edu.ph', 'Other Person');
     await signedIn('under_score@up.edu.ph', 'Under Score');
 
-    const percent = (await (await call('/api/admin/users?search=%25', { cookie: admin.cookie })).json()) as { users: Array<{ name: string }> };
+    const percent = await get<{ users: Array<{ name: string }> }>('/api/admin/users?search=%25', admin.cookie);
     expect(percent.users.map((u) => u.name)).toEqual(['Odd%Name']);
 
-    const underscore = (await (await call('/api/admin/users?search=_', { cookie: admin.cookie })).json()) as { users: Array<{ email: string }> };
+    const underscore = await get<{ users: Array<{ email: string }> }>('/api/admin/users?search=_', admin.cookie);
     expect(underscore.users.map((u) => u.email)).toEqual(['under_score@up.edu.ph']);
   });
 
@@ -262,7 +262,7 @@ describe('users', () => {
       users: Array<{ id: string; isAdmin: boolean; suspended: boolean; reportCount: number }>;
     };
     expect(users).toEqual([expect.objectContaining({ id: student.id, isAdmin: false, suspended: false, reportCount: 1 })]);
-    const who = (await (await call('/api/admin/users?search=ada', { cookie: admin.cookie })).json()) as { users: Array<{ isAdmin: boolean }> };
+    const who = await get<{ users: Array<{ isAdmin: boolean }> }>('/api/admin/users?search=ada', admin.cookie);
     expect(who.users[0]).toMatchObject({ isAdmin: true });
   });
 

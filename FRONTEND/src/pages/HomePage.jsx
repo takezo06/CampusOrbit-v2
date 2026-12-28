@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import heroImage from '@/assets/hero.webp';
-import VehicleList from '@/components/VehicleList';
+import VehicleList from '@/transit/VehicleList';
 
 const STEPS = [
   { title: 'See a jeep', text: 'Note the vehicle and the stop where you saw it.' },
@@ -49,7 +49,7 @@ export default function HomePage() {
             </li>
           ))}
         </ol>
-        <p className="rounded-2xl bg-[#f3f3f3] p-4 text-[15px]">
+        <p className="rounded-2xl bg-wash p-4 text-[15px]">
           <span className="font-bold">Tip: </span>
           Open CampusOrbit on Wi-Fi before you head out, so the latest sightings are saved on your phone.
         </p>

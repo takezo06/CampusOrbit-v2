@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
-import { type AppEnv } from '../http';
-import { POINTS_PER_LEVEL } from '../rules';
+import { POINTS_PER_LEVEL } from '../../../SHARED/rules';
+import type { AppEnv } from '../http';
+import { RECENT_PER_STUDENT } from '../rules';
 import { requireUser } from '../session';
 
 type Recent = { id: string; plateNumber: string; stopName: string | null; seenAt: number; points: number; hidden: number };
@@ -32,8 +33,8 @@ me.get('/me', async (c) => {
        LEFT JOIN stops st ON st.id = s.stop_id
        WHERE s.user_id = ?
        ORDER BY s.seen_at DESC
-       LIMIT 5`,
-    ).bind(user.id),
+       LIMIT ?`,
+    ).bind(user.id, RECENT_PER_STUDENT),
   ]);
   const { points, reportCount } = (totals?.results[0] ?? { points: 0, reportCount: 0 }) as Totals;
 

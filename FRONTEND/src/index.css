@@ -2,27 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Colours and the font are defined in tailwind.config.js. */
+
 /* ==========================================================================
-   1. DESIGN TOKENS
+   1. BASE
    ========================================================================== */
 @layer base {
   :root {
-    --clr-maroon-dark: #4e0000;
-    --clr-maroon-main: #840000;
-    --clr-green-main: #003a00;
-    --clr-border: #dbdbdb;
-    --clr-text-main: #1e1e1e;
-    --clr-text-muted: #5f5c5c;
-
-    --grad-maroon: linear-gradient(135deg, var(--clr-maroon-dark) 0%, var(--clr-maroon-main) 100%);
-    --grad-green: linear-gradient(135deg, #003a00 0%, #005a00 100%);
-
-    --font-body: 'Plus Jakarta Sans Variable', sans-serif;
-
     /* Side padding grows with the screen: 360 px phones get 16 px */
     --page-px: 16px;
-    --card-radius: 24px;
-    --ctrl-min-h: 3rem;
   }
 
   @media (min-width: 768px) {
@@ -38,14 +26,12 @@
   }
 
   body {
-    @apply bg-white antialiased;
-    color: var(--clr-text-main);
-    font-family: var(--font-body);
+    @apply bg-white text-ink antialiased;
   }
 
   /* Keyboard users need to see where they are. White on the maroon nav and footer. */
   :focus-visible {
-    outline: 3px solid var(--clr-maroon-main);
+    outline: 3px solid theme('colors.maroon.DEFAULT');
     outline-offset: 2px;
   }
 
@@ -79,24 +65,19 @@
     padding-right: var(--page-px);
   }
 
-  .content-wrapper {
-    padding-bottom: 48px;
-  }
-
   .orbit-h1 {
-    font-family: var(--font-body);
     font-size: clamp(2rem, 6vw, 3.5rem);
     font-weight: 800;
     line-height: 1.1;
     letter-spacing: -0.02em;
-    color: var(--clr-text-main);
+    color: theme('colors.ink');
     overflow-wrap: anywhere;
   }
 
   .orbit-card {
     background-color: #ffffff;
-    border: 1px solid var(--clr-border);
-    border-radius: var(--card-radius);
+    border: 1px solid theme('colors.line');
+    border-radius: 24px;
     padding: 20px;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
     overflow-wrap: anywhere;
@@ -117,20 +98,19 @@
   .orbit-input {
     display: block;
     width: 100%;
-    min-height: var(--ctrl-min-h);
+    min-height: 3rem;
     padding: 0.75rem 1rem;
-    font-family: var(--font-body);
     font-size: 1rem;
     line-height: 1.4;
-    color: var(--clr-text-main);
+    color: theme('colors.ink');
     background-color: #ffffff;
-    border: 1px solid var(--clr-border);
+    border: 1px solid theme('colors.line');
     border-radius: 12px;
     transition: border-color 150ms ease, box-shadow 150ms ease;
   }
 
   .orbit-input::placeholder {
-    color: var(--clr-text-muted);
+    color: theme('colors.muted');
     opacity: 1;
   }
 
@@ -153,7 +133,7 @@
 
   .orbit-input:focus {
     outline: none;
-    border-color: var(--clr-maroon-main);
+    border-color: theme('colors.maroon.DEFAULT');
     box-shadow: 0 0 0 4px rgba(132, 0, 0, 0.12);
   }
 
@@ -174,7 +154,6 @@
     gap: 0.5rem;
     min-height: 3rem;
     padding: 0.75rem 1.5rem;
-    font-family: var(--font-body);
     font-size: 1rem;
     font-weight: 700;
     line-height: 1.2;
@@ -188,11 +167,11 @@
   }
 
   .orbit-btn-maroon {
-    background: var(--grad-maroon);
+    background: linear-gradient(135deg, theme('colors.maroon.dark') 0%, theme('colors.maroon.DEFAULT') 100%);
   }
 
   .orbit-btn-green {
-    background: var(--grad-green);
+    background: linear-gradient(135deg, theme('colors.green.DEFAULT') 0%, #005a00 100%);
   }
 
   .orbit-btn-maroon:hover,
@@ -207,9 +186,13 @@
 
   .orbit-btn-maroon:disabled,
   .orbit-btn-green:disabled {
-    opacity: 0.45;
+    opacity: 0.6;
     cursor: not-allowed;
     box-shadow: none;
     transform: none;
+  }
+
+  .orbit-btn-outline {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-maroon px-4 font-semibold text-maroon hover:bg-maroon/5 disabled:opacity-60;
   }
 }

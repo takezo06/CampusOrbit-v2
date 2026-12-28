@@ -1,6 +1,3 @@
-/** Older sightings are shown as old, because the jeep has probably moved on. */
-export const OLD_AFTER_MS = 30 * 60_000;
-
 export function formatAge(ageMs) {
   const minutes = Math.floor(ageMs / 60_000);
   if (minutes < 1) return 'just now';

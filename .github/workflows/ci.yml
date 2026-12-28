@@ -33,8 +33,7 @@ jobs:
           cache: npm
           cache-dependency-path: API/package-lock.json
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
+      - run: npm run check
 
   frontend:
     name: Frontend
@@ -53,6 +52,4 @@ jobs:
           cache: npm
           cache-dependency-path: FRONTEND/package-lock.json
       - run: npm ci
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
+      - run: npm run check

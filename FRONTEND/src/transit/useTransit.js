@@ -1,0 +1,48 @@
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { writeSaved } from '@/lib/db';
+import { queryKeys } from '@/lib/queryKeys';
+import { useNow } from '@/lib/useNow';
+import { useSaved } from '@/lib/useSaved';
+
+async function refreshTransit() {
+  const { serverTime, stops, vehicles } = await api('/transit');
+  const fetchedAt = Date.now();
+  await writeSaved('transit', { stops, vehicles, fetchedAt, clockOffset: serverTime - fetchedAt });
+  return fetchedAt;
+}
+
+/**
+ * Stops and vehicles, always read from this phone and refreshed when there is signal.
+ * status: 'loading' | 'empty' (never downloaded) | 'ready'
+ * stopName(id), plateNumber(id): what to call one, even if it was switched off since
+ * now: the current time by the server's clock; compare it with seenAt
+ * updatedAgo: milliseconds since the last download
+ */
+export function useTransit() {
+  const { isError, isPaused, refetch, isFetching } = useQuery({
+    queryKey: queryKeys.transit,
+    queryFn: refreshTransit,
+    refetchInterval: 30_000,
+  });
+  const saved = useSaved('transit');
+  const phoneNow = useNow(15_000);
+  const isOffline = isError || isPaused;
+  const isLoading = saved === undefined || (isFetching && !isOffline);
+
+  const { stops, vehicles, fetchedAt, clockOffset } = saved ?? { stops: [], vehicles: [], fetchedAt: phoneNow, clockOffset: 0 };
+  let status = 'ready';
+  if (!saved) status = isLoading ? 'loading' : 'empty';
+
+  return {
+    status,
+    stops,
+    vehicles,
+    stopName: (id) => stops.find((stop) => stop.id === id)?.name ?? 'Unknown stop',
+    plateNumber: (id) => vehicles.find((vehicle) => vehicle.id === id)?.plateNumber ?? 'Unknown vehicle',
+    now: Math.max(phoneNow, fetchedAt) + clockOffset,
+    updatedAgo: Math.max(0, phoneNow - fetchedAt),
+    isOffline,
+    refresh: refetch,
+  };
+}

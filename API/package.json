@@ -6,6 +6,7 @@
     "dev": "wrangler dev --port 8787",
     "test": "vitest run",
     "typecheck": "wrangler types && tsc --noEmit",
+    "check": "npm run typecheck && npm test",
     "db:local": "wrangler d1 migrations apply DB --local",
     "db:remote": "wrangler d1 migrations apply DB --remote",
     "deploy": "npm --prefix ../FRONTEND run build && wrangler deploy"

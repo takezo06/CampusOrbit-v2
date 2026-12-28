@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addSighting, asAdmin, call, signedIn } from './helpers';
+import { addSighting, asAdmin, call, get, signedIn } from './helpers';
 import { env } from 'cloudflare:workers';
 
 const MIN = 60_000;
@@ -22,7 +22,7 @@ describe('GET /me', () => {
     const me = await signedIn();
     for (let i = 1; i <= 3; i++) await addSighting({ userId: me.id, seenAt: Date.now() - i * MIN });
     await addSighting({ userId: me.id, seenAt: Date.now() - 4 * MIN, hidden: 1 });
-    const body = (await (await call('/api/me', { cookie: me.cookie })).json()) as Me;
+    const body = await get<Me>('/api/me', me.cookie);
     expect(body.points).toBe(30);
     expect(body.reportCount).toBe(3);
     expect(body.recent).toHaveLength(4);
@@ -33,23 +33,24 @@ describe('GET /me', () => {
   it('works out level and points to the next level', async () => {
     const me = await signedIn();
     for (let i = 1; i <= 10; i++) await addSighting({ userId: me.id, seenAt: Date.now() - i * MIN });
-    const body = (await (await call('/api/me', { cookie: me.cookie })).json()) as Me;
+    const body = await get<Me>('/api/me', me.cookie);
     expect(body).toMatchObject({ points: 100, level: 2, pointsToNextLevel: 100 });
   });
 
   it('shows only the 5 newest in recent', async () => {
     const me = await signedIn();
-    for (let i = 1; i <= 7; i++) await addSighting({ userId: me.id, seenAt: Date.now() - i * MIN });
-    const body = (await (await call('/api/me', { cookie: me.cookie })).json()) as Me;
+    const now = Date.now();
+    for (let i = 1; i <= 7; i++) await addSighting({ userId: me.id, seenAt: now - i * MIN });
+    const body = await get<Me>('/api/me', me.cookie);
     expect(body.recent).toHaveLength(5);
     const times = body.recent.map((r) => r.seenAt);
     expect([...times].sort((a, b) => b - a)).toEqual(times);
-    expect(Date.now() - times[0]!).toBeGreaterThanOrEqual(MIN);
+    expect(times[0]).toBe(now - MIN);
   });
 
   it('marks admins', async () => {
     const admin = await asAdmin();
-    const body = (await (await call('/api/me', { cookie: admin.cookie })).json()) as Me;
+    const body = await get<Me>('/api/me', admin.cookie);
     expect(body.user?.isAdmin).toBe(true);
   });
 });

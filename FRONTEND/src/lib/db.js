@@ -16,3 +16,7 @@ export async function readSaved(key) {
 export function writeSaved(key, value) {
   return db.saved.put({ key, value });
 }
+
+export function forgetSaved(key) {
+  return db.saved.delete(key);
+}

@@ -1,3 +1,5 @@
+import { EMAIL_DOMAIN } from '@shared/rules';
+
 export default function PrivacyPage() {
   return (
     <div className="orbit-container flex max-w-[800px] flex-col gap-8 py-10 md:py-14">
@@ -6,7 +8,7 @@ export default function PrivacyPage() {
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-bold text-maroon">What we store</h2>
         <p>
-          When you sign in with your @up.edu.ph Google account, we store your name, your UP email
+          When you sign in with your @{EMAIL_DOMAIN} Google account, we store your name, your UP email
           address, and the reports and confirmations you make. Viewing sightings needs no account.
         </p>
       </section>

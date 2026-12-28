@@ -1,23 +1,26 @@
+// The colours are set for each theme in src/index.css.
+const themed = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       colors: {
-        maroon: {
-          DEFAULT: '#840000',
-          dark: '#4e0000',
-        },
-        green: {
-          DEFAULT: '#003a00',
-        },
-        ink: '#1e1e1e',
-        muted: '#5f5c5c',
-        line: '#dbdbdb',
-        wash: '#f3f3f3',
+        page: themed('page'),
+        card: themed('card'),
+        ink: themed('ink'),
+        muted: themed('muted'),
+        line: themed('line'),
+        wash: themed('wash'),
+        fill: themed('fill'),
+        fresh: themed('fresh'),
+        maroon: themed('maroon'),
+        brand: '#840000', // UP maroon, the same in both themes. Only for the photo banner.
       },
+      borderRadius: { card: '20px' },
       fontFamily: {
-        sans: ['Plus Jakarta Sans Variable', 'sans-serif'],
+        sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
       },
     },
   },

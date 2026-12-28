@@ -19,7 +19,7 @@ export default function StatusBar() {
     return (
       <Bar urgent>
         {plural(rejected.length, 'report was', 'reports were')} not accepted.{' '}
-        <Link to="/dashboard" className="font-semibold underline">See why</Link>
+        <Link to="/dashboard" className="font-semibold text-maroon underline">See why</Link>
       </Bar>
     );
   }
@@ -27,7 +27,7 @@ export default function StatusBar() {
     return (
       <Bar>
         Sign in to send {plural(waiting.length, 'saved report')}.{' '}
-        <Link to="/login" className="font-semibold underline">Sign in</Link>
+        <Link to="/login" className="font-semibold text-maroon underline">Sign in</Link>
       </Bar>
     );
   }
@@ -43,8 +43,8 @@ export default function StatusBar() {
 
 function Bar({ urgent = false, children }) {
   return (
-    <div role="status" className={`border-b ${urgent ? 'border-maroon/20 bg-red-50 text-maroon-dark' : 'border-line bg-wash'}`}>
-      <p className="orbit-container py-3 text-sm font-medium">{children}</p>
+    <div role="status" className={`border-b ${urgent ? 'border-maroon bg-maroon/10' : 'border-line bg-wash'}`}>
+      <p className="orbit-container py-3 text-sm font-medium [overflow-wrap:anywhere]">{children}</p>
     </div>
   );
 }

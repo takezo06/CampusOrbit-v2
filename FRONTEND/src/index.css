@@ -2,120 +2,253 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Colours and the font are defined in tailwind.config.js. */
-
 /* ==========================================================================
-   1. BASE
+   1. THEMES
+   Red, green and blue parts, so Tailwind can add opacity: bg-maroon/10.
+   public/theme.js sets data-theme and repeats the two page colours for the browser bar.
    ========================================================================== */
 @layer base {
   :root {
-    /* Side padding grows with the screen: 360 px phones get 16 px */
-    --page-px: 16px;
+    color-scheme: light;
+    --page: 245 245 247;
+    --card: 255 255 255;
+    --ink: 29 29 31;
+    --muted: 102 102 107;
+    --line: 210 210 215;
+    --control: 134 134 139; /* Edges of text boxes and choices: at least 3 to 1 against the card */
+    --wash: 232 232 237;
+    --fill: 132 0 0;
+    --maroon: 132 0 0;
+    --fresh: 27 107 44;
   }
 
-  @media (min-width: 768px) {
-    :root { --page-px: 32px; }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --page: 0 0 0;
+    --card: 28 28 30;
+    --ink: 245 245 247;
+    --muted: 161 161 166;
+    --line: 56 56 58;
+    --control: 118 118 124;
+    --wash: 44 44 46;
+    --fill: 163 21 21;
+    --maroon: 255 138 128;
+    --fresh: 111 208 140;
   }
 
-  @media (min-width: 1024px) {
-    :root { --page-px: 64px; }
-  }
+  @media (prefers-contrast: more) {
+    :root {
+      --muted: 66 66 69;
+      --line: 134 134 139;
+      --control: 66 66 69;
+    }
 
-  html {
-    -webkit-text-size-adjust: 100%;
-  }
-
-  body {
-    @apply bg-white text-ink antialiased;
-  }
-
-  /* Keyboard users need to see where they are. White on the maroon nav and footer. */
-  :focus-visible {
-    outline: 3px solid theme('colors.maroon.DEFAULT');
-    outline-offset: 2px;
-  }
-
-  header :focus-visible,
-  footer :focus-visible {
-    outline-color: #ffffff;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
+    :root[data-theme='dark'] {
+      --muted: 210 210 215;
+      --line: 134 134 139;
+      --control: 210 210 215;
     }
   }
 }
 
 /* ==========================================================================
-   2. LAYOUT AND TYPE
+   2. BASE
+   ========================================================================== */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    /* Keeps a focused control clear of the header and the phone tab bar. */
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+
+  html:has(dialog[open]) {
+    overflow: hidden;
+    scrollbar-gutter: stable; /* Stops the page moving sideways when its scrollbar goes */
+  }
+
+  body {
+    @apply bg-page text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  a,
+  button,
+  input,
+  label,
+  select,
+  summary,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 3px solid rgb(var(--maroon));
+    outline-offset: 2px;
+  }
+}
+
+/* ==========================================================================
+   3. LAYOUT AND TYPE
+   Letters sit closer and lines tighter as text grows.
    ========================================================================== */
 @layer components {
   .orbit-container {
     width: 100%;
-    max-width: 1200px;
-    margin-left: auto;
-    margin-right: auto;
-    padding-left: var(--page-px);
-    padding-right: var(--page-px);
+    max-width: 1080px;
+    margin-inline: auto;
+    padding-inline: 16px;
+  }
+
+  @media (min-width: 768px) {
+    .orbit-container {
+      padding-inline: 24px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .orbit-container {
+      padding-inline: 32px;
+    }
+  }
+
+  .orbit-h1,
+  .orbit-h2,
+  .orbit-h3 {
+    font-weight: 700;
+    overflow-wrap: anywhere;
   }
 
   .orbit-h1 {
-    font-size: clamp(2rem, 6vw, 3.5rem);
-    font-weight: 800;
+    font-size: clamp(1.875rem, 1.5rem + 1.5vw, 2.5rem);
     line-height: 1.1;
-    letter-spacing: -0.02em;
-    color: theme('colors.ink');
+    letter-spacing: -0.022em;
+  }
+
+  .orbit-h2 {
+    font-size: 1.375rem;
+    line-height: 1.2;
+    letter-spacing: -0.016em;
+  }
+
+  .orbit-h3 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  .orbit-card,
+  .orbit-list {
+    background-color: rgb(var(--card));
+    border-radius: theme('borderRadius.card');
     overflow-wrap: anywhere;
   }
 
   .orbit-card {
-    background-color: #ffffff;
-    border: 1px solid theme('colors.line');
-    border-radius: 24px;
-    padding: 20px;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-    overflow-wrap: anywhere;
+    padding: 16px;
+  }
+
+  .orbit-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* The side space is a margin, so the thin line starts level with the text. */
+  .orbit-row {
+    margin-inline: 16px;
+    padding-block: 16px;
+  }
+
+  .orbit-row + .orbit-row {
+    border-top: 1px solid rgb(var(--line));
   }
 
   @media (min-width: 768px) {
     .orbit-card {
-      padding: 32px;
+      padding: 24px;
+    }
+
+    .orbit-row {
+      margin-inline: 24px;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    .orbit-card,
+    .orbit-list {
+      border: 1px solid rgb(var(--line));
+    }
+  }
+
+  .orbit-badge,
+  .orbit-badge-fresh {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.005em;
+    font-variant-numeric: tabular-nums;
+    color: rgb(var(--muted));
+    background-color: rgb(var(--wash));
+    border-radius: 9999px;
+  }
+
+  .orbit-badge-fresh {
+    color: rgb(var(--fresh));
+    background-color: rgb(var(--fresh) / 0.12);
+  }
+
+  /* The ring is one thin line on whichever edge meets the page. */
+  .orbit-bar {
+    background-color: rgb(var(--card) / 0.8);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: 0 0 0 1px rgb(var(--line) / 0.6);
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .orbit-bar {
+      background-color: rgb(var(--card));
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: 0 0 0 1px rgb(var(--line));
     }
   }
 }
 
 /* ==========================================================================
-   3. FORMS
+   4. FORMS
    ========================================================================== */
 @layer components {
-  /* One rule set for input, select and textarea, so every form control looks the same. */
   .orbit-input {
     display: block;
     width: 100%;
-    min-height: 3rem;
-    padding: 0.75rem 1rem;
-    font-size: 1rem;
-    line-height: 1.4;
-    color: theme('colors.ink');
-    background-color: #ffffff;
-    border: 1px solid theme('colors.line');
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 1rem; /* Anything smaller makes iPhones zoom in on focus */
+    line-height: 1.5;
+    color: rgb(var(--ink));
+    background-color: rgb(var(--card));
+    border: 1px solid rgb(var(--control));
     border-radius: 12px;
-    transition: border-color 150ms ease, box-shadow 150ms ease;
   }
 
   .orbit-input::placeholder {
-    color: theme('colors.muted');
+    color: rgb(var(--muted));
     opacity: 1;
   }
 
   textarea.orbit-input {
-    height: auto;
     min-height: 6rem;
     resize: vertical;
   }
@@ -123,76 +256,204 @@
   select.orbit-input {
     appearance: none;
     -webkit-appearance: none;
-    padding-right: 2.75rem;
+    padding-right: 48px;
     cursor: pointer;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23840000'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2386868b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right 0.75rem center;
+    background-position: right 12px center;
     background-size: 1.25em;
   }
 
-  .orbit-input:focus {
-    outline: none;
-    border-color: theme('colors.maroon.DEFAULT');
-    box-shadow: 0 0 0 4px rgba(132, 0, 0, 0.12);
+  .orbit-input[aria-invalid='true'] {
+    border-color: rgb(var(--maroon));
   }
 
-  .orbit-input[aria-invalid='true'] {
-    border-color: #b00020;
+  .orbit-choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 8px; /* Tight, so that a stop name fits beside its circle in half a phone's width */
+    overflow-wrap: anywhere;
+    border: 1px solid rgb(var(--control));
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background-color 100ms ease-out;
+  }
+
+  .orbit-choice input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: rgb(var(--maroon));
+  }
+
+  .orbit-choice:active {
+    background-color: rgb(var(--wash));
+  }
+
+  .orbit-choice:has(:checked) {
+    background-color: rgb(var(--maroon) / 0.08);
+    border-color: rgb(var(--maroon));
+    box-shadow: inset 0 0 0 1px rgb(var(--maroon));
+  }
+
+  /* Outline the whole choice instead of only its small circle. */
+  .orbit-choice:has(:focus-visible) {
+    outline: 3px solid rgb(var(--maroon));
+    outline-offset: 2px;
+  }
+
+  .orbit-choice:has(:focus-visible) :focus-visible {
+    outline: none;
   }
 }
 
 /* ==========================================================================
-   4. BUTTONS
+   5. BUTTONS
    ========================================================================== */
 @layer components {
-  .orbit-btn-maroon,
-  .orbit-btn-green {
+  .orbit-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
-    min-height: 3rem;
-    padding: 0.75rem 1.5rem;
+    gap: 8px;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 8px 16px;
     font-size: 1rem;
-    font-weight: 700;
-    line-height: 1.2;
-    color: #ffffff;
+    font-weight: 600;
+    line-height: 1.25;
     text-align: center;
-    border: 0;
+    overflow-wrap: anywhere;
+    border: 1px solid transparent; /* Shows when the device replaces our colours */
     border-radius: 12px;
     cursor: pointer;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-    transition: opacity 150ms ease, transform 150ms ease;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 100ms ease-out, background-color 100ms ease-out;
   }
 
-  .orbit-btn-maroon {
-    background: linear-gradient(135deg, theme('colors.maroon.dark') 0%, theme('colors.maroon.DEFAULT') 100%);
+  .orbit-btn-primary {
+    color: #ffffff;
+    background-color: rgb(var(--fill));
   }
 
-  .orbit-btn-green {
-    background: linear-gradient(135deg, theme('colors.green.DEFAULT') 0%, #005a00 100%);
+  .orbit-btn-secondary {
+    color: rgb(var(--ink));
+    background-color: rgb(var(--wash));
   }
 
-  .orbit-btn-maroon:hover,
-  .orbit-btn-green:hover {
-    opacity: 0.92;
+  .orbit-btn-quiet {
+    color: rgb(var(--maroon));
   }
 
-  .orbit-btn-maroon:active,
-  .orbit-btn-green:active {
-    transform: scale(0.98);
+  @media (hover: hover) {
+    .orbit-btn-primary:hover {
+      background-color: rgb(var(--fill) / 0.88);
+    }
+
+    .orbit-btn-secondary:hover {
+      background-color: rgb(var(--line));
+    }
+
+    .orbit-btn-quiet:hover {
+      background-color: rgb(var(--maroon) / 0.08);
+    }
   }
 
-  .orbit-btn-maroon:disabled,
-  .orbit-btn-green:disabled {
-    opacity: 0.6;
+  .orbit-btn:active {
+    transform: scale(0.97);
+  }
+
+  /* Grey rather than faded, because a disabled button can hold text to read, such as the countdown. */
+  .orbit-btn:disabled,
+  .orbit-btn[aria-disabled='true'] {
+    color: rgb(var(--muted));
+    background-color: rgb(var(--wash));
     cursor: not-allowed;
-    box-shadow: none;
     transform: none;
   }
 
-  .orbit-btn-outline {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-maroon px-4 font-semibold text-maroon hover:bg-maroon/5 disabled:opacity-60;
+  @media (prefers-contrast: more) {
+    .orbit-btn {
+      border-color: currentColor;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-btn:active {
+      transform: none;
+    }
+  }
+}
+
+/* ==========================================================================
+   6. DIALOG
+   ========================================================================== */
+@layer components {
+  .orbit-dialog {
+    width: calc(100% - 32px);
+    max-width: 26rem;
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 0;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
+    color: rgb(var(--ink));
+    background-color: rgb(var(--card));
+    border: 1px solid transparent;
+    border-radius: theme('borderRadius.card');
+    box-shadow: 0 16px 48px rgb(0 0 0 / 0.24);
+  }
+
+  .orbit-dialog::backdrop {
+    background-color: rgb(0 0 0 / 0.48);
+  }
+
+  .orbit-dialog[open] {
+    animation: orbit-pop 200ms ease-out;
+  }
+
+  .orbit-dialog[open]::backdrop {
+    animation: orbit-fade 200ms ease-out;
+  }
+
+  /* Buttons share the width on phones and wrap when their words do not fit. */
+  .orbit-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .orbit-dialog-actions > * {
+    flex: 1 1 auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-dialog[open] {
+      animation-name: orbit-fade;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    .orbit-dialog {
+      border-color: rgb(var(--line));
+    }
+  }
+}
+
+@keyframes orbit-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes orbit-fade {
+  from {
+    opacity: 0;
   }
 }

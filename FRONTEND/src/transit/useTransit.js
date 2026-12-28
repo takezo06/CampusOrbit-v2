@@ -18,6 +18,7 @@ async function refreshTransit() {
  * stopName(id), plateNumber(id): what to call one, even if it was switched off since
  * now: the current time by the server's clock; compare it with seenAt
  * updatedAgo: milliseconds since the last download
+ * isPaused: a download is waiting for signal, so refresh() will not finish until then
  */
 export function useTransit() {
   const { isError, isPaused, refetch, isFetching } = useQuery({
@@ -43,6 +44,7 @@ export function useTransit() {
     now: Math.max(phoneNow, fetchedAt) + clockOffset,
     updatedAgo: Math.max(0, phoneNow - fetchedAt),
     isOffline,
+    isPaused,
     refresh: refetch,
   };
 }

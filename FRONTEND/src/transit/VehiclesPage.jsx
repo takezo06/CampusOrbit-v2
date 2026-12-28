@@ -1,29 +1,49 @@
+import { useState } from 'react';
 import { USUAL_TIMES_DAYS } from '@shared/rules';
 import { FaArrowsRotate } from 'react-icons/fa6';
 import { formatAge, formatHour } from '@/lib/time';
+import Page from '@/ui/Page';
+import Section from '@/ui/Section';
 import { useTransit } from './useTransit';
 import { useUsualTimes } from './useUsualTimes';
 import VehicleList from './VehicleList';
 
 export default function VehiclesPage() {
-  const { status, updatedAgo, refresh } = useTransit();
+  const { status, updatedAgo, refresh, isPaused } = useTransit();
+  const [outcome, setOutcome] = useState('');
+
+  // With no signal the download waits instead of failing, so say so now.
+  const failed = outcome === 'failed' || (outcome === 'waiting' && isPaused);
+
+  const refreshNow = async () => {
+    setOutcome('waiting'); // Clears the message, so the same words are announced again next time.
+    // A second press joins the download already running, so it is not reported as finished early.
+    const { isError } = await refresh({ cancelRefetch: false });
+    setOutcome(isError ? 'failed' : 'refreshed');
+  };
 
   return (
-    <section className="orbit-container flex flex-col gap-10 py-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <h1 className="orbit-h1">Vehicles</h1>
-          {status === 'ready' && <p className="text-muted">Updated {formatAge(updatedAgo)}</p>}
-        </div>
-        <button type="button" onClick={() => refresh()} className="orbit-btn-outline">
+    <Page
+      title="Vehicles"
+      intro={status === 'ready' ? `Updated ${formatAge(updatedAgo)}` : undefined}
+      action={
+        <button type="button" onClick={refreshNow} className="orbit-btn orbit-btn-secondary">
           <FaArrowsRotate aria-hidden="true" />
           Refresh
         </button>
+      }
+    >
+      {/* Success shows in "Updated", so only a failure needs to be seen here. */}
+      <p role="status" className={failed ? 'text-muted' : 'sr-only'}>
+        {outcome === 'refreshed' && 'Sightings refreshed.'}
+        {failed && 'Could not refresh. Showing the sightings saved on this phone.'}
+      </p>
+      <div>
+        <h2 className="sr-only">Latest sightings</h2>
+        <VehicleList />
       </div>
-
-      <VehicleList />
       <UsualTimes />
-    </section>
+    </Page>
   );
 }
 
@@ -33,17 +53,16 @@ function UsualTimes() {
   const hoursAt = (stop) => usualTimes.filter(({ stopId }) => stopId === stop.id).map(({ hour }) => formatHour(hour));
 
   return (
-    <section aria-labelledby="usual-times-heading" className="flex flex-col gap-4">
-      <h2 id="usual-times-heading" className="text-2xl font-bold">Usual times by stop</h2>
+    <Section title="Usual times by stop">
       {usualTimes.length === 0 ? (
-        <p className="text-muted">Usual times will appear after a few days of reports.</p>
+        <p className="orbit-card text-muted">Usual times will appear after a few days of reports.</p>
       ) : (
         <>
-          <ul className="orbit-card grid list-none gap-4 md:grid-cols-2">
+          <ul className="orbit-list">
             {stops.filter((stop) => hoursAt(stop).length > 0).map((stop) => (
-              <li key={stop.id} className="min-w-0">
-                <h3 className="break-words font-bold">{stop.name}</h3>
-                <p className="text-muted">{hoursAt(stop).join(', ')}</p>
+              <li key={stop.id} className="orbit-row">
+                <h3 className="orbit-h3">{stop.name}</h3>
+                <p className="tabular-nums text-muted">{hoursAt(stop).join(', ')}</p>
               </li>
             ))}
           </ul>
@@ -52,6 +71,6 @@ function UsualTimes() {
           </p>
         </>
       )}
-    </section>
+    </Section>
   );
 }

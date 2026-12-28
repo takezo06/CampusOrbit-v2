@@ -4,7 +4,7 @@ import { Route, Routes } from 'react-router-dom';
 import { expect, it } from 'vitest';
 import { db } from '@/lib/db';
 import { queryKeys } from '@/lib/queryKeys';
-import { saveAccount, saveTransit, savedReport, student } from '@/test/fixtures';
+import { saveAccount, saveTransit, savedReport, student, admin } from '@/test/fixtures';
 import { fakeServer, renderPage, requests } from '@/test/render';
 import DashboardPage from './DashboardPage';
 
@@ -23,6 +23,7 @@ it('lists waiting and refused reports and lets the student dismiss a refused one
   await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
   await waitFor(() => expect(screen.queryByText('Too soon.')).not.toBeInTheDocument());
   expect(await db.outbox.get('w')).toBeDefined();
+  expect(screen.getByRole('heading', { name: 'My account' })).toHaveFocus();
 });
 
 it('shows points, the leaderboard with yourself marked, and recent reports', async () => {
@@ -40,6 +41,7 @@ it('shows points, the leaderboard with yourself marked, and recent reports', asy
   const board = await screen.findByRole('heading', { name: 'Top reporters' });
   expect(await within(board.parentElement).findByText(/Sam C\. \(you\)/)).toBeInTheDocument();
   expect(screen.getByText('Hidden by an admin')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
   expect(screen.getByRole('progressbar', { name: 'Progress to the next level' })).toHaveAttribute('value', '30');
 });
 
@@ -54,6 +56,29 @@ it('warns before signing out with reports still waiting, and cancel keeps the st
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(screen.queryByText(/hasn't been sent/)).not.toBeInTheDocument();
   expect(requests(fetch, 'POST /auth/sign-out')).toHaveLength(0);
+});
+
+it('cancels sign-out on Escape, sends nothing and returns focus to Sign out', async () => {
+  await saveTransit();
+  await saveAccount();
+  await db.outbox.add(savedReport());
+  const fetch = fakeServer({ 'GET /me': student, 'GET /leaderboard': { leaders: [] }, 'POST /auth/sign-out': { ok: true } });
+  renderPage(<DashboardPage />, { path: '/dashboard' });
+  const signOut = await screen.findByRole('button', { name: 'Sign out' });
+  await screen.findByRole('heading', { name: 'Waiting to send' });
+  await userEvent.click(signOut);
+  expect(screen.getByRole('dialog', { name: 'Sign out?' })).toBeInTheDocument();
+  await userEvent.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(signOut).toHaveFocus();
+  expect(requests(fetch, 'POST /auth/sign-out')).toHaveLength(0);
+});
+
+it('links admins, and only admins, to the admin pages', async () => {
+  await saveAccount(admin);
+  fakeServer({ 'GET /me': admin, 'GET /leaderboard': { leaders: [] } });
+  renderPage(<DashboardPage />, { path: '/dashboard' });
+  expect(await screen.findByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
 });
 
 it('signs out and keeps the waiting reports on the phone', async () => {
@@ -81,6 +106,7 @@ it('says sign-out needs a connection when offline', async () => {
   renderPage(<DashboardPage />, { path: '/dashboard' });
   await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
   await screen.findByText('You need a connection to sign out.');
+  expect(screen.getByRole('button', { name: 'Sign out' })).toHaveFocus();
 });
 
 it('sends guests to sign in from the account page', async () => {

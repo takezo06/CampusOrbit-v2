@@ -44,7 +44,7 @@ sightings.post('/sightings', async (c) => {
   if (stored) return answerRepeat(c, body.id, stored, user.id);
 
   if (age < 0) throw new ApiError(422, 'IN_FUTURE', 'This report is dated after it was sent.');
-  if (age > MAX_REPORT_AGE_MS) throw new ApiError(422, 'TOO_OLD', 'This report is more than 24 hours old.');
+  if (age > MAX_REPORT_AGE_MS) throw new ApiError(422, 'TOO_OLD', `This report is more than ${MAX_REPORT_AGE_MS / 3_600_000} hours old.`);
   if (!vehicle?.results.length) {
     throw new ApiError(422, 'UNKNOWN_VEHICLE', 'That vehicle is not in service.');
   }

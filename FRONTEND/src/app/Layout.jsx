@@ -44,7 +44,7 @@ export default function Layout() {
       <Footer />
       <UpdatePrompt />
       {/* Room for the fixed tab bar, so it never hides the end of a page. */}
-      <div aria-hidden="true" className="h-[calc(4rem+env(safe-area-inset-bottom))] shrink-0 md:hidden" />
+      <div aria-hidden="true" className="h-[var(--tab-bar)] shrink-0 md:hidden" />
       <TabBar />
     </div>
   );

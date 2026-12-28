@@ -4,6 +4,7 @@ import type { z } from 'zod';
 export type User = { id: string; email: string; name: string; isAdmin: boolean };
 export type AppEnv = { Bindings: Env; Variables: { user: User | null } };
 
+/** The website checks for COOLDOWN in reports/outbox.js, so renaming it needs a change there too. */
 export type ErrorCode =
   | 'VALIDATION' | 'BAD_ORIGIN' | 'NOT_FOUND' | 'SERVER_ERROR'
   | 'SIGN_IN_REQUIRED' | 'INVALID_CREDENTIAL' | 'WRONG_DOMAIN' | 'SUSPENDED' | 'ADMIN_ONLY'

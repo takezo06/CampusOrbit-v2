@@ -1,17 +1,21 @@
+import { FaBus, FaHouse, FaLocationDot, FaRightToBracket, FaUser } from 'react-icons/fa6';
 import { useAccount } from '@/account/useAccount';
 
-/** The site's main links: pages for everyone, and personal ones that depend on who is signed in. */
+/**
+ * Every link to a main page. Each bar picks the ones it shows. admin is null for everyone but admins.
+ * Icon and shortLabel (when the label is too long) are for the phone's tab bar.
+ */
 export function useSiteLinks() {
   const { account } = useAccount();
-  const personal = [account ? { to: '/dashboard', label: 'My account' } : { to: '/login', label: 'Sign in' }];
-  if (account?.user.isAdmin) personal.push({ to: '/admin', label: 'Admin' });
   return {
-    pages: [
-      { to: '/', label: 'Home' },
-      { to: '/vehicles', label: 'Vehicles' },
-      { to: '/report', label: 'Report' },
-      { to: '/about', label: 'About' },
-    ],
-    personal,
+    home: { to: '/', label: 'Home', Icon: FaHouse },
+    vehicles: { to: '/vehicles', label: 'Vehicles', Icon: FaBus },
+    report: { to: '/report', label: 'Report', Icon: FaLocationDot },
+    about: { to: '/about', label: 'About' },
+    privacy: { to: '/privacy', label: 'Privacy' },
+    account: account
+      ? { to: '/dashboard', label: 'My account', shortLabel: 'Account', Icon: FaUser }
+      : { to: '/login', label: 'Sign in', Icon: FaRightToBracket },
+    admin: account?.user.isAdmin ? { to: '/admin', label: 'Admin' } : null,
   };
 }

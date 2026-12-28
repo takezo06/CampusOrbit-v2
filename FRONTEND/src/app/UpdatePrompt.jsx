@@ -10,14 +10,13 @@ export default function UpdatePrompt() {
   } = useRegisterSW();
   const ref = useRef(null);
 
-  // Makes the browser scroll a focused control above this message, not behind it.
-  // 5rem is the space index.css already keeps for the tab bar.
+  // Makes the browser scroll a focused control above this message, not behind it. See index.css.
   useEffect(() => {
     if (!needRefresh) return undefined;
     const { style } = document.documentElement;
-    style.scrollPaddingBottom = `calc(${ref.current.offsetHeight}px + 5rem + env(safe-area-inset-bottom))`;
+    style.setProperty('--update-message', `${ref.current.offsetHeight}px`);
     return () => {
-      style.scrollPaddingBottom = '';
+      style.removeProperty('--update-message');
     };
   }, [needRefresh]);
 
@@ -28,7 +27,7 @@ export default function UpdatePrompt() {
     <section
       ref={ref}
       aria-label="App update"
-      className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-line bg-card md:bottom-0"
+      className="sticky bottom-[var(--tab-bar)] z-40 border-t border-line bg-card md:bottom-0"
     >
       <div className="orbit-container flex flex-wrap items-center justify-between gap-3 py-3">
         <p className="text-sm font-semibold">A new version is ready.</p>

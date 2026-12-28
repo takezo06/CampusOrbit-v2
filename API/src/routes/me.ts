@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { POINTS_PER_LEVEL } from '../../../SHARED/rules';
 import type { AppEnv } from '../http';
-import { RECENT_PER_STUDENT } from '../rules';
+import { RECENT_PER_STUDENT, manilaDayStart } from '../rules';
 import { requireUser } from '../session';
 
 type Recent = { id: string; plateNumber: string; stopName: string | null; seenAt: number; points: number; hidden: number };
@@ -56,17 +56,21 @@ me.get('/me', async (c) => {
   });
 });
 
+/**
+ * Counts only reports received before today. If a new report counted at once, comparing this list
+ * with the public sightings would show which student had just reported, and from which stop.
+ */
 me.get('/leaderboard', async (c) => {
   const user = requireUser(c);
   const rows = await c.env.DB.prepare(
     `SELECT u.id, u.name, SUM(s.points) AS points
      FROM users u JOIN sightings s ON s.user_id = u.id
-     WHERE s.hidden = 0 AND u.suspended = 0
+     WHERE s.hidden = 0 AND u.suspended = 0 AND s.received_at < ?
      GROUP BY u.id
      HAVING SUM(s.points) > 0
      ORDER BY points DESC, u.name, u.id
      LIMIT 10`,
-  ).all<Leader>();
+  ).bind(manilaDayStart(Date.now())).all<Leader>();
 
   // Ties share a rank, so 50, 30, 30, 10 gives 1, 2, 2, 4.
   let previous: { points: number; rank: number } | undefined;

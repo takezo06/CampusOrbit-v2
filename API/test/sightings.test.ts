@@ -5,7 +5,7 @@ import { addSighting, call, signedIn } from './helpers';
 
 const MIN = 60_000;
 
-type Body = { id: string; vehicleId: number; stopId: number; note: string; seenAt: number; sentAt: number };
+type Body = { id: string; userId?: string; vehicleId: number; stopId: number; note: string; seenAt: number; sentAt: number };
 
 /** A report the phone sent `ageMs` after it was seen. Negative ages are sent as-is. */
 function report(ageMs = 0, overrides: Partial<Body> = {}): Body {
@@ -137,6 +137,40 @@ describe('POST /sightings', () => {
     for (let i = 1; i <= 10; i++) await addSighting({ userId: me.id, seenAt: start - 5 * MIN - i * MIN, points: 10 });
     const res = await post(me.cookie, report());
     expect(await res.json()).toMatchObject({ points: 10 });
+  });
+
+  it("refuses a report saved by another student on the same phone, and stores nothing", async () => {
+    const ana = await signedIn('ana@up.edu.ph');
+    const ben = await signedIn('ben@up.edu.ph');
+    const res = await post(ben.cookie, report(0, { userId: ana.id }));
+    // The website keeps a report waiting after a 401.
+    expect(res.status).toBe(401);
+    expect(await res.json()).toMatchObject({ error: { code: 'OTHER_ACCOUNT' } });
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM sightings').first('n')).toBe(0);
+    expect((await post(ana.cookie, report(0, { userId: ana.id }))).status).toBe(201);
+  });
+
+  it('accepts 10 late reports a day, even at once, but no more', async () => {
+    const me = await signedIn();
+    const late = (i: number) => report(i * 6 * MIN);
+    const responses = await Promise.all(Array.from({ length: 14 }, (_, i) => post(me.cookie, late(i + 1))));
+    expect(responses.filter((r) => r.status === 201)).toHaveLength(10);
+    const refused = responses.filter((r) => r.status !== 201);
+    expect(new Set(refused.map((r) => r.status))).toEqual(new Set([422]));
+    expect(await refused[0]!.json()).toMatchObject({ error: { code: 'TOO_MANY_LATE' } });
+    // Reports sent right away are not affected.
+    expect((await post(me.cookie, report())).status).toBe(201);
+  });
+
+  it('counts only late reports from the last 24 hours, and not those sent on time', async () => {
+    const me = await signedIn();
+    const now = Date.now();
+    // Sent on time, today.
+    for (let i = 1; i <= 12; i++) await addSighting({ userId: me.id, seenAt: now - (60 + i * 6) * MIN });
+    // Late, but received two days ago.
+    for (let i = 1; i <= 12; i++) await addSighting({ userId: me.id, seenAt: now - 50 * 60 * MIN - i * 6 * MIN });
+    await env.DB.prepare('UPDATE sightings SET received_at = ?1 WHERE seen_at < ?1').bind(now - 48 * 60 * MIN).run();
+    expect((await post(me.cookie, report(20 * MIN))).status).toBe(201);
   });
 
   it('refuses a note over 200 characters and accepts 200', async () => {

@@ -72,8 +72,9 @@ async function sendPending() {
   let rejected = 0;
   for (const { id, vehicleId, stopId, note, seenAt } of ready) {
     try {
+      // userId lets the server refuse it if another student has signed in since this loop started.
       // sentAt lets the server work out the report's age even if this phone's clock is wrong.
-      await api('/sightings', { method: 'POST', body: { id, vehicleId, stopId, note, seenAt, sentAt: Date.now() } });
+      await api('/sightings', { method: 'POST', body: { id, userId, vehicleId, stopId, note, seenAt, sentAt: Date.now() } });
       await db.outbox.delete(id);
       sent += 1;
     } catch (error) {

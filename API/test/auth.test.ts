@@ -3,7 +3,8 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK } from
 import { describe, expect, it } from 'vitest';
 import { saveUser } from '../src/accounts';
 import { verifyGoogleCredential } from '../src/google';
-import { asAdmin, call } from './helpers';
+import { SESSION_COOKIE, createSession } from '../src/session';
+import { addSighting, asAdmin, call, get } from './helpers';
 
 const ISSUER = 'https://accounts.google.com';
 const CLIENT_ID = 'test-client-id';
@@ -234,5 +235,27 @@ describe('saveUser', () => {
     const before = await saveUser(env.DB, { sub: null, email: 'sam@up.edu.ph', name: 'sam' });
     const after = await saveUser(env.DB, { sub: 'g-2', email: 'sam@up.edu.ph', name: 'Sam' });
     expect(after.id).toBe(before.id);
+  });
+
+  it('gives a reused address a new account, and signs the previous owner out', async () => {
+    const first = await saveUser(env.DB, { sub: 'g-old', email: 'sam@up.edu.ph', name: 'Sam Old' });
+    await addSighting({ userId: first.id });
+    const cookie = `${SESSION_COOKIE}=${await createSession(env.DB, first.id)}`;
+
+    const second = await saveUser(env.DB, { sub: 'g-new', email: 'sam@up.edu.ph', name: 'Sam New' });
+    expect(second.id).not.toBe(first.id);
+    expect(await get('/api/me', cookie)).toEqual({ user: null });
+    expect(await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind('sam@up.edu.ph').first('id')).toBe(second.id);
+
+    // The previous owner finds their account again under their new address.
+    const back = await saveUser(env.DB, { sub: 'g-old', email: 'sam.old@up.edu.ph', name: 'Sam Old' });
+    expect(back.id).toBe(first.id);
+  });
+
+  it('lets a student move to an address that someone else used before', async () => {
+    const mover = await saveUser(env.DB, { sub: 'g-1', email: 'ana@up.edu.ph', name: 'Ana' });
+    await saveUser(env.DB, { sub: 'g-2', email: 'ana.reyes@up.edu.ph', name: 'Another Ana' });
+    const moved = await saveUser(env.DB, { sub: 'g-1', email: 'ana.reyes@up.edu.ph', name: 'Ana' });
+    expect(moved.id).toBe(mover.id);
   });
 });

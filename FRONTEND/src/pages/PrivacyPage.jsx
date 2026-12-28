@@ -14,8 +14,9 @@ export default function PrivacyPage() {
 
       <Section title="Who sees names">
         <p className="orbit-card">
-          The leaderboard shows signed-in students as first name and last initial. Admins can see
-          full details so they can check reports. Public pages show no names, emails or account ids.
+          The leaderboard shows signed-in students as first name and last initial. It is updated only
+          once a day, so it does not show who has just reported. Admins can see full details so they
+          can check reports. Public pages show no names, emails or account ids.
         </p>
       </Section>
 

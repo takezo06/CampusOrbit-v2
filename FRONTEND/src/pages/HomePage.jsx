@@ -1,61 +1,59 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
-import { useHomeLogic } from '../features/home/useHomeLogic';
-import heroBackdrop from '../assets/hero.png';
-import BentoHub from '../components/home/BentoHub';
+import heroImage from '@/assets/hero.webp';
+import VehicleList from '@/components/VehicleList';
 
-const HomePage = () => {
-    const { stats, features, allLatestPings, userData, loading } = useHomeLogic();
+const STEPS = [
+  { title: 'See a jeep', text: 'Note the vehicle and the stop where you saw it.' },
+  { title: 'Report it', text: 'Report it in a few taps. If you have no signal, it is saved and sent later.' },
+  { title: 'Everyone knows', text: 'Classmates see the latest sighting and can confirm it.' },
+];
 
-    return (
-        <div className="w-full flex flex-col items-center bg-white font-body select-none">
-            
-            {/* 1. HERO SECTION */}
-            <section className="orbit-hero w-full min-h-[640px] flex items-center justify-center relative" style={{ backgroundImage: `url(${heroBackdrop})` }}>
-                <div className="orbit-hero-blur-layer" />
-                <div className="orbit-hero-gradient-mask" />
-                <div className="relative z-10 flex flex-col items-center text-center max-w-[1108px] gap-8">
-                    <h1 className="orbit-hero-title">Modern Transit for <br /> UPMin Campus</h1>
-                    <p className="orbit-hero-description text-[24px]">Bringing campus transit into your orbit.</p>
-                    <div className="flex items-center gap-10 mt-4">
-                        <Link to="/units" className="btn-glass btn-glass-maroon">View Units</Link>
-                        <Link to="/ping" className="btn-glass btn-glass-green">Ping Now</Link>
-                    </div>
-                </div>
-            </section>
-
-            {/* 2. BENTO QUICK ACCESS SECTION */}
-            <BentoHub latestPings={allLatestPings} userData={userData} />
-
-            {/* 3. LIVE STATS SECTION */}
-            <section className="orbit-container py-12 grid grid-cols-4 gap-6">
-                {stats.map((stat, idx) => (
-                    <div key={idx} className="text-center p-6 bg-gray-50 rounded-[var(--card-radius)] border border-gray-100">
-                        <div className="text-[38px] font-black text-[#840000]">{stat.value}</div>
-                        <div className="text-[12px] font-bold text-gray-500 uppercase">{stat.label}</div>
-                    </div>
-                ))}
-            </section>
-
-            {/* 4. WHY CHOOSE ORBIT SECTION */}
-            <section className="orbit-container py-20 flex flex-col items-center mb-20">
-                <h2 className="orbit-h1 mb-12">Why Choose Orbit?</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-[1200px]">
-                    {features.map((feat, idx) => (
-                        <article key={idx} className="feature-card group">
-                            <div className="feature-icon-badge group-hover:bg-[#840000] transition-colors">
-                                <i className={`fa-solid ${feat.iconClass} group-hover:text-white text-[#840000] text-2xl`}></i>
-                            </div>
-                            <div className="flex flex-col gap-2">
-                                <h3 className="feature-title">{feat.title}</h3>
-                                <p className="text-[#757373] leading-relaxed">{feat.description}</p>
-                            </div>
-                        </article>
-                    ))}
-                </div>
-            </section>
+export default function HomePage() {
+  return (
+    <div className="flex flex-col">
+      <section className="relative isolate overflow-hidden bg-maroon-dark text-white">
+        <img src={heroImage} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-40" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-br from-maroon-dark/90 via-maroon-dark/60 to-green/90" />
+        <div className="orbit-container flex min-h-[60vh] flex-col justify-center gap-6 py-16">
+          <h1 className="orbit-h1 max-w-[16ch] text-white">Know where the jeep was last seen</h1>
+          <p className="max-w-[560px] text-lg leading-relaxed text-white/90">
+            Student-reported ikot sightings for UP Mindanao. Works even with weak signal.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/vehicles" className="orbit-btn-green">See vehicles</Link>
+            <Link to="/report" className="orbit-btn-maroon border border-white/30">Report a sighting</Link>
+          </div>
         </div>
-    );
-};
+      </section>
 
-export default HomePage;
+      <section aria-labelledby="latest" className="orbit-container flex flex-col gap-6 py-12">
+        <h2 id="latest" className="text-2xl font-extrabold text-maroon">Latest sightings</h2>
+        <VehicleList />
+      </section>
+
+      <section aria-labelledby="how" className="orbit-container flex flex-col gap-6 pb-12">
+        <h2 id="how" className="text-2xl font-extrabold text-maroon">How it works</h2>
+        <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {STEPS.map((step, index) => (
+            <li key={step.title} className="orbit-card flex gap-4">
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-maroon text-base font-bold text-white"
+              >
+                {index + 1}
+              </span>
+              <div className="flex flex-col gap-1">
+                <h3 className="font-bold">{step.title}</h3>
+                <p className="text-muted">{step.text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p className="rounded-2xl bg-[#f3f3f3] p-4 text-[15px]">
+          <span className="font-bold">Tip: </span>
+          Open CampusOrbit on Wi-Fi before you head out, so the latest sightings are saved on your phone.
+        </p>
+      </section>
+    </div>
+  );
+}

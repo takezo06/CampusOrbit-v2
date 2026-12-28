@@ -1,104 +1,201 @@
-import React from 'react';
-import { useDashboardLogic } from '../features/dashboard/useDashboardLogic';
-import { cn } from '../utils/cn';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Navigate } from 'react-router-dom';
+import { useAccount } from '@/hooks/useAccount';
+import { useOutbox } from '@/hooks/useReports';
+import { useTransit } from '@/hooks/useTransit';
+import { api } from '@/lib/api';
+import { discardReport } from '@/lib/outbox';
+import { formatDateTime } from '@/lib/time';
 
-const DashboardPage = () => {
-    const { userData, globalStats, dashboardData, progressPercentage, loading, error } = useDashboardLogic();
+export default function DashboardPage() {
+  const { account, isLoaded } = useAccount();
 
-    if (loading) return <div className="flex min-h-screen items-center justify-center font-bold text-[#840000] animate-pulse">Establishing Connection...</div>;
-    if (error) return <div className="flex min-h-screen items-center justify-center text-red-600 font-bold">{error}</div>;
-
+  if (!isLoaded) {
     return (
-        <main className="w-full max-w-[1700px] px-[120px] pt-16 flex flex-col items-start gap-12 mx-auto select-none pb-20">
-            
-            <div className="flex flex-col gap-2">
-                <h1 className="font-body font-bold text-[86px] text-[#1e1e1e] tracking-tight leading-none">Command Center</h1>
-                <p className="font-body text-[24px] text-[#757373]">
-                    Safe travels, <span className="text-[#840000] font-bold">{userData?.name}</span>
-                </p>
-            </div>
-
-            <div className="w-full grid grid-cols-1 lg:grid-cols-3 gap-10">
-                <div className="lg:col-span-2 flex flex-col gap-10">
-                    
-                    {/* User Rank & Progress */}
-                    <div className="bg-white border border-[#dbdbdb] rounded-[35px] p-12 shadow-sm relative overflow-hidden">
-                        <div className="absolute top-0 right-0 p-8 opacity-10">
-                            <i className="fa-solid fa-satellite-dish text-[120px]"></i>
-                        </div>
-                        <div className="flex justify-between items-end mb-8">
-                            <div>
-                                <span className="font-body font-bold text-[#757373] uppercase text-[14px] tracking-widest">Orbital Status</span>
-                                <h2 className="font-display font-bold text-[56px] text-[#840000] leading-none">Level {userData?.level || 1}</h2>
-                            </div>
-                            <div className="text-right">
-                                <div className="font-mono text-[24px] font-bold">{userData?.points || 0} XP</div>
-                                <div className="text-[12px] text-[#757373] uppercase font-bold">Total Transmissions: {dashboardData?.ping_count}</div>
-                            </div>
-                        </div>
-                        <div className="w-full h-[20px] bg-[#f2f2f2] rounded-full overflow-hidden">
-                            <div 
-                                className="h-full bg-gradient-to-r from-[#4e0000] to-[#840000] transition-all duration-1000" 
-                                style={{ width: `${progressPercentage}%` }} 
-                            />
-                        </div>
-                    </div>
-
-                    {/* Recent Transmissions (Live Data) */}
-                    <div className="bg-white border border-[#dbdbdb] rounded-[35px] p-10 shadow-sm">
-                        <h3 className="font-display font-bold text-[28px] mb-8">Recent History</h3>
-                        <div className="flex flex-col gap-4">
-                            {dashboardData?.recent_pings?.length > 0 ? (
-                                dashboardData.recent_pings.map((ping) => (
-                                    <div key={ping.ping_id} className="flex items-center justify-between p-6 bg-[#fcfcfc] rounded-2xl border border-[#eeeeee]">
-                                        <div className="flex items-center gap-6">
-                                            <div className="w-12 h-12 bg-[#840000]/10 rounded-full flex items-center justify-center text-[#840000]">
-                                                <i className="fa-solid fa-location-dot"></i>
-                                            </div>
-                                            <div>
-                                                <p className="font-bold text-[18px]">{ping.location?.location_name}</p>
-                                                <p className="text-[14px] text-[#757373]">Unit: {ping.vehicle?.plate_number}</p>
-                                            </div>
-                                        </div>
-                                        <span className="font-mono text-[14px] text-gray-400">{new Date(ping.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                                    </div>
-                                ))
-                            ) : (
-                                <p className="text-center py-10 text-[#757373] italic">No transmissions recorded yet. Start pinging to earn points!</p>
-                            )}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Sidebar Stats */}
-                <div className="flex flex-col gap-8">
-                    <div className="bg-[#840000] rounded-[35px] p-10 text-white shadow-xl">
-                        <div className="font-mono font-bold text-[56px] leading-tight">{globalStats?.active_vehicles || 0}</div>
-                        <div className="font-body text-[14px] uppercase font-bold opacity-70 tracking-widest">Active Fleet Units</div>
-                        <hr className="my-6 opacity-20" />
-                        <div className="font-mono font-bold text-[56px] leading-tight">{globalStats?.active_locations || 0}</div>
-                        <div className="font-body text-[14px] uppercase font-bold opacity-70 tracking-widest">Verified Stops</div>
-                    </div>
-
-                    <div className="bg-white border border-[#dbdbdb] rounded-[35px] p-10 shadow-sm">
-                        <h3 className="font-display font-bold text-[24px] mb-6">Network Health</h3>
-                        <div className="flex flex-col gap-6">
-                            <div className="flex items-center gap-4">
-                                <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse"></div>
-                                <p className="text-sm font-bold text-green-700">Database Sync: ACTIVE</p>
-                            </div>
-                            <div className="p-6 bg-[#f9f9f9] rounded-2xl border-l-4 border-l-[#840000]">
-                                <p className="text-xs text-[#757373] uppercase font-bold mb-2">Transit Tip</p>
-                                <p className="text-sm leading-relaxed text-[#1e1e1e]">
-                                    Pings expire after 30 minutes of inactivity. Keep the orbit updated to help your fellow passengers!
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </main>
+      <section className="orbit-container py-8">
+        <h1 className="orbit-h1">My account</h1>
+        <p className="mt-6 text-[#5f5c5c]">Loading...</p>
+      </section>
     );
-};
+  }
+  if (!account) return <Navigate to="/login" replace />;
+  return <Account account={account} />;
+}
 
-export default DashboardPage;
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+function Account({ account }) {
+  const { signOut } = useAccount();
+  const userId = account.user.id;
+  const outbox = useOutbox();
+  const { vehicles, stops } = useTransit();
+  const [askFirst, setAskFirst] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState('');
+
+  const leaderboard = useQuery({
+    queryKey: ['leaderboard'],
+    queryFn: () => api('/leaderboard'),
+  });
+
+  const mine = outbox.filter((item) => item.userId === userId);
+  const waiting = mine.filter((item) => item.state === 'pending');
+  const rejected = mine.filter((item) => item.state === 'rejected');
+
+  const plateOf = (vehicleId) => vehicles.find((vehicle) => vehicle.id === vehicleId)?.plateNumber ?? 'Unknown vehicle';
+  const stopOf = (stopId) => stops.find((stop) => stop.id === stopId)?.name ?? 'Unknown stop';
+
+  async function doSignOut() {
+    setSigningOut(true);
+    setSignOutError('');
+    try {
+      await signOut();
+    } catch (error) {
+      setSignOutError(error.isTemporary ? 'You need a connection to sign out.' : error.message);
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  return (
+    <section className="orbit-container flex flex-col gap-8 py-8">
+      <h1 className="orbit-h1">My account</h1>
+
+      <div className="orbit-card flex flex-col gap-2">
+        <p className="break-words text-2xl font-bold text-[#1e1e1e]">{account.user.name}</p>
+        <p className="break-all text-[#5f5c5c]">{account.user.email}</p>
+      </div>
+
+      <div className="orbit-card flex flex-col gap-4">
+        <p className="text-xl font-bold text-[#1e1e1e]">
+          Level {account.level} · {account.points} points
+        </p>
+        <progress
+          value={100 - account.pointsToNextLevel}
+          max={100}
+          aria-label="Progress to the next level"
+          className="h-4 w-full"
+        />
+        <p className="text-[#5f5c5c]">{account.pointsToNextLevel} points to level {account.level + 1}</p>
+      </div>
+
+      {waiting.length > 0 && (
+        <section aria-labelledby="waiting-heading" className="orbit-card flex flex-col gap-4">
+          <h2 id="waiting-heading" className="text-xl font-bold text-[#1e1e1e]">Waiting to send</h2>
+          <ul className="flex list-none flex-col gap-3 p-0">
+            {waiting.map((item) => (
+              <li key={item.id} className="break-words border-t border-[#dbdbdb] pt-3">
+                {plateOf(item.vehicleId)}, {stopOf(item.stopId)}, {formatDateTime(item.seenAt)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {rejected.length > 0 && (
+        <section aria-labelledby="rejected-heading" className="orbit-card flex flex-col gap-4">
+          <h2 id="rejected-heading" className="text-xl font-bold text-[#840000]">Not accepted</h2>
+          <ul className="flex list-none flex-col gap-3 p-0">
+            {rejected.map((item) => (
+              <li key={item.id} className="flex flex-col gap-2 border-t border-[#dbdbdb] pt-3">
+                <p className="break-words">
+                  {plateOf(item.vehicleId)}, {stopOf(item.stopId)}, {formatDateTime(item.seenAt)}
+                </p>
+                <p className="break-words text-[#5f5c5c]">{item.reason}</p>
+                <button
+                  type="button"
+                  onClick={() => discardReport(item.id)}
+                  className="min-h-11 self-start rounded-lg border border-[#840000] px-4 font-semibold text-[#840000] hover:bg-[#840000]/5"
+                >
+                  Dismiss
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section aria-labelledby="recent-heading" className="orbit-card flex flex-col gap-4">
+        <h2 id="recent-heading" className="text-xl font-bold text-[#1e1e1e]">Recent reports</h2>
+        {account.recent.length === 0 ? (
+          <p className="text-[#5f5c5c]">You have not made any reports yet.</p>
+        ) : (
+          <ul className="flex list-none flex-col gap-3 p-0">
+            {account.recent.map((report) => (
+              <li key={report.id} className="break-words border-t border-[#dbdbdb] pt-3">
+                <p>
+                  {report.plateNumber}, {report.stopName}, {formatDateTime(report.seenAt)}
+                </p>
+                <p className="text-[#5f5c5c]">
+                  {report.hidden ? 'Hidden by an admin' : `+${report.points} points`}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="leaderboard-heading" className="orbit-card flex flex-col gap-4">
+        <h2 id="leaderboard-heading" className="text-xl font-bold text-[#1e1e1e]">Top reporters</h2>
+        {leaderboard.data ? (
+          leaderboard.data.leaders.length === 0 ? (
+            <p className="text-[#5f5c5c]">No points yet.</p>
+          ) : (
+            <ol className="flex list-none flex-col gap-2 p-0">
+              {leaderboard.data.leaders.map((leader) => (
+                <li key={`${leader.rank}-${leader.name}`} className="flex justify-between gap-4 break-words">
+                  <span>
+                    {leader.rank}. {leader.name}
+                    {leader.isYou && ' (you)'}
+                  </span>
+                  <span className="shrink-0">{leader.points} points</span>
+                </li>
+              ))}
+            </ol>
+          )
+        ) : (
+          <p className="text-[#5f5c5c]">
+            {leaderboard.isError ? 'Connect to see the leaderboard.' : 'Loading...'}
+          </p>
+        )}
+      </section>
+
+      <div className="flex flex-col gap-4">
+        {askFirst && (
+          <div className="orbit-card flex flex-col gap-4 border-[#840000]">
+            <p className="text-[#1e1e1e]">
+              {plural(waiting.length, 'report')} {waiting.length === 1 ? "hasn't" : "haven't"} been sent.{' '}
+              {waiting.length === 1 ? 'It' : 'They'} will stay on this phone until you sign in again.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" onClick={doSignOut} disabled={signingOut} className="orbit-btn-maroon disabled:opacity-60">
+                Sign out anyway
+              </button>
+              <button
+                type="button"
+                onClick={() => setAskFirst(false)}
+                className="min-h-11 rounded-lg border border-[#840000] px-4 font-semibold text-[#840000] hover:bg-[#840000]/5"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!askFirst && (
+          <button
+            type="button"
+            disabled={signingOut}
+            onClick={() => (waiting.length > 0 ? setAskFirst(true) : doSignOut())}
+            className="orbit-btn-maroon self-start disabled:opacity-60"
+          >
+            Sign out
+          </button>
+        )}
+
+        {signOutError && <p role="alert" className="break-words text-[#840000]">{signOutError}</p>}
+      </div>
+    </section>
+  );
+}

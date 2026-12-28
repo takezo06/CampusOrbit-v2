@@ -1,0 +1,48 @@
+# How CampusOrbit works
+
+CampusOrbit answers one question: **where was the jeep last seen?** There is no GPS yet. Students who see a jeep report it, and everyone else sees the latest report and how old it is.
+
+## Reporting a sighting
+
+1. Sign in with a UP Google account (`@up.edu.ph`).
+2. Choose the vehicle and the stop, and add a note such as "full" if it helps.
+3. The report is saved on the phone first, then sent.
+
+With no signal, the report waits on the phone and goes out when the connection returns. It keeps the time the jeep was seen, so a late report never replaces a newer one. Reports more than 24 hours old are refused.
+
+On Android, waiting reports can often be sent even after the app is closed. On iPhones, they are sent the next time the app is open with signal.
+
+## What works without signal
+
+| Works offline | Needs a connection |
+|---|---|
+| Opening the app after the first visit | New sightings |
+| The last downloaded sightings, with their age | Signing in or out |
+| Stops, vehicles and usual times | Confirming a sighting |
+| Saving a report | The leaderboard and admin pages |
+
+Open the app on Wi-Fi before heading out, so the phone has recent sightings.
+
+## Can a sighting be trusted?
+
+- Every sighting shows its age. After 30 minutes it is marked **Old sighting**.
+- Other signed-in students can tap **I see it too** within 30 minutes.
+- Admins can hide false reports and suspend accounts.
+- Each student can report once every 5 minutes.
+
+## Points
+
+Each report earns 10 points, up to 100 a day. Every 100 points is a level. Hidden reports lose their points. The leaderboard is only for signed-in students and shows first names and last initials.
+
+## Usual times
+
+Every night the app works out when vehicles are usually seen at each stop: the hours with sightings on at least 3 different days in the last 28. This comes from student reports and is not an official schedule. It stays empty for the first days of the pilot.
+
+## Admins
+
+Admins can add vehicles and stops, switch them on or off, hide sightings and suspend students. Vehicles and stops are switched off, never deleted, so past sightings stay intact.
+
+## Not built yet
+
+- **Live tracking** with ESP32 devices. The database already has room for it.
+- **Tricycles.** They are supported but switched off for the ikot pilot.

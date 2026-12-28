@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "campusorbit",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "../FRONTEND/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Replace database_id with the value printed by `wrangler d1 create campusorbit`.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "campusorbit", "database_id": "00000000-0000-0000-0000-000000000000" }
+  ],
+  // 18:00 UTC is 02:00 in Manila.
+  "triggers": { "crons": ["0 18 * * *"] },
+  // ADMIN_EMAILS is a secret, not a var, so nobody's address is committed. See docs/03-setup-and-deploy.md.
+  "vars": {
+    "GOOGLE_CLIENT_ID": "",
+    "ALLOWED_EMAIL_DOMAIN": "up.edu.ph",
+    "DEV_LOGIN": "false"
+  }
+}

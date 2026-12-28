@@ -7,47 +7,34 @@
    ========================================================================== */
 @layer base {
   :root {
-    --clr-maroon-dark:  #4e0000;
-    --clr-maroon-main:  #840000;
-    --clr-maroon-soft:  #bd0303;
-    --clr-green-main:   #003a00;
-    --clr-surface:      #ffffff;
-    --clr-border:       #dbdbdb;
-    --clr-text-main:    #1e1e1e;
-    --clr-text-muted:   #757373;
-    --clr-border:       #dbdbdb;
+    --clr-maroon-dark: #4e0000;
+    --clr-maroon-main: #840000;
+    --clr-green-main: #003a00;
+    --clr-border: #dbdbdb;
+    --clr-text-main: #1e1e1e;
+    --clr-text-muted: #5f5c5c;
 
-    /* Navbar/Footer/Maroon Button Gradient */
     --grad-maroon: linear-gradient(135deg, var(--clr-maroon-dark) 0%, var(--clr-maroon-main) 100%);
-    
-    /* Green Button/Toda Tab Gradient */
     --grad-green: linear-gradient(135deg, #003a00 0%, #005a00 100%);
-    
-    /* Native Font Definitions */
-    --font-display: 'Google Sans Flex', sans-serif;
-    --font-body:    'Plus Jakarta Sans', sans-serif;
-    --h1-size: 58px;      /* Scaled down from 86px */
 
-/* Standardized Heights */
-    --ctrl-h: 3.5rem; /* 56px - Standard for all buttons & inputs */
-/* Original Spacing Constants */
-    --nav-height: 101px;
-    --nav-padding-x: 170px;
-    --footer-padding-x: 170px;
+    --font-body: 'Plus Jakarta Sans Variable', sans-serif;
 
-    /* Centralized Spacing - Scaled Down */
-    --page-px: 120px;      /* Reduced from 170px for a tighter look */
-    --card-radius: 24px;  /* Reduced from 35px */
-    --section-gap: 3rem;  /* Standard vertical spacing */
+    /* Side padding grows with the screen: 360 px phones get 16 px */
+    --page-px: 16px;
+    --card-radius: 24px;
+    --ctrl-min-h: 3rem;
+  }
 
-    /* Themed Dropdown Icon */
-    --svg-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23840000'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
-}
+  @media (min-width: 768px) {
+    :root { --page-px: 32px; }
+  }
 
+  @media (min-width: 1024px) {
+    :root { --page-px: 64px; }
+  }
 
-  @keyframes orbitFadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+  html {
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
@@ -55,385 +42,174 @@
     color: var(--clr-text-main);
     font-family: var(--font-body);
   }
+
+  /* Keyboard users need to see where they are. White on the maroon nav and footer. */
+  :focus-visible {
+    outline: 3px solid var(--clr-maroon-main);
+    outline-offset: 2px;
+  }
+
+  header :focus-visible,
+  footer :focus-visible {
+    outline-color: #ffffff;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 /* ==========================================================================
-   2. GLOBAL LAYOUT
+   2. LAYOUT AND TYPE
    ========================================================================== */
 @layer components {
-  /* Unified Button System - Shared by Home, Login, Ping, etc. */
-/* Standardized Button */
-  .orbit-btn {
-    @apply inline-flex items-center justify-center rounded-xl font-bold transition-all active:scale-[0.98] shadow-sm px-8 py-3;
-    font-family: var(--font-display);
-  }
-
   .orbit-container {
-    @apply w-full max-w-[1600px] mx-auto;
+    width: 100%;
+    max-width: 1200px;
+    margin-left: auto;
+    margin-right: auto;
     padding-left: var(--page-px);
     padding-right: var(--page-px);
   }
 
-.orbit-btn-maroon {
+  .content-wrapper {
+    padding-bottom: 48px;
+  }
+
+  .orbit-h1 {
+    font-family: var(--font-body);
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--clr-text-main);
+    overflow-wrap: anywhere;
+  }
+
+  .orbit-card {
+    background-color: #ffffff;
+    border: 1px solid var(--clr-border);
+    border-radius: var(--card-radius);
+    padding: 20px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 768px) {
+    .orbit-card {
+      padding: 32px;
+    }
+  }
+}
+
+/* ==========================================================================
+   3. FORMS
+   ========================================================================== */
+@layer components {
+  /* One rule set for input, select and textarea, so every form control looks the same. */
+  .orbit-input {
+    display: block;
+    width: 100%;
+    min-height: var(--ctrl-min-h);
+    padding: 0.75rem 1rem;
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.4;
+    color: var(--clr-text-main);
+    background-color: #ffffff;
+    border: 1px solid var(--clr-border);
+    border-radius: 12px;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .orbit-input::placeholder {
+    color: var(--clr-text-muted);
+    opacity: 1;
+  }
+
+  textarea.orbit-input {
+    height: auto;
+    min-height: 6rem;
+    resize: vertical;
+  }
+
+  select.orbit-input {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 2.75rem;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23840000'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1.25em;
+  }
+
+  .orbit-input:focus {
+    outline: none;
+    border-color: var(--clr-maroon-main);
+    box-shadow: 0 0 0 4px rgba(132, 0, 0, 0.12);
+  }
+
+  .orbit-input[aria-invalid='true'] {
+    border-color: #b00020;
+  }
+}
+
+/* ==========================================================================
+   4. BUTTONS
+   ========================================================================== */
+@layer components {
+  .orbit-btn-maroon,
+  .orbit-btn-green {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.75rem 1.5rem;
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #ffffff;
+    text-align: center;
+    border: 0;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    transition: opacity 150ms ease, transform 150ms ease;
+  }
+
+  .orbit-btn-maroon {
     background: var(--grad-maroon);
-    @apply text-white font-bold rounded-xl transition-all active:scale-[0.98] shadow-md flex items-center justify-center;
-    font-family: var(--font-display);
   }
 
   .orbit-btn-green {
     background: var(--grad-green);
-    @apply text-white hover:opacity-90 transition-all;
   }
 
-  /* Unified Input System */
-  .orbit-input {
-    @apply w-full rounded-2xl border-2 transition-all duration-200 outline-none px-6 text-sm bg-white;
-    height: var(--ctrl-h);
-    border-color: var(--clr-border);
-    font-family: var(--font-display);
+  .orbit-btn-maroon:hover,
+  .orbit-btn-green:hover {
+    opacity: 0.92;
   }
 
-  /* Specific fix for Themed Select Dropdowns */
-select.orbit-input {
-    @apply pr-12 appearance-none bg-no-repeat cursor-pointer;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23840000'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
-    background-position: right 1.25rem center;
-    background-size: 1.2em;
+  .orbit-btn-maroon:active,
+  .orbit-btn-green:active {
+    transform: scale(0.98);
   }
 
-  .orbit-input:focus {
-    @apply ring-4 ring-[#840000]/10;
-    border-color: var(--clr-maroon-main);  }
-
-  /* Page Heading Standard */
-.orbit-h1 {
-    @apply font-bold tracking-tight leading-none;
-    font-size: var(--h1-size);
-  }
-
-  /* Centralized Card */
-  .orbit-card {
-    @apply bg-white border border-[#dbdbdb] p-8 shadow-sm transition-all duration-300;
-    border-radius: var(--card-radius);
-  }
-}
-
-/* ==========================================================================
-   3. HERO & TITLES
-   ========================================================================== */
-@layer components {
-  .content-wrapper {
-    @apply pb-24;
-  }
-
-  .orbit-hero {
-    @apply w-full relative bg-cover bg-center flex flex-col items-center justify-center px-6 min-h-[720px];
-  }
-
-  .orbit-hero-blur-layer {
-    @apply absolute inset-0 backdrop-blur-[15px] bg-black/10;
-  }
-
-  .orbit-hero-gradient-mask {
-    @apply absolute inset-0 opacity-[0.75];
-    background: linear-gradient(135deg, var(--clr-maroon-dark) 0%, rgba(75, 52, 2, 0.33) 50%, rgba(0, 58, 0, 0.99) 100%);
-  }
-
-  .orbit-hero-title {
-    @apply font-bold text-white leading-[0.9] tracking-tight text-center;
-    font-size: clamp(3rem, 8vw, 110px);
-    font-family: var(--font-body);
-  }
-
-  .orbit-hero-description {
-    @apply w-full max-w-[1108px] text-white font-normal leading-[1.3] text-center opacity-95 mt-6;
-    font-size: clamp(1rem, 2vw, 24px);
-    font-family: var(--font-body);
-  }
-
-  .orbit-h1 {
-    @apply font-bold text-[86px] text-[#1e1e1e] tracking-tight leading-none;
-    font-family: var(--font-body);
-  }
-
-.orbit-nav {
-    @apply w-full flex items-center justify-between sticky top-0 z-50 shadow-md;
-    height: var(--nav-height);
-    padding: 0 var(--nav-padding-x);
-    background: var(--grad-maroon); /* Calling the defined gradient */
-  }
-
-  .orbit-nav-link {
-    @apply flex items-center justify-center text-[23.4px] text-white transition-all duration-200 text-center;
-    width: 140px;
-    height: 45px;
-    font-family: var(--font-display);
-  }
-
-.orbit-nav-link-active {
-    @apply font-bold rounded-lg;
-    background-color: rgba(255, 255, 255, 0.9);
-    color: var(--clr-maroon-dark);
-  }
-
-.orbit-footer {
-    @apply w-full py-16 flex justify-center;
-    background: var(--grad-maroon); /* Consistent with Navbar */
-  }
-
-  .orbit-footer-container {
-    @apply w-full max-w-[1440px] flex flex-col items-center;
-    padding: 0 170px; /* Aligns with Navbar */
-  }
-
-  .footer-logo-primary {
-    @apply object-contain;
-    height: 110px; 
-  }
-
-  .footer-logo-secondary {
-    @apply object-contain;
-    height: 75px;
-  }
-
-  .footer-slogan-repositioned {
-    @apply leading-relaxed opacity-90;
-    color: var(--clr-surface);
-    font-size: 14px;
-    max-width: 280px;
-    font-family: var(--font-body)
-  }
-
-  .orbit-footer-link {
-    @apply text-[16px] transition-colors duration-200;
-    color: #999999;
-    font-family: var(--font-body);
-  }
-
-  .orbit-footer-link:hover {
-    @apply text-white;
-  }
-
-  .orbit-social-icon {
-    @apply w-10 h-10 rounded-full flex items-center justify-center text-white text-[20px] transition-all duration-300 bg-white/10;
-  }
-}
-
-/* ==========================================================================
-   4. BUTTONS & UI
-   ========================================================================== */
-@layer components {
-  .btn-glass {
-    @apply w-[220px] h-[58px] rounded-[25px] border flex items-center justify-center transition-all duration-300 
-           backdrop-blur-[4px] font-display font-medium text-[20px] text-white shadow-lg 
-           hover:scale-[1.03] active:scale-[0.97] cursor-pointer;
-  }
-
-  /* Maroon Button */
-  .btn-glass-maroon {
-    @apply border-white/20;
-    background-color: rgba(78, 0, 0, 0.2); /* Transparent glass */
-  }
-  .btn-glass-maroon:hover {
-    @apply border-white/40;
-    background-color: rgba(132, 0, 0, 0.85); /* Solid translucent */
-    background-image: var(--grad-maroon);
-    box-shadow: 0 0 30px rgba(132, 0, 0, 0.4);
-  }
-
-  /* Green Button */
-  .btn-glass-green {
-    @apply border-white/20;
-    background-color: rgba(0, 58, 0, 0.2); /* Transparent glass */
-  }
-  .btn-glass-green:hover {
-    @apply border-white/40;
-    background-color: rgba(0, 90, 0, 0.85); /* Solid translucent */
-    background-image: var(--grad-green);
-    box-shadow: 0 0 30px rgba(0, 90, 0, 0.4);
-  }
-    .orbit-toggle-container {
-    @apply relative flex items-center bg-[#D9D9D9] rounded-[15px] p-1 w-[500px] h-[65px] cursor-pointer overflow-hidden;
-  }
-
-  .orbit-toggle-slider {
-    @apply absolute h-[55px] rounded-[12px] transition-all duration-300 ease-in-out shadow-md;
-    width: calc(50% - 4px);
-  }
-
-  .toggle-text {
-    @apply relative z-10 w-1/2 text-center font-bold text-[22px] transition-colors duration-300;
-    font-family: var(--font-display);
-  }
-}
-
-/* ==========================================================================
-   5. FEATURE CARDS & METRICS
-   ========================================================================== */
-@layer components {
-/* --- BENTO HUB LAYOUT --- */
-  .orbit-bento-grid {
-    @apply grid w-full max-w-[1440px] px-[170px] gap-8;
-    grid-template-columns: repeat(12, 1fr);
-  }
-
-  .bento-card {
-    @apply rounded-[35px] border p-8 flex flex-col bg-white transition-all duration-500 shadow-sm relative overflow-hidden;
-    border-color: #f3f4f6;
-  }
-
-  .bento-card:hover {
-    @apply shadow-xl -translate-y-1;
-    border-color: rgba(132, 0, 0, 0.2);
-  }
-
-  .bento-title { 
-    @apply font-bold text-2xl text-maroon-dark mb-1; 
-    font-family: var(--font-display);
-  }
-  
-  .bento-subtitle { 
-    @apply text-sm mb-6; 
-    font-family: var(--font-body);
-    color: var(--clr-text-muted);
-  }
-
-  /* --- QUICK PING FORM (STABLE VERSION) --- */
-  select.orbit-input {
-    @apply pr-12 appearance-none bg-no-repeat;
-    background-image: var(--svg-chevron);
-    background-position: right 1.25rem center;
-    background-size: 1.2em;
-  }
-
-  .ping-form-container {
-    @apply flex items-end gap-4 bg-gray-50 p-6 rounded-[25px] border border-gray-100 mt-auto;
-  }
-
-  .ping-input-group { @apply flex-1 flex flex-col gap-2; }
-  
-  .ping-label { 
-    @apply text-[11px] font-bold text-gray-400 uppercase tracking-wider ml-1;
-    font-family: var(--font-body);
-  }
-
-  /* Fixed: Removed @apply for focus states to prevent PostCSS errors */
-  .ping-select {
-    @apply w-full h-12 rounded-xl border-gray-200 text-sm transition-all outline-none;
-    font-family: var(--font-body);
-    border-width: 1px;
-  }
-
-  .ping-select:focus {
-    border-color: var(--clr-maroon-main);
-    box-shadow: 0 0 0 2px rgba(132, 0, 0, 0.1);
-  }
-
-  .ping-submit {
-    @apply h-12 px-10 text-white rounded-xl font-bold transition-all shadow-md active:scale-95;
-    background-color: var(--clr-maroon-main);
-    font-family: var(--font-display);
-  }
-
-  .ping-submit:hover {
-    background-color: var(--clr-maroon-dark);
-  }
-
-  /* --- UNIT FEED & STATS --- */
-  .unit-track { @apply flex gap-4 overflow-x-auto no-scrollbar pb-2; }
-  
-  .unit-mini-card {
-    @apply px-5 py-4 bg-white border border-gray-100 rounded-2xl flex flex-col gap-2 min-w-[220px] shadow-sm;
-  }
-
-  .bento-stat-pill {
-    @apply flex items-center gap-3 p-4 rounded-2xl text-white font-bold;
-    font-family: var(--font-display);
-  }
-
-  .feature-matrix-grid {
-    @apply grid grid-cols-1 md:grid-cols-2 gap-12 w-full max-w-[1150px];
-  }
-
-.feature-card {
-    @apply w-full max-w-[550px] min-h-[161px] rounded-[27px] border p-8 flex items-start gap-6 transition-all duration-300;
-    background-color: #ffffff;
-    border-color: var(--clr-border);
-    /* Subtle shadow to make it pop from the background */
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
-  }
-
-  .feature-card:hover {
-    @apply -translate-y-1;
-    border-color: var(--clr-maroon-main);
-    box-shadow: 0 15px 40px rgba(132, 0, 0, 0.12);
-  }
-
-  /* Red Colored Icons */
-  .feature-icon-badge {
-    @apply w-14 h-14 rounded-xl flex items-center justify-center shrink-0 transition-colors duration-300;
-    background-color: rgba(132, 0, 0, 0.1); /* Light red tint */
-    border: 1px solid rgba(132, 0, 0, 0.2);
-  }
-
-  .feature-icon-badge i {
-    @apply text-2xl;
-    color: var(--clr-maroon-main); /* Deep Red Icon */
-  }
-
-  .feature-card:hover .feature-icon-badge {
-    background-color: var(--clr-maroon-main);
-  }
-
-  .feature-card:hover .feature-icon-badge i {
-    @apply text-white;
-  }
-
-  /* Bold Title Text */
-  .feature-title {
-    @apply font-bold text-[26px] leading-tight mb-2;
-    color: var(--clr-maroon-main);
-    font-family: var(--font-body);
-  }
-
-  .feature-description {
-    @apply font-normal text-[16px] leading-relaxed text-[#757373];
-    font-family: var(--font-body);
-  }
-
-  .metric-value {
-    @apply font-bold leading-none mb-2 block;
-    color: var(--clr-maroon-main);
-    font-size: 68px;
-    font-family: var(--font-body);
-  }
-
-  .metric-label {
-    @apply font-bold leading-[1.1] uppercase tracking-wider text-gray-500 text-[22px];
-    font-family: var(--font-body);
-  }
-}
-
-/* ==========================================================================
-   6. UTILITIES
-   ========================================================================== */
-@layer utilities {
-  .content-wrapper { @apply pb-[170px]; }
-  .no-scrollbar::-webkit-scrollbar { display: none; }
-  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  
-  .animate-in {
-    animation: orbitDropdownReveal 0.3s ease-out forwards;
-  }
-
-  @keyframes orbitDropdownReveal {
-    from { 
-      opacity: 0; 
-      transform: translateY(-10px) scale(0.95); 
-    }
-    to { 
-      opacity: 1; 
-      transform: translateY(0) scale(1); 
-    }
+  .orbit-btn-maroon:disabled,
+  .orbit-btn-green:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
   }
 }

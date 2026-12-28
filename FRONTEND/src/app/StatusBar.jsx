@@ -1,3 +1,4 @@
+import { PiCloudSlashFill, PiWarningCircleFill } from 'react-icons/pi';
 import { Link } from 'react-router-dom';
 import { useAccount } from '@/account/useAccount';
 import { plural } from '@/lib/text';
@@ -19,7 +20,7 @@ export default function StatusBar() {
     return (
       <Bar urgent>
         {plural(rejected.length, 'report was', 'reports were')} not accepted.{' '}
-        <Link to="/dashboard" className="font-semibold text-maroon underline">See why</Link>
+        <Link to="/dashboard" className="font-semibold underline">See why</Link>
       </Bar>
     );
   }
@@ -27,7 +28,7 @@ export default function StatusBar() {
     return (
       <Bar>
         Sign in to send {plural(waiting.length, 'saved report')}.{' '}
-        <Link to="/login" className="font-semibold text-maroon underline">Sign in</Link>
+        <Link to="/login" className="font-semibold underline">Sign in</Link>
       </Bar>
     );
   }
@@ -42,9 +43,16 @@ export default function StatusBar() {
 }
 
 function Bar({ urgent = false, children }) {
+  const Icon = urgent ? PiWarningCircleFill : PiCloudSlashFill;
   return (
-    <div role="status" className={`border-b ${urgent ? 'border-maroon bg-maroon/10' : 'border-line bg-wash'}`}>
-      <p className="orbit-container py-3 text-sm font-medium [overflow-wrap:anywhere]">{children}</p>
+    <div role="status" className="orbit-maroon">
+      {/* Darker than the header above and the page title below, which are the same maroon. */}
+      <div className="bg-black/25">
+        <div className="orbit-container flex items-start gap-2 py-3 text-sm font-medium">
+          <Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
+          <p className="min-w-0 [overflow-wrap:anywhere]">{children}</p>
+        </div>
+      </div>
     </div>
   );
 }

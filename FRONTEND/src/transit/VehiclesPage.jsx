@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { USUAL_TIMES_DAYS } from '@shared/rules';
-import { FaArrowsRotate } from 'react-icons/fa6';
+import { PiArrowsClockwiseBold } from 'react-icons/pi';
 import { formatAge, formatHour } from '@/lib/time';
 import Page from '@/ui/Page';
 import Section from '@/ui/Section';
@@ -28,7 +28,7 @@ export default function VehiclesPage() {
       intro={status === 'ready' ? `Updated ${formatAge(updatedAgo)}` : undefined}
       action={
         <button type="button" onClick={refreshNow} className="orbit-btn orbit-btn-secondary">
-          <FaArrowsRotate aria-hidden="true" />
+          <PiArrowsClockwiseBold aria-hidden="true" className="h-5 w-5" />
           Refresh
         </button>
       }

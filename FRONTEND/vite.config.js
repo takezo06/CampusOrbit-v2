@@ -19,8 +19,8 @@ export default defineConfig({
         description: 'See where UP Mindanao ikot jeeps were last seen, even with weak signal.',
         start_url: '/',
         display: 'standalone',
-        background_color: '#f5f5f7',
-        theme_color: '#f5f5f7',
+        background_color: '#7b1113',
+        theme_color: '#7b1113',
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },

@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { OLD_AFTER_MS } from '@shared/rules';
-import { FaCircleCheck, FaClock, FaClockRotateLeft } from 'react-icons/fa6';
+import { PiCaretDownBold, PiCheckCircleFill, PiClockBold, PiClockCounterClockwiseBold } from 'react-icons/pi';
 import { plural } from '@/lib/text';
 import { formatAge, formatClock, formatDateTime } from '@/lib/time';
 import ConfirmButton from './ConfirmButton';
@@ -43,8 +43,11 @@ function VehicleCard({ vehicle, stopName, now }) {
       )}
 
       {earlier.length > 0 && (
-        <details className="text-muted">
-          <summary className="cursor-pointer py-3 font-semibold text-maroon">Earlier sightings</summary>
+        <details className="group -mb-3 mt-auto text-muted open:mb-0">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl font-semibold text-accent [&::-webkit-details-marker]:hidden">
+            Earlier sightings
+            <PiCaretDownBold aria-hidden="true" className="h-5 w-5 shrink-0 group-open:rotate-180" />
+          </summary>
           <ul className="flex list-none flex-col gap-2 p-0 tabular-nums">
             {earlier.map((sighting) => (
               <li key={sighting.id}>
@@ -60,7 +63,7 @@ function VehicleCard({ vehicle, stopName, now }) {
 
 /** How long ago. Old sightings say so in words and have their own icon, so colour is not the only sign. */
 function AgeBadge({ seenAt, age, isOld }) {
-  const Icon = isOld ? FaClockRotateLeft : FaClock;
+  const Icon = isOld ? PiClockCounterClockwiseBold : PiClockBold;
 
   return (
     <p className={isOld ? 'orbit-badge' : 'orbit-badge-fresh'}>
@@ -86,7 +89,7 @@ function LatestSighting({ sighting, stopName, isOld, describedBy }) {
       {sighting.note && <p className="break-words">{sighting.note}</p>}
       {sighting.confirmations > 0 && (
         <p className={`flex items-center gap-2 ${isOld ? 'text-muted' : 'text-fresh'}`}>
-          <FaCircleCheck aria-hidden="true" className="shrink-0" />
+          <PiCheckCircleFill aria-hidden="true" className="h-5 w-5 shrink-0" />
           Confirmed by {plural(sighting.confirmations, 'student')}
         </p>
       )}

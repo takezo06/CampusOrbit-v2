@@ -17,7 +17,7 @@ const SECTIONS = [
 
 const tabClass = ({ isActive }) =>
   `inline-flex min-h-11 flex-auto items-center justify-center rounded-xl px-2 font-semibold md:px-4 ${
-    isActive ? 'bg-fill text-white forced-colors:underline' : 'text-ink hover:bg-card'
+    isActive ? 'bg-maroon text-white forced-colors:underline' : 'text-ink hover:bg-card'
   }`;
 
 export default function AdminPage() {

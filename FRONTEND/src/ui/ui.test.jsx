@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { useState } from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ChoiceGroup from './ChoiceGroup';
@@ -133,17 +133,6 @@ describe('theme', () => {
     expect(document.documentElement.dataset.theme).toBe('dark');
     setDevice(false);
     expect(document.documentElement.dataset.theme).toBe('light');
-  });
-
-  it('matches the browser bar to the page', async () => {
-    const meta = document.createElement('meta');
-    meta.name = 'theme-color';
-    document.head.append(meta);
-    loadThemeScript(false);
-    expect(meta.content).toBe('#f5f5f7');
-    await act(async () => { document.documentElement.dataset.theme = 'dark'; });
-    expect(meta.content).toBe('#000000');
-    meta.remove();
   });
 });
 

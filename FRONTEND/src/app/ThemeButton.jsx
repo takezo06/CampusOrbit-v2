@@ -1,9 +1,9 @@
-import { FaMoon, FaSun } from 'react-icons/fa6';
+import { PiMoon, PiSun } from 'react-icons/pi';
 import { useTheme } from '@/ui/useTheme';
 
 export default function ThemeButton() {
   const { theme, toggle } = useTheme();
-  const Icon = theme === 'dark' ? FaSun : FaMoon;
+  const Icon = theme === 'dark' ? PiSun : PiMoon;
 
   return (
     <button
@@ -12,7 +12,7 @@ export default function ThemeButton() {
       aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
       onClick={toggle}
     >
-      <Icon aria-hidden="true" className="h-5 w-5" />
+      <Icon aria-hidden="true" className="h-6 w-6" />
     </button>
   );
 }

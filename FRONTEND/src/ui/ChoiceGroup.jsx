@@ -1,4 +1,5 @@
 import { Fragment, useId } from 'react';
+import { Problem } from './ErrorMessage';
 
 /** Lets a long name such as "CHSS/Admin" wrap after its slash instead of in the middle of a word. */
 const wrapAtSlash = (text) =>
@@ -21,7 +22,7 @@ export default function ChoiceGroup({ label, options, value, onChange, problem, 
       className="flex flex-col gap-2"
     >
       <p id={id} className="font-semibold">{label}</p>
-      {problem && <p id={problemId} className="text-maroon">{problem}</p>}
+      {problem && <Problem id={problemId}>{problem}</Problem>}
       {/* Two columns, or one when the screen is too narrow or the text too large for them. */}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(max(8.5rem,40%),1fr))] gap-2">
         {options.map((option, index) => {

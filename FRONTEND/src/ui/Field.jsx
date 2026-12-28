@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { Problem } from './ErrorMessage';
 
 /** A labelled form control. as is 'input', 'select' or 'textarea'; other props go to the control. */
 export default function Field({ as: Control = 'input', label, problem, hint, wide = false, ...control }) {
@@ -16,7 +17,7 @@ export default function Field({ as: Control = 'input', label, problem, hint, wid
         onFocus={(event) => event.currentTarget.scrollIntoView?.({ block: 'nearest' })}
         {...control}
       />
-      {problem && <p id={problemId} className="text-maroon">{problem}</p>}
+      {problem && <Problem id={problemId}>{problem}</Problem>}
       {hint && <p className="text-sm text-muted">{hint}</p>}
     </div>
   );

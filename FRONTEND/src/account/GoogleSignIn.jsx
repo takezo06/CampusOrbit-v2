@@ -67,7 +67,7 @@ export default function GoogleSignIn({ clientId, onCredential }) {
 
   if (loadFailed) {
     return (
-      <p role="alert" className="font-semibold text-maroon">
+      <p role="alert" className="font-semibold text-accent">
         Couldn't load Google sign-in. Check your connection and refresh the page.
       </p>
     );

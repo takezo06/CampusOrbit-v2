@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useAccount } from '@/account/useAccount';
+import ReportPill from '@/reports/ReportPill';
 import { useAutoSend } from '@/reports/useReports';
 import { focusHeading } from '@/ui/focusHeading';
 import Footer from './Footer';
@@ -44,7 +45,8 @@ export default function Layout() {
       <Footer />
       <UpdatePrompt />
       {/* Room for the fixed tab bar, so it never hides the end of a page. */}
-      <div aria-hidden="true" className="h-[var(--tab-bar)] shrink-0 md:hidden" />
+      <div aria-hidden="true" className="h-[var(--tab-bar)] shrink-0" />
+      {account && <ReportPill userId={account.user.id} />}
       <TabBar />
     </div>
   );

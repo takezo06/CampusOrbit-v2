@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { PiWifiHighBold } from 'react-icons/pi';
 import heroImage from '@/assets/hero.webp';
+import RefreshButton from '@/transit/RefreshButton';
 import VehicleList from '@/transit/VehicleList';
 import Section from '@/ui/Section';
 
@@ -15,23 +16,26 @@ export default function HomePage() {
     document.title = 'CampusOrbit';
   }, []);
 
-  // Kept short so the first sighting is on screen as soon as a phone opens the app.
+  // Kept short so the newest sighting is on screen as soon as a phone opens the app.
   return (
     <>
-      {/* The photo fades into the maroon of the bar above, and the text stays on the solid part. */}
+      {/* The photo fades into the maroon of the bar above and of the text below. Both ends stay solid
+          enough for white text. The room at the bottom is where the first card overlaps. */}
       <header className="orbit-maroon relative isolate overflow-hidden">
-        <img src={heroImage} alt="" width="1600" height="800" className="absolute inset-x-0 bottom-0 -z-10 h-32 w-full object-cover object-[50%_55%] md:left-auto md:h-full md:w-2/3" />
-        <div className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-b from-maroon from-10% to-maroon/0 md:left-auto md:h-full md:w-2/3 md:bg-gradient-to-r" />
-        <div className="orbit-container flex flex-col gap-2 pb-28 pt-4 md:py-16">
-          <h1 tabIndex={-1} className="orbit-h1">Where’s the jeep?</h1>
-          <p className="max-w-prose md:max-w-[22rem]">See where students last saw the ikot, even with weak signal.</p>
+        <img src={heroImage} alt="" width="1600" height="800" className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_35%]" />
+        <div className="absolute inset-0 -z-10 orbit-hero-shade" />
+        <div className="orbit-container flex flex-col gap-1 pb-16 pt-24 md:pb-24 md:pt-36">
+          <h1 tabIndex={-1} className="orbit-hero">Where’s the jeep?</h1>
+          <p>Last seen by students, even with weak signal.</p>
+          <RefreshButton />
         </div>
       </header>
 
-      <div className="orbit-container flex flex-col gap-6 py-6 md:gap-8 md:py-8">
-        <Section title="Latest sightings">
+      <div className="orbit-container relative -mt-12 flex flex-col gap-6 pb-6 md:-mt-16 md:gap-8 md:pb-8">
+        <section aria-label="Latest sightings">
+          <h2 className="sr-only">Latest sightings</h2>
           <VehicleList />
-        </Section>
+        </section>
 
         <Section title="How it works">
           <ol className="orbit-list">

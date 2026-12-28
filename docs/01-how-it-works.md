@@ -6,7 +6,7 @@ CampusOrbit answers one question: **where was the jeep last seen?** There is no 
 
 1. Sign in with a UP Google account (`@up.edu.ph`).
 2. Choose the vehicle and the stop, and add a note such as "full" if it helps.
-3. The report is saved on the phone first, then sent.
+3. The report is saved on the phone first. For 8 seconds you can tap **Undo**, then it is sent.
 
 With no signal, the report waits on the phone and goes out when the connection returns. It keeps the time the jeep was seen, so a late report never replaces a newer one. Reports more than 24 hours old are refused.
 

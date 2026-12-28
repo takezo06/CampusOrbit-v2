@@ -27,7 +27,7 @@ export default function UpdatePrompt() {
     <section
       ref={ref}
       aria-label="App update"
-      className="orbit-container sticky bottom-[var(--tab-bar)] z-40 pb-3 md:bottom-0"
+      className="orbit-container sticky bottom-[var(--tab-bar)] z-40 pb-3"
     >
       <div className="orbit-bar flex flex-wrap items-center justify-between gap-3 rounded-card px-4 py-3">
         <p className="text-sm font-semibold">A new version is ready.</p>

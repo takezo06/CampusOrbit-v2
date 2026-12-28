@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { EMAIL_DOMAIN, NOTE_MAX } from '@shared/rules';
-import { PiCheckCircleFill, PiClockFill, PiWarningCircleFill } from 'react-icons/pi';
 import { Link } from 'react-router-dom';
 import { useAccount } from '@/account/useAccount';
 import TransitGate from '@/transit/TransitGate';
 import { useTransit } from '@/transit/useTransit';
 import ChoiceGroup from '@/ui/ChoiceGroup';
+import ErrorMessage from '@/ui/ErrorMessage';
 import Field from '@/ui/Field';
 import Page from '@/ui/Page';
-import { useCooldown, useReport } from './useReports';
+import { report, useCooldown } from './useReports';
 
 export default function ReportPage() {
   const { account, isLoaded } = useAccount();
@@ -36,43 +36,8 @@ function formatCountdown(ms) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-const OUTCOMES = {
-  sent: { message: () => 'Thanks! Your sighting is live.', Icon: PiCheckCircleFill, tone: 'text-fresh' },
-  saved: { message: () => 'Saved on your phone. It will be sent when you have signal.', Icon: PiClockFill, tone: 'text-muted' },
-  rejected: { message: (reason) => `Not accepted: ${reason}`, Icon: PiWarningCircleFill, tone: 'text-accent' },
-  failed: { message: (reason) => reason, Icon: PiWarningCircleFill, tone: 'text-accent' },
-};
-
-/** The result of the last report. Always on the page, so that screen readers announce what appears in it. */
-function Outcome({ outcome }) {
-  const message = useRef(null);
-  // Sending disables the button, which drops keyboard focus. Moving here keeps the student's place
-  // and scrolls the result into view above the phone tab bar.
-  useEffect(() => {
-    if (outcome) message.current.focus();
-  }, [outcome]);
-
-  const shown = outcome && OUTCOMES[outcome.status];
-  return (
-    <p
-      ref={message}
-      role="status"
-      tabIndex={-1}
-      className={shown ? 'orbit-card flex items-start gap-3 text-lg font-semibold' : 'sr-only'}
-    >
-      {shown && (
-        <>
-          <shown.Icon aria-hidden="true" className={`h-7 w-7 shrink-0 ${shown.tone}`} />
-          <span className="min-w-0">{shown.message(outcome.reason)}</span>
-        </>
-      )}
-    </p>
-  );
-}
-
 function ReportForm({ userId }) {
   const { vehicles, stops } = useTransit();
-  const report = useReport();
   const waitMs = useCooldown(userId);
   const cooling = waitMs > 0;
 
@@ -80,7 +45,7 @@ function ReportForm({ userId }) {
   const [stopChoice, setStopChoice] = useState('');
   const [note, setNote] = useState('');
   const [problems, setProblems] = useState({});
-  const [outcome, setOutcome] = useState(null);
+  const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const vehicleField = useRef(null);
   const stopField = useRef(null);
@@ -102,17 +67,14 @@ function ReportForm({ userId }) {
     if (found.stop) return stopField.current.focus();
 
     setBusy(true);
-    setOutcome(null);
+    setError(null);
     try {
-      const result = await report({ userId, vehicleId: Number(vehicleId), stopId: Number(stopId), note });
-      setOutcome(result);
-      if (result.status !== 'rejected') {
-        setVehicleChoice('');
-        setStopChoice('');
-        setNote('');
-      }
-    } catch (error) {
-      setOutcome({ status: 'failed', reason: error.message });
+      await report({ userId, vehicleId: Number(vehicleId), stopId: Number(stopId), note });
+      setVehicleChoice('');
+      setStopChoice('');
+      setNote('');
+    } catch (failure) {
+      setError(failure);
     } finally {
       setBusy(false);
     }
@@ -120,7 +82,7 @@ function ReportForm({ userId }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Only the fields are inside the gate, so a note and the last result survive the list becoming empty. */}
+      {/* Only the fields are inside the gate, so a note survives the list becoming empty. */}
       <TransitGate>
         {() => (
           <form onSubmit={submit} noValidate className="orbit-card flex flex-col gap-6">
@@ -163,13 +125,13 @@ function ReportForm({ userId }) {
             />
 
             <button type="submit" disabled={cooling || busy} className="orbit-btn orbit-btn-primary tabular-nums md:self-start">
-              {busy ? 'Sending…' : cooling ? `You can report again in ${formatCountdown(waitMs)}` : 'Report sighting'}
+              {cooling ? `You can report again in ${formatCountdown(waitMs)}` : 'Report sighting'}
             </button>
           </form>
         )}
       </TransitGate>
 
-      <Outcome outcome={outcome} />
+      <ErrorMessage error={error} />
     </div>
   );
 }

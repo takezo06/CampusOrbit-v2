@@ -46,7 +46,7 @@ The API routes and their data are listed in the [design](superpowers/specs/2026-
 
 - **The service worker** (`FRONTEND/src/sw.js`) keeps a copy of the app on the phone, so it opens without signal.
 - **Pages read from phone storage only**, through `useTransit`, `useUsualTimes`, `useAccount` and `useOutbox`. When there is signal, the hooks download fresh data every 30 seconds into that storage, and the pages update.
-- **Reports go into an outbox** on the phone. They are sent when the app opens, when signal returns, when the app comes back on screen, and every 30 seconds while open. Android browsers can also send in the background.
+- **Reports go into an outbox** on the phone. A new one is kept back for 8 seconds so it can be undone. Then they are sent when that time is over, when the app opens, when signal returns, when the app comes back on screen, and every 30 seconds while open. Android browsers can also send in the background.
 - A failed connection leaves the report waiting. If the server refuses it, the student sees why.
 
 ## Details that prevent bugs

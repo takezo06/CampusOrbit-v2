@@ -62,8 +62,15 @@
   :root {
     /* TabBar.jsx floats this far above the bottom of the screen. */
     --tab-bar-gap: max(12px, env(safe-area-inset-bottom));
-    /* The height of TabBar.jsx with that gap. Everything that must stay clear of it uses this. */
-    --tab-bar: calc(4rem + var(--tab-bar-gap));
+    /* The height of TabBar.jsx with that gap and its raised button. Everything that must stay clear of it uses this. */
+    --tab-bar: calc(5rem + var(--tab-bar-gap));
+    interpolate-size: allow-keywords; /* Lets .orbit-details open smoothly to its full height */
+  }
+
+  @media (min-width: 768px) {
+    :root {
+      --tab-bar: 0px;
+    }
   }
 
   html {
@@ -133,6 +140,33 @@
   .orbit-h2,
   .orbit-h3 {
     font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  /* Only on Home */
+  .orbit-hero {
+    font-size: clamp(2.125rem, 1.25rem + 3.75vw, 4rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+
+  /* Clear over the top of the photo, then solid enough for white text from where the heading starts. */
+  .orbit-hero-shade {
+    background-image: linear-gradient(
+      rgb(var(--maroon)),
+      rgb(var(--maroon) / 0.1) 22%,
+      rgb(var(--maroon) / 0.82) 45%,
+      rgb(var(--maroon)) 80%
+    );
+  }
+
+  /* Where a jeep was just seen: the answer students open the app for */
+  .orbit-stop {
+    font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
     overflow-wrap: anywhere;
   }
 
@@ -387,11 +421,6 @@
     color: rgb(var(--accent));
   }
 
-  .orbit-maroon .orbit-btn-secondary {
-    color: rgb(var(--maroon));
-    background-color: #ffffff;
-  }
-
   .orbit-maroon .orbit-btn-quiet {
     color: #ffffff;
   }
@@ -407,10 +436,6 @@
 
     .orbit-btn-quiet:hover {
       background-color: rgb(var(--accent) / 0.08);
-    }
-
-    .orbit-maroon .orbit-btn-secondary:hover {
-      background-color: rgb(255 255 255 / 0.88);
     }
 
     .orbit-maroon .orbit-btn-quiet:hover {
@@ -445,7 +470,90 @@
 }
 
 /* ==========================================================================
-   6. DIALOG
+   6. MOVEMENT AND FLOATING PARTS
+   ========================================================================== */
+@layer components {
+  /* Gives a little under a finger. Not when the finger is on a control inside it. */
+  .orbit-press {
+    transition: transform 250ms theme('transitionTimingFunction.orbit');
+  }
+
+  .orbit-press:active:not(:has(:active)) {
+    transform: scale(0.98);
+  }
+
+  /* The raised Report button. A shadow in its own colour lifts it off the bar. */
+  .orbit-report {
+    color: #ffffff;
+    background-color: rgb(var(--maroon));
+    box-shadow: 0 0 0 4px rgb(var(--card)), 0 8px 20px rgb(var(--maroon) / 0.4);
+  }
+
+  .orbit-report[aria-current] {
+    background-color: rgb(var(--maroon-pressed));
+    box-shadow: 0 0 0 4px rgb(var(--card)), 0 0 0 6px rgb(var(--accent));
+  }
+
+  /* Browsers without ::details-content open it at once. */
+  .orbit-details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 300ms theme('transitionTimingFunction.orbit'), content-visibility 300ms allow-discrete;
+  }
+
+  .orbit-details[open]::details-content {
+    block-size: auto;
+  }
+
+  .orbit-pill {
+    position: fixed;
+    inset-inline: 16px;
+    bottom: calc(var(--tab-bar) + var(--update-message, 0px) + 12px);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 24rem;
+    margin-inline: auto;
+    padding: 8px;
+    border-radius: 2rem;
+    animation: orbit-rise 350ms theme('transitionTimingFunction.orbit');
+  }
+
+  .orbit-countdown {
+    animation: orbit-countdown linear forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-press:active:not(:has(:active)) {
+      transform: none;
+    }
+
+    .orbit-details::details-content {
+      transition: none;
+    }
+
+    .orbit-pill {
+      animation-name: orbit-fade;
+    }
+  }
+}
+
+@keyframes orbit-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+}
+
+@keyframes orbit-countdown {
+  to {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* ==========================================================================
+   7. DIALOG
    ========================================================================== */
 @layer components {
   .orbit-dialog {

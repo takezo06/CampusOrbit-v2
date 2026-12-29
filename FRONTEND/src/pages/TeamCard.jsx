@@ -7,15 +7,17 @@ const SOCIALS = [
   { key: 'github', label: 'GitHub', Icon: PiGithubLogo },
 ];
 
-export default function AboutIdCard({ photo, photoPosition = 'object-top', name, role, bio, socials }) {
+export default function TeamCard({ photo, facePosition, name, role, bio, socials }) {
   return (
     <article className="orbit-card flex h-full flex-col gap-4">
-      <img src={photo} alt={name} width="480" height="224" loading="lazy" className={`h-56 w-full rounded-xl object-cover ${photoPosition}`} />
-      <div>
-        <h3 className="orbit-h3">{name}</h3>
-        <p className="text-muted">{role}</p>
+      <div className="flex items-center gap-4">
+        <img src={photo} alt="" width="80" height="80" loading="lazy" className={`h-20 w-20 shrink-0 rounded-full object-cover ${facePosition}`} />
+        <div className="min-w-0">
+          <h3 className="orbit-h3">{name}</h3>
+          <p className="text-muted">{role}</p>
+        </div>
       </div>
-      <p>{bio}</p>
+      <p className="max-w-prose">{bio}</p>
       <ul className="mt-auto flex list-none flex-wrap gap-2 p-0">
         {SOCIALS.filter(({ key }) => socials[key]).map(({ key, label, Icon }) => (
           <li key={key}>

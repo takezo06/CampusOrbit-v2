@@ -43,10 +43,10 @@ The website and the API are separate packages. `SHARED/rules.ts` holds the rules
 | Font and names of colours | `FRONTEND/tailwind.config.js` |
 | Links in the header, tab bar and footer | `FRONTEND/src/app/useSiteLinks.js` |
 | Team names, roles, bios and links | `FRONTEND/src/pages/team.js` |
-| Buttons, cards and form fields | `FRONTEND/src/index.css` |
+| Buttons, cards and form fields | `FRONTEND/src/styles/shared.css` |
 | Website security policy | `FRONTEND/public/_headers` |
 
-The API routes and their data are listed in the [design](superpowers/specs/2026-12-22-offline-pwa-design.md#api).
+The API routes and their data are listed in the [design](superpowers/specs/2026-12-22-offline-pwa-design.md#api). Points, ranks and badges changed three of them, as listed in the [newer design](superpowers/specs/2026-12-29-immersive-motion-design.md#agreement-between-api-and-website).
 
 ## How offline works
 

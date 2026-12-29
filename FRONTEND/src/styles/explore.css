@@ -34,7 +34,7 @@
     }
   }
 
-  /* Rests here when it has nothing to point at. Otherwise Tour.jsx moves it from here to its target. */
+  /* Rests here when it has nothing to point at. Otherwise pointer.js moves it from here to its target. */
   .orbit-tip {
     position: fixed;
     left: 16px;
@@ -50,6 +50,15 @@
     border: 1px solid transparent;
     border-radius: theme('borderRadius.card');
     box-shadow: 0 0 0 1px rgb(var(--line)), 0 12px 32px rgb(0 0 0 / 0.24);
+    animation: orbit-fade 200ms ease-out;
+  }
+
+  /* The next tip on the same page glides over from the last one, so only its words are new. */
+  .orbit-tip[data-glide] {
+    animation: none;
+  }
+
+  .orbit-tip[data-glide] > :first-child {
     animation: orbit-fade 200ms ease-out;
   }
 
@@ -83,9 +92,12 @@
     bottom: -7px;
   }
 
-  /* Outlines what a tip is about and dims the rest, which stays usable. */
+  /* Outlines what a tip is about and dims the rest, which stays usable.
+     pointer.js sets its real size, because scaling would bend its border and corners. */
   .orbit-tip-ring {
     position: fixed;
+    top: 0;
+    left: 0;
     z-index: 60;
     border: 3px solid rgb(var(--accent));
     border-radius: 24px;

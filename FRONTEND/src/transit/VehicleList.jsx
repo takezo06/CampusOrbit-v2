@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { OLD_AFTER_MS } from '@shared/rules';
 import { PiCaretDownBold } from 'react-icons/pi';
 import { Link } from 'react-router-dom';
@@ -12,8 +12,20 @@ import TransitGate from './TransitGate';
 
 const lastSeen = (vehicle) => vehicle.sightings[0]?.seenAt ?? 0;
 
-/** A card with a newer sighting counts as a new one, so it slides in while the others move aside. */
-const cardKey = (vehicle) => vehicle.sightings[0]?.id ?? `vehicle-${vehicle.id}`;
+/**
+ * A function that gives a vehicle's card its key for useReorder. A card with a newer sighting counts as a new one,
+ * so it slides in while the others move aside. When its newest sighting is taken away it keeps its key.
+ */
+function useCardKeys(vehicles) {
+  const [shown, setShown] = useState({}); // By vehicle: when its sighting was seen, and the time in its key
+  const next = Object.fromEntries(vehicles.map((vehicle) => {
+    const seenAt = lastSeen(vehicle);
+    const before = shown[vehicle.id];
+    return [vehicle.id, { seenAt, version: before && seenAt <= before.seenAt ? before.version : seenAt }];
+  }));
+  if (vehicles.some(({ id }) => next[id].seenAt !== shown[id]?.seenAt)) setShown(next);
+  return ({ id }) => `${id}-${next[id].version}`;
+}
 
 /** The newest sighting comes first. When all are old, a card above them says so. isArriving: the cards come in one by one */
 export default function VehicleList({ isArriving = false }) {
@@ -25,6 +37,7 @@ function Cards({ vehicles, stopName, now, isArriving }) {
   const sorted = vehicles.toSorted((a, b) => lastSeen(b) - lastSeen(a));
   const isOld = (vehicle) => now - lastSeen(vehicle) >= OLD_AFTER_MS;
   const isNothingRecent = isOld(sorted[0]);
+  const cardKey = useCardKeys(vehicles);
   useReorder(list, [...(isNothingRecent ? ['nothing-recent'] : []), ...sorted.map(cardKey)]);
 
   useLayoutEffect(() => {
@@ -44,7 +57,7 @@ function Cards({ vehicles, stopName, now, isArriving }) {
     <ul ref={list} className="grid list-none items-start gap-4 p-0 md:grid-cols-2">
       {isNothingRecent && <NothingRecent />}
       {sorted.map((vehicle) => (
-        <VehicleCard key={vehicle.id} vehicle={vehicle} stopName={stopName} now={now} isOld={isOld(vehicle)} />
+        <VehicleCard key={vehicle.id} cardKey={cardKey(vehicle)} vehicle={vehicle} stopName={stopName} now={now} isOld={isOld(vehicle)} />
       ))}
     </ul>
   );
@@ -62,13 +75,13 @@ function NothingRecent() {
   );
 }
 
-function VehicleCard({ vehicle, stopName, now, isOld }) {
+function VehicleCard({ cardKey, vehicle, stopName, now, isOld }) {
   const plateId = useId();
   const [latest, ...earlier] = vehicle.sightings;
   const badge = usePulse(lastSeen(vehicle));
 
   return (
-    <li data-key={cardKey(vehicle)} data-tour="sighting" className="min-w-0">
+    <li data-key={cardKey} data-tour="sighting" className="min-w-0">
       <div className="orbit-card orbit-press flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">

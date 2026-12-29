@@ -2,7 +2,6 @@ import { onlineManager } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
-import HomePage from '@/pages/HomePage';
 import { saveAccount, saveTransit, sighting, student, transit, vehicle } from '@/test/fixtures';
 import { fakeServer, renderPage } from '@/test/render';
 import { play } from '@/ui/motion';
@@ -162,16 +161,23 @@ it('does not mark an older sighting as new when the newest one is taken away', a
   await screen.findByRole('heading', { name: 'Gate 1' });
   await saveTransit([vehicle({ sightings: [older] })]);
   await screen.findByRole('heading', { name: 'Library' });
-  expect(moved().badges).toEqual([]);
+  expect(moved()).toEqual({ cards: [], badges: [] });
+
+  // One newer than what is shown is new, even if it is older than the one taken away.
+  await saveTransit([vehicle({ sightings: [sighting({ id: 's3', seenAt: Date.now() - 2 * 60_000 }), older] })]);
+  await waitFor(() => expect(moved()).toEqual({ cards: ['Gate 1'], badges: ['Gate 1'] }));
 });
 
 it('brings in the newest card first when Home opens, and only the first time', async () => {
   const older = vehicle({ sightings: [sighting({ seenAt: Date.now() - 10 * 60_000 })] });
   await saveTransit([older, vehicle({ id: 2, sightings: [sighting({ id: 's2', stopId: 2 })] })]);
   fakeServer({});
+  vi.resetModules(); // As when the app has just been opened
+  const { default: HomePage } = await import('@/pages/HomePage');
+  const { play } = await import('@/ui/motion');
   const { unmount } = renderPage(<HomePage />);
   await screen.findByRole('heading', { name: 'Library' });
-  expect(moved().cards).toEqual(['Library', 'Gate 1']);
+  expect(play.mock.calls.map(([card]) => within(card).getAllByRole('heading')[0].textContent)).toEqual(['Library', 'Gate 1']);
   const [newest, next] = play.mock.calls.map(([, , { delay }]) => delay);
   expect(newest).toBe(0);
   expect(next).toBeGreaterThan(0);

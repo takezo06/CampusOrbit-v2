@@ -1,15 +1,15 @@
 /* The sign-in and sign-up scene, and Home with its photo. */
 @layer components {
-  /* Home. Everything follows from the width of the photo, so the crop is the same on every screen: it starts just
-     above the roof, and the heading stands below the Oblation's feet. The arch is in the middle of the photo. */
+  /* Home. Everything follows from the width of the photo, so the crop is the same on every screen: it starts a
+     little above the roof, and the heading stands below the Oblation's feet. The arch is in the middle of the photo. */
   .orbit-campus {
-    --photo: max(100vw, 500px + 65vw);
-    --room: min(0.235 * var(--photo), 46vh); /* Above the heading. Less on a phone on its side */
+    --photo: max(100vw, min(500px + 65vw, 85vh)); /* Smaller on a short phone, to leave room for the first stop name */
+    --room: min(0.253 * var(--photo), 46vh); /* Above the heading. Less on a phone on its side */
   }
 
   .orbit-campus-photo {
     position: absolute;
-    top: calc(-0.1485 * var(--photo));
+    top: calc(-0.127 * var(--photo));
     left: 50%;
     z-index: -10;
     width: var(--photo);
@@ -20,8 +20,8 @@
      all maroon before the photo ends. */
   .orbit-campus-shade {
     background-image: linear-gradient(
-      rgb(var(--maroon) / 0.55),
-      rgb(var(--maroon) / 0) calc(0.3 * var(--room)),
+      rgb(var(--maroon) / 0.4),
+      rgb(var(--maroon) / 0) calc(0.2 * var(--room)),
       rgb(var(--maroon) / 0) calc(0.7 * var(--room)),
       rgb(var(--maroon) / 0.7) var(--room),
       rgb(var(--maroon)) calc(var(--room) + 0.1 * var(--photo))

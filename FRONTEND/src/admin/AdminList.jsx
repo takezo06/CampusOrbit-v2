@@ -1,10 +1,11 @@
 import { Problem } from '@/ui/ErrorMessage';
+import { SkeletonRows } from '@/ui/Skeleton';
 
 /** A downloaded list, or that it is loading, failed (with a retry) or empty. children(item) returns an <li>. */
 export default function AdminList({ query, items, loadingText, emptyText, children }) {
   return (
     <>
-      {query.isPending && <p className="orbit-card text-muted">{loadingText}</p>}
+      {query.isPending && <SkeletonRows label={loadingText} />}
       {query.isError && (
         <div role="alert" className="orbit-card flex flex-col items-start gap-3">
           <Problem>{query.error.message}</Problem>
@@ -14,7 +15,7 @@ export default function AdminList({ query, items, loadingText, emptyText, childr
         </div>
       )}
       {items?.length === 0 && <p className="orbit-card text-muted">{emptyText}</p>}
-      {items?.length > 0 && <ul className="orbit-list">{items.map(children)}</ul>}
+      {items?.length > 0 && <ul className="orbit-list orbit-appear">{items.map(children)}</ul>}
     </>
   );
 }

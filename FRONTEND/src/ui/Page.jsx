@@ -10,7 +10,7 @@ export default function Page({ title, intro, action, narrow = false, children })
   }, [title]);
 
   return (
-    <div className={`orbit-container flex flex-col gap-6 py-6 md:gap-8 md:py-10 ${narrow ? 'max-w-xl' : ''}`}>
+    <div className={`orbit-container orbit-enter flex flex-col gap-6 py-6 md:gap-8 md:py-10 ${narrow ? 'max-w-xl' : ''}`}>
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           {/* tabIndex lets the app move focus here when the page changes. */}

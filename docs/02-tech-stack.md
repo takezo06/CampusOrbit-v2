@@ -64,6 +64,8 @@ The API routes and their data are listed in the [design](superpowers/specs/2026-
 - **Points** are always added up from the sightings and confirmations, never stored as a total. Each confirmation keeps what it paid (`API/migrations/0004_rewards.sql`).
 - **Points at the tap:** the phone adds what is waiting to the saved account. What the server has accepted is kept as an award on the phone until a newer account includes it, so the total does not dip.
 - **Motion:** use `play` in `FRONTEND/src/ui/motion.js`, which respects reduced motion. Import only from `motion/mini`, because the full library is about ten times larger.
+- **Arriving:** the direct children of `.orbit-enter` rise into place when a page opens (`Page` has it already). Add `.orbit-still` to a child that moves by itself.
+- **Loading:** hold the place of what is coming with `FRONTEND/src/ui/Skeleton.jsx`, in the same shape. It stays invisible for the first 150 ms, so what is already on the phone shows without a flash.
 
 ## Security
 

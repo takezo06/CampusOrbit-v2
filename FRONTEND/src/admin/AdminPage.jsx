@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useAccount } from '@/account/useAccount';
-import Page from '@/ui/Page';
+import { SkeletonRows } from '@/ui/Skeleton';
 import AdminSightings from './AdminSightings';
 import AdminStops from './AdminStops';
 import AdminUsers from './AdminUsers';
@@ -20,6 +20,7 @@ const tabClass = ({ isActive }) =>
     isActive ? 'bg-maroon text-white forced-colors:underline' : 'text-ink hover:bg-card'
   }`;
 
+/** Everything under the heading, which App.jsx shows while this is still downloading. */
 export default function AdminPage() {
   const { account, isLoaded } = useAccount();
   const { pathname } = useLocation();
@@ -30,11 +31,11 @@ export default function AdminPage() {
     sections.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }, [pathname, isLoaded]);
 
-  if (!isLoaded) return <Page title="Admin"><p className="text-muted">Loading…</p></Page>;
-  if (!account?.user.isAdmin) return <Page title="Admin"><p>Only admins can see this page.</p></Page>;
+  if (!isLoaded) return <SkeletonRows label="Loading…" />;
+  if (!account?.user.isAdmin) return <p>Only admins can see this page.</p>;
 
   return (
-    <Page title="Admin">
+    <>
       {/* The padding leaves room for the focus outline, which scrolling would otherwise cut off. */}
       <nav ref={sections} aria-label="Admin sections" className="flex overflow-x-auto rounded-card bg-wash p-2 md:self-start">
         {SECTIONS.map(({ path, label }) => (
@@ -46,6 +47,6 @@ export default function AdminPage() {
         {SECTIONS.map(({ path, element }) => <Route key={path} path={path} element={element} />)}
         <Route path="*" element={<p>That admin page does not exist.</p>} />
       </Routes>
-    </Page>
+    </>
   );
 }

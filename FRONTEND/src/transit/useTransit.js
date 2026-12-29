@@ -21,7 +21,7 @@ async function refreshTransit() {
  * isPaused: a download is waiting for signal, so refresh() will not finish until then
  */
 export function useTransit() {
-  const { isError, isPaused, refetch, isFetching } = useQuery({
+  const { isError, isPaused, refetch } = useQuery({
     queryKey: queryKeys.transit,
     queryFn: refreshTransit,
     refetchInterval: 30_000,
@@ -29,11 +29,11 @@ export function useTransit() {
   const saved = useSaved('transit');
   const phoneNow = useNow(15_000);
   const isOffline = isError || isPaused;
-  const isLoading = saved === undefined || (isFetching && !isOffline);
 
   const { stops, vehicles, fetchedAt, clockOffset } = saved ?? { stops: [], vehicles: [], fetchedAt: phoneNow, clockOffset: 0 };
   let status = 'ready';
-  if (!saved) status = isLoading ? 'loading' : 'empty';
+  // A finished download takes a moment to come out of storage. Until it does this is still loading, not empty.
+  if (!saved) status = saved === null && isOffline ? 'empty' : 'loading';
 
   return {
     status,

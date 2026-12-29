@@ -47,7 +47,8 @@ export default function SignInForm({ isNew = false }) {
   const { googleClientId, devLogin } = config.data ?? {};
   let action;
   if (config.isPending) {
-    action = <p role="status">Loading…</p>;
+    // arrival.css draws the empty box as the button that is coming.
+    action = <><p role="status" className="sr-only">Loading…</p><div className="orbit-board-button" /></>;
   } else if (config.isError) {
     action = config.error.isTemporary ? (
       <>

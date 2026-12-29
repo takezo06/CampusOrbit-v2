@@ -168,6 +168,11 @@
     background-color: rgb(var(--maroon));
   }
 
+  /* The scene arrives by itself. Moving what is around it would also tie the scene to that box instead of the page. */
+  .orbit-board-page .orbit-enter > * {
+    animation: none;
+  }
+
   .orbit-board-page .orbit-card {
     color: rgb(var(--ink));
   }

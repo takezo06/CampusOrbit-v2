@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { PiGithubLogo } from 'react-icons/pi';
+import { FaGithub } from 'react-icons/fa6';
 import { SOURCE_URL } from '@/app/useSiteLinks';
 import Section from '@/ui/Section';
 import OrbitScene from './OrbitScene';
@@ -33,12 +33,12 @@ export default function AboutPage() {
   return (
     <>
       <header className="orbit-maroon overflow-hidden">
-        <div className="orbit-container grid items-center gap-x-8 gap-y-4 pb-8 pt-6 lg:grid-cols-2 lg:py-12">
+        <div className="orbit-container grid items-center gap-x-8 gap-y-2 pb-8 pt-4 lg:grid-cols-2 lg:py-12">
           <div className="flex flex-col gap-2 lg:gap-4">
-            <h1 tabIndex={-1} className="orbit-hero">
-              <span className="block">Built by three.</span> Rebuilt and led by Jed.
+            <h1 tabIndex={-1} className="orbit-h1 lg:text-5xl">
+              Bridging the gap between students and campus transport, one sighting at a time, for a more connected UPMin.
             </h1>
-            <p className="max-w-prose">By UP Mindanao students tired of guessing when the jeep would come.</p>
+            <p className="text-sm text-white/80 lg:text-base">Built by three. Rebuilt and led by Jed.</p>
           </div>
           <OrbitScene team={TEAM} />
         </div>
@@ -55,7 +55,7 @@ export default function AboutPage() {
             ))}
           </ol>
           <a href={SOURCE_URL} target="_blank" rel="noreferrer" className="orbit-btn orbit-btn-primary self-start">
-            <PiGithubLogo aria-hidden="true" className="h-5 w-5" />
+            <FaGithub aria-hidden="true" className="h-5 w-5" />
             See the code on GitHub
           </a>
         </Section>

@@ -17,7 +17,7 @@ export default function OrbitScene({ team }) {
   }, [team]);
 
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div className="flex flex-col items-center gap-1">
       <div ref={scene} role="group" aria-label="The team in orbit" className="orbit-scene">
         <div className="orbit-path" />
         <Planet />

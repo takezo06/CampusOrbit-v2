@@ -106,6 +106,10 @@
     animation: orbit-fade 200ms ease-out;
   }
 
+  .orbit-tip-ring[data-glide] {
+    animation: none;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .orbit-details::details-content {
       transition: none;

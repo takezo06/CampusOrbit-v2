@@ -27,6 +27,13 @@ export function createGlide() {
     hide() {
       shown = null;
     },
+    /** How far a number still is from its target, and how fast that changes. */
+    distance: (name) => ({ away: away[name], speed: speed[name] }),
+    /** Hands over the distance and speed of a movement that ends here, such as a scroll the shown thing rode along with. */
+    takeOver(name, distance) {
+      away[name] += distance.away;
+      speed[name] += distance.speed;
+    },
     /** target: { top: 10, ... }, the same names every time. isNewTarget: glide there from what is on screen */
     follow(target, now, isNewTarget = false) {
       const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.05);

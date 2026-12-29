@@ -6,6 +6,7 @@ const GAP = RING + 12; // Between a tip and what it points at: room for the ring
 const EDGE = 16;
 const HEADER = 76;
 const ARRIVAL_MS = 200; // How long a tip takes to fade in
+const NEAR = 12; // How close a tip that changes sides must be before its arrow shows
 
 /**
  * Scrolls the page to goal with the same spring as the ring and tip, so together they go straight to where
@@ -35,6 +36,7 @@ function createScroll(goal, now) {
     },
     /** How far the page still has to go. */
     left: () => goal - window.scrollY,
+    distance: () => glide.distance('top'),
     end() {
       window.removeEventListener('wheel', stop);
       window.removeEventListener('touchstart', stop);
@@ -47,7 +49,7 @@ function createScroll(goal, now) {
  * so that the next tip on the same page glides from there.
  */
 export function createPointer() {
-  let last = null; // { page, side, tip, ring }
+  let last = null; // { page, side, arrow, tip, ring }
 
   return {
     /** After this the next tip starts at its target. */
@@ -62,9 +64,11 @@ export function createPointer() {
      */
     pointAt({ target, page, tip, ring }) {
       const isNext = last?.page === page && last.tip.isShown();
-      if (!isNext) last = { page, side: 'none', tip: createGlide(), ring: createGlide() };
-      if (isNext && !prefersReducedMotion()) tip.dataset.glide = '';
+      if (!isNext) last = { page, side: 'none', arrow: 'none', tip: createGlide(), ring: createGlide() };
       const shown = last;
+      if (isNext && !prefersReducedMotion()) tip.dataset.glide = '';
+      // The ring dims the page, so it only fades in when there was none. Fading it in again would flash the screen.
+      if (shown.ring.isShown()) ring.dataset.glide = '';
 
       let frame;
       let scroll = null;
@@ -77,11 +81,17 @@ export function createPointer() {
         scroll = null;
       }
 
+      /** Ends our scrolling early. The ring was heading for where the target would be, and rode along with the page. */
+      function letGo() {
+        if (scroll && shown.ring.isShown()) shown.ring.takeOver('top', scroll.distance());
+        endScroll();
+      }
+
       function place(now) {
         frame = requestAnimationFrame(place);
         const state = scroll?.step(now);
-        if (state === 'stopped') isNewTarget = true; // The place to go to is now where the target already is.
-        if (state && state !== 'moving') endScroll();
+        if (state === 'stopped') letGo();
+        else if (state === 'done') endScroll();
 
         const { offsetHeight: height, offsetWidth: width, offsetLeft: restLeft } = tip;
         const floor = window.innerHeight - parseFloat(getComputedStyle(tip).bottom);
@@ -125,17 +135,24 @@ export function createPointer() {
             transform: `translate(${outline.left}px, ${outline.top}px)`, width: `${outline.width}px`, height: `${outline.height}px`,
           });
         } else {
+          endScroll();
           shown.ring.hide();
+          delete ring.dataset.glide;
         }
 
         // On a new page the target often loads just after the tip. While the tip still fades in, it goes straight there.
         started ??= now;
         if (!isNext && side !== shown.side && now - started < ARRIVAL_MS) shown.tip.hide();
         // Another side is another place to go to. Otherwise the tip stays with a target that moves.
-        const card = shown.tip.follow({ left: Math.round(left), top: Math.round(top) }, now, isNewTarget || side !== shown.side);
+        const card = shown.tip.follow({ left: Math.round(left), top: Math.round(top) }, now, isNewTarget || state === 'stopped' || side !== shown.side);
         isNewTarget = false;
         shown.side = side;
-        tip.dataset.side = side;
+        // On its way to another side the tip may still be on the old one, where the arrow would point away from the target.
+        if (side !== shown.arrow) {
+          const isNear = ['left', 'top'].every((name) => Math.abs(shown.tip.distance(name).away) < NEAR);
+          shown.arrow = isNear ? side : 'none';
+        }
+        tip.dataset.side = shown.arrow;
         tip.style.transform = `translate(${card.left - restLeft}px, ${card.top - (floor - height)}px)`;
         if (isShown) tip.style.setProperty('--arrow', `${Math.max(24, Math.min(box.left + box.width / 2 - card.left, width - 24))}px`);
       }
@@ -146,7 +163,7 @@ export function createPointer() {
 
       return () => {
         cancelAnimationFrame(frame);
-        endScroll();
+        letGo();
       };
     },
   };

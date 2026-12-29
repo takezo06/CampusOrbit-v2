@@ -192,6 +192,8 @@ it('glides from one target to the next on the same page, and stays on a target t
   expect(placeOf(ring())).toEqual([92, 82]);
   expect(ring().style.width).toBe('416px');
   expect(placeOf(next)).toEqual(before);
+  // The ring dims the page, so fading it in again would flash the whole screen.
+  expect(ring()).toHaveAttribute('data-glide');
 
   frame(5);
   const [, halfway] = placeOf(ring());
@@ -266,29 +268,96 @@ it('starts at the target after it was closed', async () => {
   expect(placeOf(ring())).toEqual([92, 92]);
 });
 
-it('scrolls a target into view, and lets go as soon as the reader scrolls', async () => {
+it('fades the ring in when there was none on screen before', async () => {
   await saveTransit();
   fakeServer({});
+  const boxes = {};
+  const frame = fakeLayout(boxes);
+  renderPage(app(), { path: '/?tour=1' });
+  await tip('Where the jeep was last seen');
+  frame();
+  await press('Next');
+  await tip('How long ago that was');
+  boxes.age = [300, 400, 100, 30];
+  frame();
+  expect(ring()).not.toHaveAttribute('hidden');
+  expect(ring()).not.toHaveAttribute('data-glide');
+});
+
+it('shows the arrow only once the tip is on the side it points from', async () => {
+  await saveTransit();
+  fakeServer({});
+  const boxes = { sighting: [100, 100, 400, 80] };
+  const frame = fakeLayout(boxes);
+  renderPage(app(), { path: '/?tour=1' });
+  const card = await tip('Where the jeep was last seen');
+  frame(20); // No longer appearing
+  expect(card).toHaveAttribute('data-side', 'below');
+  boxes.sighting = [100, 500, 400, 80]; // Only fits above now
+  frame();
+  expect(card).toHaveAttribute('data-side', 'none');
+  frame(60);
+  expect(card).toHaveAttribute('data-side', 'above');
+});
+
+/** A long page that really scrolls, with a target 2000px down. */
+function fakeScrolling(boxes) {
   vi.stubGlobal('scrollY', 0);
   vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(5000);
-  const boxes = {};
   const scrollPage = (top) => {
     window.scrollY = top;
     boxes.sighting = [100, 2000 - top, 400, 80];
+    if (boxes.age) boxes.age = [300, 2010 - top, 100, 30];
   };
   scrollPage(0);
   window.scrollTo.mockImplementation((options) => scrollPage(options.top ?? 0));
+  return scrollPage;
+}
+const offTarget = () => Math.abs(placeOf(ring())[1] - (2000 - window.scrollY - 8));
+
+it.each([
+  ['touches the screen', (scrollPage) => { window.dispatchEvent(new Event('touchstart')); return scrollPage; }],
+  ['scrolls', (scrollPage) => scrollPage(window.scrollY + 50)],
+])('scrolls a target into view, and lets go without the ring leaving it when the reader %s', async (_, interrupt) => {
+  await saveTransit();
+  fakeServer({});
+  const boxes = {};
+  const scrollPage = fakeScrolling(boxes);
   const frame = fakeLayout(boxes);
   renderPage(app(), { path: '/?tour=1' });
   await tip('Where the jeep was last seen');
   frame(6);
   expect(window.scrollY).toBeGreaterThan(0);
   expect(window.scrollY).toBeLessThan(1908);
-  expect(placeOf(ring())[1]).toBeCloseTo(2000 - window.scrollY - 8, 0);
+  expect(offTarget()).toBeLessThan(1);
 
-  scrollPage(window.scrollY + 50);
+  interrupt(scrollPage);
   const { scrollY } = window;
-  frame(60);
+  for (let n = 0; n < 40; n++) {
+    frame();
+    expect(offTarget()).toBeLessThan(1);
+  }
   expect(window.scrollY).toBe(scrollY);
-  expect(placeOf(ring())[1]).toBeCloseTo(2000 - scrollY - 8, 1);
+});
+
+it('takes no speed from the scroll along to the next tip', async () => {
+  await saveTransit();
+  fakeServer({});
+  const boxes = { age: [0, 0, 0, 0] };
+  fakeScrolling(boxes);
+  const frame = fakeLayout(boxes);
+  renderPage(app(), { path: '/?tour=1' });
+  await tip('Where the jeep was last seen');
+  frame();
+  while (placeOf(ring())[1] > 650) frame();
+  boxes.age = [300, 600, 100, 30]; // In view and just ahead of the ring, which would shoot past it
+  const from = placeOf(ring())[1];
+  await press('Next');
+  await tip('How long ago that was');
+  for (let n = 0; n < 40; n++) {
+    frame();
+    const [, top] = placeOf(ring());
+    expect(top).toBeGreaterThanOrEqual(591.9);
+    expect(top).toBeLessThanOrEqual(from + 0.1);
+  }
 });

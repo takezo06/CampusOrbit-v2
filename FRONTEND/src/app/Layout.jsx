@@ -39,7 +39,8 @@ export default function Layout() {
       <Navbar />
       <StatusBar />
       {/* No outline: a ring around the whole page says nothing about where you are. */}
-      <main id="main" tabIndex={-1} className="flex-grow pb-8 focus:outline-none">
+      {/* At least a full screen tall, with room at the end, so the footer only shows to those who scroll on to it. */}
+      <main id="main" tabIndex={-1} className="min-h-[100lvh] flex-grow pb-[25vh] focus:outline-none">
         <Outlet />
       </main>
       <Footer />

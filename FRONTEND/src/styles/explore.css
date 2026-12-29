@@ -354,9 +354,27 @@
     background-color: rgb(var(--accent));
   }
 
+  /* Draws the line as each part passes a point two thirds of the way down the screen. Browsers without this show all of it. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .orbit-route > li:not(:last-child)::after {
+        transform-origin: top;
+        animation: orbit-draw linear both;
+        animation-timeline: view(block 0% 34%);
+        animation-range: entry 0% entry 100%;
+      }
+    }
+  }
+
   @media (forced-colors: active) {
     .orbit-route > li:not(:last-child)::after {
       background-color: CanvasText;
     }
+  }
+}
+
+@keyframes orbit-draw {
+  from {
+    transform: scaleY(0);
   }
 }

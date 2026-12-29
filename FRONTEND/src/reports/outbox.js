@@ -1,7 +1,9 @@
-import { COOLDOWN_MS } from '@shared/rules';
+import { COOLDOWN_MS, POINTS_PER_REPORT } from '@shared/rules';
 import { signedInUserId } from '@/account/savedAccount';
 import { api } from '@/lib/api';
 import { db, forgetSaved, readSaved, writeSaved } from '@/lib/db';
+import { readRewards, saveAward } from '@/rewards/awards';
+import { reportAward } from '@/rewards/totals';
 
 export const SYNC_TAG = 'send-reports';
 
@@ -33,12 +35,19 @@ async function endCooldown(userId, seenAt) {
 /** Every report on this phone that the server does not have yet, newest first. */
 export const listReports = () => db.outbox.orderBy('seenAt').reverse().toArray();
 
+/** What a report made now will earn. It stays with the report, so that nobody is promised one thing and shown another. */
+async function promisedPoints(userId, now) {
+  const rewards = await readRewards();
+  return rewards?.account.user.id === userId ? reportAward(rewards.account, { ...rewards, now }) : POINTS_PER_REPORT;
+}
+
 /** Saves a report on this phone first, so it survives having no signal. It can be undone for holdMs. Returns its id. */
 export async function saveReport({ userId, vehicleId, stopId, note = '', holdMs = 0 }) {
   return db.transaction('rw', db.outbox, db.saved, async () => {
     if ((await cooldownLeft(userId)) > 0) throw new Error('Please wait before reporting again.');
     const seenAt = Date.now();
-    const report = { id: crypto.randomUUID(), userId, vehicleId, stopId, note: note.trim(), seenAt, holdUntil: seenAt + holdMs, state: 'pending', reason: '' };
+    const points = await promisedPoints(userId, seenAt);
+    const report = { id: crypto.randomUUID(), userId, vehicleId, stopId, note: note.trim(), seenAt, holdUntil: seenAt + holdMs, points, state: 'pending', reason: '' };
     await db.outbox.add(report);
     await writeSaved(lastReportKey(userId), seenAt);
     return report.id;
@@ -61,6 +70,13 @@ export async function undoReport(id) {
 
 export const discardReport = (id) => db.outbox.delete(id);
 
+/** The report leaves the outbox in the same step as its points are saved, so the student's total never dips. */
+const acceptReport = ({ id, userId, seenAt }, points) =>
+  db.transaction('rw', db.outbox, db.saved, async () => {
+    await db.outbox.delete(id);
+    await saveAward(userId, { id, kind: 'report', points, seenAt, savedAt: Date.now() });
+  });
+
 async function sendPending() {
   const userId = await signedInUserId();
   if (!userId) return { sent: 0, waiting: 0 };
@@ -74,8 +90,8 @@ async function sendPending() {
     try {
       // userId lets the server refuse it if another student has signed in since this loop started.
       // sentAt lets the server work out the report's age even if this phone's clock is wrong.
-      await api('/sightings', { method: 'POST', body: { id, userId, vehicleId, stopId, note, seenAt, sentAt: Date.now() } });
-      await db.outbox.delete(id);
+      const { points = 0 } = await api('/sightings', { method: 'POST', body: { id, userId, vehicleId, stopId, note, seenAt, sentAt: Date.now() } });
+      await acceptReport({ id, userId, seenAt }, points);
       sent += 1;
     } catch (error) {
       if (error.isTemporary || error.status === 401) break;

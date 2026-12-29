@@ -4,6 +4,8 @@ import {
 } from 'react-icons/pi';
 import { useAccount } from '@/account/useAccount';
 
+export const SOURCE_URL = 'https://github.com/takezo06/CampusOrbit-v2';
+
 /**
  * Every link to a main page. Each bar picks the ones it shows. admin is null for everyone but admins.
  * Icon, ActiveIcon (for the current page) and shortLabel (when the label is too long) are for the phone's tab bar.

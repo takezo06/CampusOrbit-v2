@@ -44,8 +44,8 @@ export default function Layout() {
       </main>
       <Footer />
       <UpdatePrompt />
-      {/* Room for the fixed tab bar, so it never hides the end of a page. */}
-      <div aria-hidden="true" className="h-[var(--tab-bar)] shrink-0" />
+      {/* Room for the fixed tab bar, so it never hides the end of a page. It continues the footer's maroon. */}
+      <div aria-hidden="true" className="orbit-maroon h-[var(--tab-bar)] shrink-0" />
       {account && <ReportPill userId={account.user.id} />}
       <TabBar />
     </div>

@@ -34,3 +34,9 @@ npm run check
 - [How it works](docs/01-how-it-works.md), in plain language
 - [Tech stack](docs/02-tech-stack.md)
 - [Setup and deploy](docs/03-setup-and-deploy.md): Google sign-in, Cloudflare and the pilot checklist
+
+## Team and licence
+
+Jed Somera, Zach Tia and Joshua Papica built the original CampusOrbit. Jed leads the project and rebuilt it as this open-source version.
+
+The code is under the [MIT licence](LICENSE). The UP Mindanao seal and the team's photos are not part of it.

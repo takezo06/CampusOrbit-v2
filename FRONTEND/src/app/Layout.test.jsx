@@ -110,3 +110,15 @@ it('hides the Admin link from students', async () => {
   expect((await screen.findAllByRole('link', { name: 'My account' })).length).toBeGreaterThan(0);
   expect(screen.queryAllByRole('link', { name: 'Admin' })).toHaveLength(0);
 });
+
+it('invites students to report from the footer, except on the Report page', async () => {
+  const user = userEvent.setup();
+  fakeServer({});
+  renderPage(appRoutes());
+  const footer = within(await screen.findByRole('contentinfo'));
+  expect(footer.getByRole('link', { name: 'Source on GitHub' })).toHaveAttribute('href', 'https://github.com/takezo06/CampusOrbit-v2');
+
+  await user.click(footer.getByRole('link', { name: 'Report it' }));
+  expect(screen.getByRole('heading', { name: 'Report page' })).toBeInTheDocument();
+  expect(footer.queryByRole('link', { name: 'Report it' })).not.toBeInTheDocument();
+});

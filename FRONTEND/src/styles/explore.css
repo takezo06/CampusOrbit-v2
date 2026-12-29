@@ -34,7 +34,7 @@
     }
   }
 
-  /* Rests here when it has nothing to point at. Otherwise Tour.jsx moves it from here to its target. */
+  /* Rests here when it has nothing to point at. Otherwise pointer.js moves it from here to its target. */
   .orbit-tip {
     position: fixed;
     left: 16px;
@@ -50,6 +50,15 @@
     border: 1px solid transparent;
     border-radius: theme('borderRadius.card');
     box-shadow: 0 0 0 1px rgb(var(--line)), 0 12px 32px rgb(0 0 0 / 0.24);
+    animation: orbit-fade 200ms ease-out;
+  }
+
+  /* The next tip on the same page glides over from the last one, so only its words are new. */
+  .orbit-tip[data-glide] {
+    animation: none;
+  }
+
+  .orbit-tip[data-glide] > :first-child {
     animation: orbit-fade 200ms ease-out;
   }
 
@@ -83,15 +92,22 @@
     bottom: -7px;
   }
 
-  /* Outlines what a tip is about and dims the rest, which stays usable. */
+  /* Outlines what a tip is about and dims the rest, which stays usable.
+     pointer.js sets its real size, because scaling would bend its border and corners. */
   .orbit-tip-ring {
     position: fixed;
+    top: 0;
+    left: 0;
     z-index: 60;
     border: 3px solid rgb(var(--accent));
     border-radius: 24px;
     box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.45);
     pointer-events: none;
     animation: orbit-fade 200ms ease-out;
+  }
+
+  .orbit-tip-ring[data-glide] {
+    animation: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -354,9 +370,27 @@
     background-color: rgb(var(--accent));
   }
 
+  /* Draws the line as each part passes a point two thirds of the way down the screen. Browsers without this show all of it. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .orbit-route > li:not(:last-child)::after {
+        transform-origin: top;
+        animation: orbit-draw linear both;
+        animation-timeline: view(block 0% 34%);
+        animation-range: entry 0% entry 100%;
+      }
+    }
+  }
+
   @media (forced-colors: active) {
     .orbit-route > li:not(:last-child)::after {
       background-color: CanvasText;
     }
+  }
+}
+
+@keyframes orbit-draw {
+  from {
+    transform: scaleY(0);
   }
 }

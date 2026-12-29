@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from '@/ui/motion';
+
 const DRAG_THRESHOLD = 8; // Pixels before a press becomes a drag, so taps still work
 const TURN_RESPONSE = 0.7; // Seconds a turn takes to nearly settle
 const ARRIVAL_RESPONSE = 1.8;
@@ -6,7 +8,6 @@ const COAST = 0.35; // Seconds a flick carries on for. A light flick reaches the
 const MAX_SPEED = 1200; // Degrees a second
 
 const clamp = (value, limit) => Math.min(Math.max(value, -limit), limit);
-const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /**
  * Turns a scene whose items stand evenly around a circle, by drag, flick or request.

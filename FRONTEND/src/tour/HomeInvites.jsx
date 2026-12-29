@@ -1,26 +1,23 @@
 import { PiXBold } from 'react-icons/pi';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useAccount } from '@/account/useAccount';
 import { focusHeading } from '@/ui/focusHeading';
-import { TOUR_START, markTourSeen, useTourSeen } from './useTour';
+import { useInvite } from './useInvite';
+import { TOUR_START, markTourSeen } from './useTour';
 
 /** One short card above the sightings on Home: an invitation for newcomers, or a welcome right after joining. */
 export default function HomeInvites() {
-  const { account, isLoaded } = useAccount();
   const { search, state } = useLocation();
   const navigate = useNavigate();
-  const isSeen = useTourSeen();
+  const invite = useInvite(state?.welcome);
 
-  if (!isLoaded) return null;
-  if (account) {
-    if (!state?.welcome || account.reportCount > 0) return null;
+  if (state?.welcome && invite === 'welcome') {
     return (
       <Card onDismiss={() => navigate('/', { replace: true })}>
         <p role="status"><span className="font-semibold">You’re in.</span> Tap Report when you see a jeep.</p>
       </Card>
     );
   }
-  if (isSeen !== false || new URLSearchParams(search).has('tour')) return null;
+  if (invite !== 'tour' || state?.isTourSeen || new URLSearchParams(search).has('tour')) return null;
   return (
     <Card onDismiss={markTourSeen}>
       <p>

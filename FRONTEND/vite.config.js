@@ -12,7 +12,7 @@ export default defineConfig({
       filename: 'sw.js',
       registerType: 'prompt',
       injectRegister: false,
-      injectManifest: { globPatterns: ['**/*.{js,css,html,webp,png,woff2}'] },
+      injectManifest: { globPatterns: ['**/*.{js,css,html,webp,png,svg,woff2}'] },
       manifest: {
         name: 'CampusOrbit',
         short_name: 'CampusOrbit',

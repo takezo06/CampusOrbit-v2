@@ -609,9 +609,28 @@
     border-radius: theme('borderRadius.card');
   }
 
+  .orbit-board-content,
+  .orbit-board-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .orbit-board-content {
+    padding: 0 16px 32px;
+    text-align: center;
+  }
+
+  .orbit-board-action {
+    width: 100%;
+  }
+
   .orbit-board-scene {
     --radius: 480px; /* Of the road, which is the top of a circle far larger than the panel */
     --road: 144px;
+    --stop: 50%; /* Where the jeep parks, from the left */
+    --jeep: 144px;
 
     position: relative;
     height: 176px;
@@ -624,7 +643,7 @@
 
   .orbit-board-ground {
     position: absolute;
-    left: 50%;
+    left: var(--stop);
     top: var(--road);
     width: calc(2 * var(--radius));
     height: calc(2 * var(--radius));
@@ -637,9 +656,9 @@
   /* Turns around the centre of that circle, so it follows the road. 45deg is out of sight on the widest panel. */
   .orbit-board-jeep {
     position: absolute;
-    left: calc(50% - 72px);
+    left: calc(var(--stop) - var(--jeep) / 2);
     bottom: calc(100% - var(--road) - 1px);
-    width: 144px;
+    width: var(--jeep);
     transform-origin: 50% calc(100% + var(--radius));
   }
 
@@ -686,6 +705,103 @@
     width: 100%;
     max-width: 320px;
     min-height: 44px;
+  }
+
+  /* On computers the scene leaves its panel and fills BoardingPage.jsx, behind the column on the left. */
+  @media (min-width: 1024px) {
+    .orbit-board-page {
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      align-items: center;
+      min-height: max(36rem, calc(100dvh - 4rem)); /* The screen below the header */
+      overflow: hidden;
+      color: #ffffff;
+      background-color: rgb(var(--maroon));
+    }
+
+    .orbit-board-page > .orbit-container {
+      max-width: 1080px;
+    }
+
+    .orbit-board-page > .orbit-container > * {
+      max-width: 27rem;
+    }
+
+    .orbit-board-page .orbit-card {
+      color: rgb(var(--ink));
+    }
+
+    /* Straight on the maroon, so the usual grey and maroon text cannot be read. */
+    .orbit-board-page > .orbit-container > :not(.orbit-card) > :is(p, a),
+    .orbit-board-page > .orbit-container > p {
+      color: #ffffff;
+    }
+
+    .orbit-board-page :focus-visible {
+      outline-color: #ffffff;
+    }
+
+    .orbit-board-page .orbit-card :focus-visible {
+      outline-color: rgb(var(--accent));
+    }
+
+    .orbit-board {
+      overflow: visible;
+      background-color: transparent;
+      border-radius: 0;
+    }
+
+    .orbit-board-content,
+    .orbit-board-action {
+      align-items: flex-start;
+    }
+
+    .orbit-board-content {
+      padding: 0;
+      text-align: left;
+    }
+
+    .orbit-board-button {
+      justify-content: flex-start;
+    }
+
+    .orbit-board-scene {
+      --radius: 2200px;
+      --road: calc(100% - 9rem);
+      --stop: 74%;
+      --jeep: clamp(240px, 23vw, 400px);
+      --column: calc(max(0px, 50vw - 540px) + 30rem); /* Where the text ends */
+
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      height: auto;
+    }
+
+    /* Solid behind the text. The jeep drives out of it. */
+    .orbit-board-scene::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(
+        90deg,
+        rgb(var(--maroon)) var(--column),
+        rgb(var(--maroon) / 0.8) calc(var(--column) + 3rem),
+        rgb(var(--maroon) / 0.4) calc(var(--column) + 7rem),
+        rgb(var(--maroon) / 0.12) calc(var(--column) + 11rem),
+        rgb(var(--maroon) / 0) calc(var(--column) + 16rem)
+      );
+    }
+
+    .orbit-board-shade {
+      background-image: linear-gradient(rgb(var(--maroon) / 0.25), rgb(var(--maroon) / 0.1) 40%, rgb(var(--maroon) / 0.6));
+    }
+
+    .orbit-board-jeep,
+    .orbit-board-jeep .orbit-wheel {
+      transition-duration: 2200ms;
+    }
   }
 
   /* Holds the place of Google's button until it is drawn. */

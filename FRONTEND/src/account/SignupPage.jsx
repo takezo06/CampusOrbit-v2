@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { TOUR_START, useTourSeen } from '@/tour/useTour';
-import Page from '@/ui/Page';
+import BoardingPage from './BoardingPage';
 import SignInForm from './SignInForm';
 import SignedInRedirect from './SignedInRedirect';
 import { useAccount } from './useAccount';
@@ -14,10 +14,9 @@ export default function SignupPage() {
   if (isLoaded && account) return <SignedInRedirect account={account} />;
 
   return (
-    <Page
+    <BoardingPage
       title="Sign up"
       intro="CampusOrbit shows where the campus jeep was last seen, because students who spot it tell everyone else."
-      narrow
     >
       {/* Waits for the phone's answer, so the parts do not swap places while someone reaches for them. */}
       {isTourSeen === false && <><TryIt /><SignInForm isNew /></>}
@@ -31,7 +30,7 @@ export default function SignupPage() {
         Already have an account?{' '}
         <Link to={{ pathname: '/login', search }} className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4">Sign in</Link>
       </p>
-    </Page>
+    </BoardingPage>
   );
 }
 

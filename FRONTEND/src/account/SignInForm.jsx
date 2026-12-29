@@ -56,7 +56,7 @@ export default function SignInForm({ isNew = false }) {
     <div className="flex flex-col gap-4">
       <section aria-labelledby={titleId} className="orbit-board orbit-maroon">
         <BoardingScene isLeaving={isPending} />
-        <div className="flex flex-col items-center gap-4 px-4 pb-6 text-center md:px-6 md:pb-8">
+        <div className="orbit-board-content">
           <div className="flex flex-col gap-1">
             <h2 id={titleId} className="orbit-h2">{isNew ? 'Create your account' : 'Hop back on'}</h2>
             <p className="text-balance">
@@ -65,7 +65,7 @@ export default function SignInForm({ isNew = false }) {
             </p>
           </div>
           {/* The button stays in place while signing in, so nothing moves and it is there to try again. */}
-          <div inert={isPending} className={`flex w-full flex-col items-center gap-3 transition-opacity duration-200 ${isPending ? 'opacity-40' : ''}`}>
+          <div inert={isPending} className={`orbit-board-action transition-opacity duration-200 ${isPending ? 'opacity-40' : ''}`}>
             {action}
           </div>
           <p role="status" className="font-semibold empty:hidden">{isPending && 'Signing you in…'}</p>

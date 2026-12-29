@@ -36,6 +36,7 @@ export const TEAM = [
     bio: 'Joshua Papica was the other half of the original backend, and treated it like a puzzle to take apart and master. He understands APIs faster than most and runs on late-night ideas and “final_final_v3” energy. He is equally dangerous and valuable around production systems, and the first CampusOrbit was better for both.',
     photo: joshPhoto,
     facePosition: 'object-[50%_52%]',
+    posterPosition: 'object-[50%_72%]', // His face is low in a tall photo
     socials: {
       instagram: 'https://www.instagram.com/joshuayacob/',
       facebook: 'https://www.facebook.com/joshuayacobpapica19',

@@ -143,7 +143,7 @@
     overflow-wrap: anywhere;
   }
 
-  /* Only on Home */
+  /* Home and About */
   .orbit-hero {
     font-size: clamp(2.125rem, 1.25rem + 3.75vw, 4rem);
     font-weight: 800;
@@ -697,6 +697,121 @@
 
   .orbit-arrive {
     animation: orbit-fade 200ms ease-out;
+  }
+
+  /* Jed leads the project, so his poster is first and a little wider. */
+  .orbit-team {
+    display: grid;
+    gap: 24px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .orbit-poster {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    border-radius: theme('borderRadius.card');
+    box-shadow: 0 16px 32px rgb(var(--maroon) / 0.32);
+    transition: transform 300ms theme('transitionTimingFunction.orbit'), box-shadow 300ms theme('transitionTimingFunction.orbit');
+  }
+
+  .orbit-poster-photo {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+  }
+
+  .orbit-poster-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 500ms theme('transitionTimingFunction.orbit');
+  }
+
+  /* Solid enough for white text from where the name starts */
+  .orbit-poster-photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(transparent 45%, rgb(var(--maroon) / 0.85) 78%, rgb(var(--maroon)) 98%);
+  }
+
+  .orbit-poster-text {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: -80px;
+    padding: 0 16px 16px;
+  }
+
+  @media (min-width: 768px) {
+    .orbit-team {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .orbit-team > :first-child {
+      grid-column: 1 / -1;
+    }
+
+    .orbit-team > :first-child .orbit-poster-photo {
+      aspect-ratio: 16 / 10;
+    }
+
+    .orbit-poster-text {
+      padding: 0 24px 24px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .orbit-team {
+      grid-template-columns: 1.25fr 1fr 1fr;
+    }
+
+    .orbit-team > :first-child {
+      grid-column: auto;
+    }
+
+    .orbit-team .orbit-poster-photo,
+    .orbit-team > :first-child .orbit-poster-photo {
+      height: 25rem;
+      aspect-ratio: auto;
+    }
+
+    .orbit-poster-text {
+      margin-top: -104px;
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .orbit-poster:hover {
+      box-shadow: 0 24px 48px rgb(var(--maroon) / 0.48);
+      transform: translateY(-8px);
+    }
+
+    .orbit-poster:hover img {
+      transform: scale(1.05);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .orbit-poster {
+      border: 1px solid CanvasText;
+    }
+
+    .orbit-poster-photo::after {
+      display: none;
+    }
+
+    .orbit-poster-text {
+      margin-top: 16px;
+    }
   }
 
   /* The story as a jeep route: a line through one stop for each part. */

@@ -16,6 +16,32 @@ function directionOf(from, to, navigationType) {
 }
 
 /**
+ * On Back, the browser would scroll to where the next page was left while the old page is still shown, so the
+ * old one would jump before it slides away. Layout scrolls every new page to its top anyway.
+ * Starts with the first press or key, which comes before any link is followed, so that returning to the same
+ * place after a reload stays the browser's work alone.
+ */
+function useOwnScrolling() {
+  useEffect(() => {
+    const own = () => {
+      history.scrollRestoration = 'manual';
+    };
+    const giveBack = () => {
+      history.scrollRestoration = 'auto';
+    };
+    const inputs = ['pointerdown', 'keydown', 'click']; // Screen readers may send only a click
+    inputs.forEach((type) => window.addEventListener(type, own, true));
+    window.addEventListener('pagehide', giveBack);
+    return () => {
+      inputs.forEach((type) => window.removeEventListener(type, own, true));
+      window.removeEventListener('pagehide', giveBack);
+    };
+  }, []);
+}
+
+const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]';
+
+/**
  * During a transition the browser shows pictures, and a tap would hit nothing. So a press ends it early,
  * and a click that still missed goes to what is there now.
  */
@@ -24,11 +50,22 @@ function letTapsThrough(transition) {
   const onClick = (event) => {
     if (event.target !== root) return;
     const target = document.elementFromPoint(event.clientX, event.clientY);
-    if (target && target !== root) target.dispatchEvent(new MouseEvent('click', event));
+    if (!target || target === root) return;
+    // A real press would have moved the focus too, for example into a text field.
+    (target.closest('label')?.control ?? target.closest(FOCUSABLE))?.focus({ preventScroll: true });
+    target.dispatchEvent(new MouseEvent('click', event));
   };
   const onPress = () => {
     transition.skipTransition();
-    window.addEventListener('click', onClick, { once: true, capture: true });
+    // Only for this press: not once it becomes a scroll, and not for the next one.
+    const press = new AbortController();
+    const options = { capture: true, signal: press.signal };
+    window.addEventListener('click', (click) => {
+      press.abort();
+      onClick(click);
+    }, options);
+    window.addEventListener('pointercancel', () => press.abort(), options);
+    window.addEventListener('pointerdown', () => press.abort(), options);
   };
   const stop = () => window.removeEventListener('pointerdown', onPress);
   window.addEventListener('pointerdown', onPress);
@@ -50,6 +87,7 @@ export function useShownLocation() {
   const isNewPage = pageOf(location) !== pageOf(shown);
 
   if (!isNewPage && location !== shown) setShown(location);
+  useOwnScrolling();
 
   // Some browsers slide the page themselves when someone swipes back.
   useEffect(() => {

@@ -177,6 +177,17 @@ it('does not animate Back when the browser already did', async () => {
   expect(document.startViewTransition).toHaveBeenCalledTimes(1);
 });
 
+it.each(['pointerdown', 'keydown', 'click'])('takes scrolling over from the browser at the first %s, and gives it back for a reload', (type) => {
+  history.scrollRestoration = 'auto';
+  renderApp();
+  // Not before, so that the browser can return to the same place after a reload.
+  expect(history.scrollRestoration).toBe('auto');
+  screen.getByRole('link', { name: 'To /stops' }).dispatchEvent(new Event(type, { bubbles: true }));
+  expect(history.scrollRestoration).toBe('manual');
+  window.dispatchEvent(new Event('pagehide'));
+  expect(history.scrollRestoration).toBe('auto');
+});
+
 it('lets a press through while the pages are still sliding', async () => {
   const { finish, skip } = supportTransitions();
   renderApp();
@@ -192,4 +203,31 @@ it('lets a press through while the pages are still sliding', async () => {
   finish();
   delete document.elementFromPoint;
   expect(heading('About page')).toHaveFocus();
+});
+
+it('focuses a text field that a press during the slide was meant for', async () => {
+  const { finish } = supportTransitions();
+  renderApp();
+  await go('To /stops');
+  finish();
+  const field = document.body.appendChild(document.createElement('input'));
+  document.elementFromPoint = () => field;
+  window.dispatchEvent(new Event('pointerdown'));
+  document.documentElement.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  delete document.elementFromPoint;
+  expect(field).toHaveFocus();
+  field.remove();
+});
+
+it('forgets a press that became a scroll', async () => {
+  const { finish } = supportTransitions();
+  renderApp();
+  await go('To /stops');
+  finish();
+  document.elementFromPoint = vi.fn(() => null);
+  window.dispatchEvent(new Event('pointerdown'));
+  window.dispatchEvent(new Event('pointercancel'));
+  document.documentElement.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  expect(document.elementFromPoint).not.toHaveBeenCalled();
+  delete document.elementFromPoint;
 });

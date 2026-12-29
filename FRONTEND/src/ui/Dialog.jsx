@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 
 /** Makes a dialog grow out of the button that opened it, and shrink back into it. Otherwise it rises, as shared.css says. */
 function growFrom(opener, dialog) {
+  dialog.style.transformOrigin = ''; // From the last time it was open
   const button = opener?.closest('button, a')?.getBoundingClientRect();
   if (!button) return;
   const x = button.left + button.width / 2 - dialog.offsetLeft;

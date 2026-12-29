@@ -12,6 +12,8 @@ export const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-
  * keyframes: { transform: ['translateY(16px)', 'none'], opacity: [0, 1] }. One value starts from what is on screen
  * options: { duration, delay } in seconds, and ease as a curve such as [0.32, 0.72, 0, 1] or a function
  * The last values stay on the element as inline styles.
+ * finished settles only when the animation reaches its end. After stop() or cancel(), and so also when another
+ * play() takes over the same value, it never does, so do not wait for it to clean up.
  */
 export function play(element, keyframes, options) {
   if (typeof element?.animate !== 'function' || prefersReducedMotion()) return null;

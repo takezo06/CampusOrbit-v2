@@ -22,6 +22,8 @@ function onScreen(child) {
 /**
  * Glides the children of a list to their new places when order changes, and slides in new ones.
  * Nothing moves on the first render. A change during a movement carries on from what is on screen.
+ * It owns the transform and opacity of those children. To animate something else on them, such as a card that
+ * flips, use an element inside the child.
  * listRef: the list element; order: the keys in order. Each child has its key in data-key.
  */
 export function useReorder(listRef, order) {

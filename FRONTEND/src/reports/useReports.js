@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useEffect } from 'react';
 import { queryKeys } from '@/lib/queryKeys';
 import { useNow } from '@/lib/useNow';
+import { buzz } from '@/ui/haptics';
 import { cooldownLeft, listReports, requestBackgroundSend, saveReport, sendReports, UNDO_MS } from './outbox';
 
 /**
@@ -40,6 +41,7 @@ export function useSendReports() {
 /** Saves a report on the phone. ReportPill offers Undo, then sends it. */
 export async function report(details) {
   await saveReport({ ...details, holdMs: UNDO_MS });
+  buzz('tap');
   // In case the app is closed before the time to undo is over.
   await requestBackgroundSend();
 }

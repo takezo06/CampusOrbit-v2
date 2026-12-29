@@ -18,7 +18,7 @@ On Android, waiting reports can often be sent even after the app is closed. On i
 |---|---|
 | Opening the app after the first visit | New sightings |
 | The last downloaded sightings, with their age | Signing in or out |
-| Stops, vehicles and usual times | Confirming a sighting |
+| The 5 latest sightings at each stop | Confirming a sighting, and older sightings at a stop |
 | Saving a report | The leaderboard and admin pages |
 
 Open the app on Wi-Fi before heading out, so the phone has recent sightings.
@@ -34,9 +34,9 @@ Open the app on Wi-Fi before heading out, so the phone has recent sightings.
 
 Each report earns 10 points, up to 100 a day. Every 100 points is a level. Hidden reports lose their points. The leaderboard is only for signed-in students and shows first names and last initials. It is updated once a day, at midnight, so nobody can tell from it who has just reported.
 
-## Usual times
+## Stops
 
-Every night the app works out when vehicles are usually seen at each stop: the hours with sightings on at least 3 different days in the last 28. This comes from student reports and is not an official schedule. It stays empty for the first days of the pilot.
+The Stops page lists every stop, with the most recently visited first. Open a stop to see its 5 latest sightings, however old: plate and body number, when the jeep was seen, the note and how many students confirmed it. **Show more** loads older ones. The page never says who reported a sighting, and it is only for reading: confirming is on Home.
 
 ## Admins
 

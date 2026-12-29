@@ -22,10 +22,12 @@ export const LATE_AFTER_MS = COOLDOWN_MS;
 /** Late reports accepted from one student in 24 hours. As many as earn points in a day. */
 export const LATE_PER_DAY = DAILY_POINTS_CAP / POINTS_PER_REPORT;
 export const RECENT_PER_VEHICLE = 5;
+/** How many a stop shows until someone asks for more. */
+export const RECENT_PER_STOP = 5;
+/** Sightings in each page of a stop's full history. More than RECENT_PER_STOP, so the first page adds to what is shown. */
+export const STOP_HISTORY_PAGE = 20;
 /** The website also uses these to recognise a student's own sighting, which they cannot confirm. */
 export const RECENT_PER_STUDENT = 5;
-/** A stop needs sightings in the same hour on this many different days to have a usual time. */
-export const USUAL_TIMES_MIN_DAYS = 3;
 /** Manila is UTC+8 all year and has no daylight saving. */
 export const MANILA_OFFSET_MS = 28_800_000;
 

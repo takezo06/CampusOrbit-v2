@@ -11,11 +11,9 @@ export function formatAge(ageMs) {
 const inManila = (options) => new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', ...options });
 const clock = inManila({ hour: 'numeric', minute: '2-digit' });
 const dateAndClock = inManila({ month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const fullDateAndClock = inManila({ dateStyle: 'medium', timeStyle: 'short' });
 
 export const formatClock = (ms) => clock.format(ms);
 export const formatDateTime = (ms) => dateAndClock.format(ms);
-
-/** 8 becomes "8 AM", 13 becomes "1 PM". */
-export function formatHour(hour) {
-  return `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`;
-}
+/** With the year, for sightings that may be very old. */
+export const formatFullDateTime = (ms) => fullDateAndClock.format(ms);

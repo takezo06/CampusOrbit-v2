@@ -6,7 +6,7 @@ import DashboardPage from '@/pages/DashboardPage';
 import HomePage from '@/pages/HomePage';
 import PrivacyPage from '@/pages/PrivacyPage';
 import ReportPage from '@/reports/ReportPage';
-import TimesPage from '@/transit/TimesPage';
+import StopsPage from '@/transit/StopsPage';
 import Page from '@/ui/Page';
 import Layout from './Layout';
 
@@ -24,7 +24,7 @@ const App = () => (
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
-        <Route path="times" element={<TimesPage />} />
+        <Route path="stops" element={<StopsPage />} />
         <Route path="report" element={<ReportPage />} />
         <Route path="about" element={<AboutPage />} />
         <Route path="privacy" element={<PrivacyPage />} />
@@ -42,6 +42,7 @@ const App = () => (
         {/* Old links from earlier versions of the app */}
         <Route path="vehicles" element={<Navigate to="/" replace />} />
         <Route path="units" element={<Navigate to="/" replace />} />
+        <Route path="times" element={<Navigate to="/stops" replace />} />
         <Route path="ping" element={<Navigate to="/report" replace />} />
         <Route path="signup" element={<Navigate to="/login" replace />} />
 

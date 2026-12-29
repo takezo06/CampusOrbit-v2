@@ -13,6 +13,7 @@ flowchart TD
 | Part | Tools |
 |---|---|
 | Website (`FRONTEND/`) | React 19, Vite 8, Tailwind 3, Dexie, TanStack Query, vite-plugin-pwa |
+| `pages.dev` address (`PAGES/`) | A Cloudflare Pages project that passes requests to the Worker |
 | Shared rules (`SHARED/`) | TypeScript constants |
 | API (`API/`) | Hono 5, TypeScript, Zod, jose, on Cloudflare Workers |
 | Database | Cloudflare D1 (SQLite) |
@@ -33,6 +34,7 @@ The website and the API are separate packages. `SHARED/rules.ts` holds the rules
 | Sign-in checks | `API/src/google.ts`, `API/src/accounts.ts`, `API/src/routes/auth.ts` |
 | Sessions, admin access, blocking other websites | `API/src/session.ts` |
 | Database tables | `API/migrations/`. Add a new file; never edit one that is already deployed |
+| How many sightings a stop shows, and how many Show more loads | `API/src/rules.ts` |
 | Nightly job | `API/src/nightly.ts` |
 | Colours | `FRONTEND/src/index.css`. The maroon is also in `FRONTEND/index.html` and `FRONTEND/vite.config.js` |
 | Font and names of colours | `FRONTEND/tailwind.config.js` |
@@ -46,7 +48,7 @@ The API routes and their data are listed in the [design](superpowers/specs/2026-
 ## How offline works
 
 - **The service worker** (`FRONTEND/src/sw.js`) keeps a copy of the app on the phone, so it opens without signal.
-- **Pages read from phone storage only**, through `useTransit`, `useUsualTimes`, `useAccount` and `useOutbox`. When there is signal, the hooks download fresh data every 30 seconds into that storage, and the pages update.
+- **Pages read from phone storage only**, through `useTransit`, `useAccount` and `useOutbox`. The exceptions are pages that need signal anyway, such as admin, and the older sightings that **Show more** loads on the Stops page. When there is signal, the hooks download fresh data every 30 seconds into that storage, and the pages update.
 - **Reports go into an outbox** on the phone. A new one is kept back for 8 seconds so it can be undone. Then they are sent when that time is over, when the app opens, when signal returns, when the app comes back on screen, and every 30 seconds while open. Android browsers can also send in the background.
 - A failed connection leaves the report waiting. If the server refuses it, the student sees why.
 

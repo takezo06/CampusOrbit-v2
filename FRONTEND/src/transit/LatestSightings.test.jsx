@@ -5,7 +5,6 @@ import { expect, it } from 'vitest';
 import { saveAccount, saveTransit, sighting, student, transit, vehicle } from '@/test/fixtures';
 import { fakeServer, renderPage, requests } from '@/test/render';
 import RefreshButton from './RefreshButton';
-import TimesPage from './TimesPage';
 import VehicleList from './VehicleList';
 
 const LatestSightings = () => <><RefreshButton /><VehicleList /></>;
@@ -131,16 +130,6 @@ it('says at once that it cannot refresh when the phone has no signal', async () 
   } finally {
     onlineManager.setOnline(true);
   }
-});
-
-it('lists usual hours only for stops that have them', async () => {
-  await saveTransit();
-  fakeServer({ 'GET /usual-times': { usualTimes: [{ stopId: 2, hour: 8, daysSeen: 3 }, { stopId: 2, hour: 13, daysSeen: 4 }] } });
-  renderPage(<TimesPage />);
-  await screen.findByText('8 AM');
-  expect(screen.getByText('1 PM')).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Library' })).toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: 'Gate 1' })).not.toBeInTheDocument();
 });
 
 it('puts the newest sighting first', async () => {

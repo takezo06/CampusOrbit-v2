@@ -13,6 +13,7 @@ flowchart TD
 | Part | Tools |
 |---|---|
 | Website (`FRONTEND/`) | React 19, Vite 8, Tailwind 3, Dexie, TanStack Query, vite-plugin-pwa |
+| `pages.dev` address (`PAGES/`) | A Cloudflare Pages project that passes requests to the Worker |
 | Shared rules (`SHARED/`) | TypeScript constants |
 | API (`API/`) | Hono 5, TypeScript, Zod, jose, on Cloudflare Workers |
 | Database | Cloudflare D1 (SQLite) |

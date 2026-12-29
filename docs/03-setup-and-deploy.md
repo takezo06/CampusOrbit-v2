@@ -38,6 +38,17 @@ npx wrangler secret put ADMIN_EMAILS
 
 Leave `DEV_LOGIN` as `"false"` in `wrangler.jsonc`.
 
+### The `pages.dev` address
+
+A `workers.dev` address includes the Cloudflare account's name. `PAGES/` is a small Pages project that passes every request to the Worker, so the app also has a `https://campusorbit.pages.dev` address. Deploy the Worker first, then do this once, from the project folder:
+
+```bash
+npm --prefix API exec -- wrangler pages project create campusorbit --production-branch main
+npm run deploy:address
+```
+
+Use the address it prints: if the name is taken, Cloudflare adds extra characters. Add it to the Google origins from step 1. Later `npm run deploy` runs update both addresses, so repeat `deploy:address` only after changing `PAGES/`.
+
 ## 3. Before the pilot
 
 - [ ] Sign in with a real UP account. Check that a personal Gmail account is refused.

@@ -1,0 +1,33 @@
+/* Reporting, confirming, points, ranks and badges. */
+@layer components {
+  .orbit-pill {
+    position: fixed;
+    inset-inline: 16px;
+    bottom: calc(var(--tab-bar) + var(--update-message, 0px) + 12px);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 24rem;
+    margin-inline: auto;
+    padding: 8px;
+    border-radius: 2rem;
+    animation: orbit-rise 350ms theme('transitionTimingFunction.orbit');
+  }
+
+  .orbit-countdown {
+    animation: orbit-countdown linear forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-pill {
+      animation-name: orbit-fade;
+    }
+  }
+}
+
+@keyframes orbit-countdown {
+  to {
+    stroke-dashoffset: 1;
+  }
+}

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { EMAIL_DOMAIN } from '@shared/rules';
-import { useTheme } from '@/ui/useTheme';
 
-// The security policy in public/_headers must allow this address.
-const SCRIPT_URL = 'https://accounts.google.com/gsi/client';
+// The security policy in public/_headers must allow this address. hl and locale below keep the button in English,
+// like the app. Otherwise Google picks a language from where the phone is.
+const SCRIPT_URL = 'https://accounts.google.com/gsi/client?hl=en';
 let scriptPromise;
 
 // Loaded once, and only on the sign-up and sign-in pages, the only places Google is needed.
@@ -24,12 +24,14 @@ function loadGoogleScript() {
   return scriptPromise;
 }
 
-/** Google's button. onCredential receives the ID token, which the server checks. text: Google's name for the words on it. */
+/**
+ * Google's own button, as a white pill for the maroon panel around it. Google draws it and allows no other
+ * way to start this kind of sign-in, so its look can only be chosen from the options below.
+ * onCredential receives the ID token, which the server checks. text: Google's name for the words on it.
+ */
 export default function GoogleSignIn({ clientId, onCredential, text }) {
   const buttonRef = useRef(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [ready, setReady] = useState(false);
-  const { theme } = useTheme();
 
   useEffect(() => {
     let cancelled = false;
@@ -41,7 +43,17 @@ export default function GoogleSignIn({ clientId, onCredential, text }) {
           callback: (response) => onCredential(response.credential),
           hd: EMAIL_DOMAIN,
         });
-        setReady(true);
+        const holder = buttonRef.current;
+        holder.replaceChildren();
+        window.google.accounts.id.renderButton(holder, {
+          theme: 'outline',
+          shape: 'pill',
+          size: 'large',
+          text,
+          locale: 'en',
+          // Google needs a number, and 320 px is wider than the panel on a small phone.
+          width: Math.min(320, holder.clientWidth || 320),
+        });
       })
       .catch(() => {
         if (!cancelled) setLoadFailed(true);
@@ -49,29 +61,16 @@ export default function GoogleSignIn({ clientId, onCredential, text }) {
     return () => {
       cancelled = true;
     };
-  }, [clientId, onCredential]);
-
-  // Google fixes a button's colours when it draws it, so a theme change needs a new one.
-  useEffect(() => {
-    if (!ready) return;
-    const holder = buttonRef.current;
-    holder.replaceChildren();
-    window.google.accounts.id.renderButton(holder, {
-      theme: theme === 'dark' ? 'filled_black' : 'outline',
-      size: 'large',
-      text,
-      // Google needs a number, and 320 px is wider than the card on a small phone.
-      width: Math.min(320, holder.clientWidth || 320),
-    });
-  }, [ready, theme, text]);
+  }, [clientId, onCredential, text]);
 
   if (loadFailed) {
     return (
-      <p role="alert" className="font-semibold text-accent">
+      <p role="alert" className="font-semibold">
         Couldn't load Google sign-in. Check your connection and refresh the page.
       </p>
     );
   }
   // Google's button is an iframe. If its color-scheme differs from ours, dark mode paints a white box behind it.
-  return <div ref={buttonRef} className="flex min-h-11 justify-center [color-scheme:light]" />;
+  // The pill behind it holds its place until Google has drawn it.
+  return <div ref={buttonRef} className="orbit-board-button [color-scheme:light]" />;
 }

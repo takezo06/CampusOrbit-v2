@@ -603,6 +603,97 @@
     animation: orbit-fade 200ms ease-out;
   }
 
+  /* account/SignInForm.jsx: the panel around Google's button, and the scene above it in BoardingScene.jsx. */
+  .orbit-board {
+    overflow: hidden;
+    border-radius: theme('borderRadius.card');
+  }
+
+  .orbit-board-scene {
+    --radius: 480px; /* Of the road, which is the top of a circle far larger than the panel */
+    --road: 144px;
+
+    position: relative;
+    height: 176px;
+    overflow: hidden;
+  }
+
+  .orbit-board-shade {
+    background-image: linear-gradient(rgb(var(--maroon) / 0.15), rgb(var(--maroon) / 0.7) 80%);
+  }
+
+  .orbit-board-ground {
+    position: absolute;
+    left: 50%;
+    top: var(--road);
+    width: calc(2 * var(--radius));
+    height: calc(2 * var(--radius));
+    margin-left: calc(-1 * var(--radius));
+    background-color: rgb(var(--maroon));
+    border: 2px dashed rgb(255 255 255 / 0.5);
+    border-radius: 9999px;
+  }
+
+  /* Turns around the centre of that circle, so it follows the road. 45deg is out of sight on the widest panel. */
+  .orbit-board-jeep {
+    position: absolute;
+    left: calc(50% - 72px);
+    bottom: calc(100% - var(--road) - 1px);
+    width: 144px;
+    transform-origin: 50% calc(100% + var(--radius));
+  }
+
+  .orbit-board-jeep,
+  .orbit-board-jeep .orbit-wheel {
+    transition: transform 1600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .orbit-board-jeep[data-leaving='true'] {
+    --wheel: 1440deg;
+    transform: rotate(45deg);
+  }
+
+  .orbit-board-jeep[data-leaving='true'],
+  .orbit-board-jeep[data-leaving='true'] .orbit-wheel {
+    transition: transform 1100ms cubic-bezier(0.5, 0, 0.8, 0.6);
+  }
+
+  /* Where it comes from when the page opens. Older browsers show it already parked. */
+  @starting-style {
+    .orbit-board-jeep {
+      transform: rotate(-45deg);
+    }
+
+    .orbit-board-jeep .orbit-wheel {
+      transform: rotate(-1440deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-board-jeep[data-leaving],
+    .orbit-board-jeep[data-leaving] .orbit-wheel {
+      transition: none;
+    }
+
+    .orbit-board-jeep[data-leaving='true'] {
+      transform: none;
+    }
+  }
+
+  .orbit-board-button {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    max-width: 320px;
+    min-height: 44px;
+  }
+
+  /* Holds the place of Google's button until it is drawn. */
+  .orbit-board-button:empty {
+    background-color: rgb(255 255 255 / 0.2);
+    border-radius: 9999px;
+  }
+
   .orbit-countdown {
     animation: orbit-countdown linear forwards;
   }

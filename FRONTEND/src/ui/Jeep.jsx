@@ -16,7 +16,7 @@ export default function Jeep({ className = '' }) {
       <path d="M103 43h15v5h-15zM2 43h8v5H2z" className="fill-[#d2d2d7]" />
       {WHEELS.map((x) => (
         <g key={x}>
-          <circle cx={x} cy="47" r="11.5" className="fill-maroon" />
+          <path d={`M${x - 11.5} 46a11.5 11.5 0 0 1 23 0z`} className="fill-maroon" />
           <g className="orbit-wheel">
             <circle cx={x} cy="48" r="9" className="fill-[#1d1d1f]" />
             <circle cx={x} cy="48" r="5" className="fill-[#d2d2d7]" />

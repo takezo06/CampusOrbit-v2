@@ -524,7 +524,40 @@
     animation: orbit-countdown linear forwards;
   }
 
+  /* ui/Jeep.jsx. The road decides how far the wheels have turned. */
+  .orbit-jeep {
+    overflow: visible;
+  }
+
+  .orbit-wheel {
+    transform: rotate(var(--wheel, 0deg));
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* The footer's jeep waits past the left edge, then drives across once and parks on the right. */
+  .orbit-road {
+    container-type: inline-size;
+    overflow-x: clip;
+    border-bottom: 2px dashed rgb(255 255 255 / 0.4);
+  }
+
+  .orbit-drive,
+  .orbit-drive .orbit-wheel {
+    transition: transform 2400ms cubic-bezier(0.3, 0, 0.1, 1);
+  }
+
+  .orbit-drive[data-parked='false'] {
+    --wheel: -1800deg;
+    transform: translateX(-100cqi);
+  }
+
   @media (prefers-reduced-motion: reduce) {
+    .orbit-drive,
+    .orbit-drive .orbit-wheel {
+      transition: none;
+    }
+
     .orbit-press:active:not(:has(:active)) {
       transform: none;
     }

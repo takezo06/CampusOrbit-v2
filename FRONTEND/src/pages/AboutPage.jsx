@@ -35,10 +35,8 @@ export default function AboutPage() {
       <header className="orbit-maroon overflow-hidden">
         <div className="orbit-container grid items-center gap-x-8 gap-y-2 pb-8 pt-4 lg:grid-cols-2 lg:py-12">
           <div className="flex flex-col gap-2 lg:gap-4">
-            <h1 tabIndex={-1} className="orbit-h1 lg:text-5xl">
-              Bridging the gap between students and campus transport, one sighting at a time, for a more connected UPMin.
-            </h1>
-            <p className="text-sm text-white/80 lg:text-base">Built by three. Rebuilt and led by Jed.</p>
+            <h1 tabIndex={-1} className="orbit-hero">We spot jeeps for each other.</h1>
+            <p className="max-w-prose">See where UP Mindanao’s ikot jeeps were last seen, even on weak signal.</p>
           </div>
           <OrbitScene team={TEAM} />
         </div>

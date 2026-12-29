@@ -1,6 +1,7 @@
 {
   "name": "campusorbit",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "setup": "npm --prefix API install && npm --prefix FRONTEND install && npm --prefix FRONTEND run build && npm --prefix API run db:local",
     "dev:api": "npm --prefix API run dev",

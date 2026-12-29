@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, expect, it, onTestFinished, vi } from 'vitest';
@@ -17,6 +17,7 @@ vi.mock('virtual:pwa-register/react', () => ({
 
 beforeEach(() => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  localStorage.clear();
 });
 
 const Address = () => {
@@ -126,6 +127,86 @@ it('welcomes a student who has just joined until they dismiss it', async () => {
   expect(await screen.findByText('You’re in.')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
   expect(screen.queryByText('You’re in.')).not.toBeInTheDocument();
+});
+
+/** Opens Home and says whether a card is there in the very first render, before the phone's storage is read. */
+function firstRender(text, path = '/') {
+  const view = renderPage(app(), { path });
+  const isShown = screen.queryByText(text) !== null;
+  return { ...view, isShown };
+}
+
+it('has the invitation in place from the first render, once this phone is known to belong to a newcomer', async () => {
+  await saveTransit();
+  fakeServer({});
+  const first = firstRender('New here?');
+  expect(first.isShown).toBe(false); // Nothing is known yet, and a student must not see it
+  await screen.findByText('New here?');
+  first.unmount();
+
+  const second = firstRender('New here?');
+  expect(second.isShown).toBe(true);
+  await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+  await waitFor(() => expect(screen.queryByText('New here?')).not.toBeInTheDocument());
+  second.unmount();
+  expect(firstRender('New here?').isShown).toBe(false);
+});
+
+it.each([
+  ['invites at once on a first visit, when no service worker runs yet', null, true],
+  ['waits on a phone that had the app before but not yet this answer', {}, false],
+])('%s', async (_, controller, isShown) => {
+  vi.stubGlobal('navigator', Object.create(navigator, { serviceWorker: { value: { controller } } }));
+  fakeServer({});
+  expect(firstRender('New here?').isShown).toBe(isShown);
+  expect(await screen.findByText('New here?')).toBeInTheDocument();
+});
+
+it('does not show the invitation for a moment to someone who has signed in since', async () => {
+  await saveTransit();
+  const routes = {};
+  fakeServer(routes);
+  const guest = firstRender('New here?');
+  await screen.findByText('New here?');
+  guest.unmount();
+  await saveAccount();
+  routes['GET /me'] = student;
+  const elsewhere = renderPage(app(), { path: '/stops' });
+  await waitFor(() => expect(localStorage.getItem('invite')).toBe('none'));
+  elsewhere.unmount();
+  expect(firstRender('New here?').isShown).toBe(false);
+});
+
+it('welcomes from the first render after joining, even if Home opens before the invitation is forgotten', async () => {
+  const newcomer = { ...student, reportCount: 0 };
+  await saveTransit();
+  fakeServer({});
+  const guest = firstRender('New here?');
+  await screen.findByText('New here?');
+  guest.unmount();
+  await saveAccount(newcomer);
+  fakeServer({ 'GET /me': newcomer });
+  expect(firstRender('You’re in.', { pathname: '/', state: { welcome: true } }).isShown).toBe(true);
+  expect(screen.queryByText('New here?')).not.toBeInTheDocument();
+});
+
+it('does not bring the invitation back for a moment when the tour is closed', async () => {
+  await saveTransit();
+  fakeServer({});
+  renderPage(app(), { path: '/?tour=1' });
+  await tip('Where the jeep was last seen');
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(address()).toBe('/');
+  expect(screen.queryByText('New here?')).not.toBeInTheDocument(); // Before the phone has saved it
+});
+
+it('still invites newcomers when the browser blocks storage', async () => {
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+  await saveTransit();
+  fakeServer({});
+  renderPage(app());
+  expect(await screen.findByText('New here?')).toBeInTheDocument();
 });
 
 /**

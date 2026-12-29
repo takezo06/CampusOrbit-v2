@@ -3,11 +3,13 @@ import { PiQuestionBold } from 'react-icons/pi';
 import { useLocation } from 'react-router-dom';
 import { focusHeading } from '@/ui/focusHeading';
 import { createPointer } from './pointer';
+import { useRememberInvite } from './useInvite';
 import { useTour } from './useTour';
 
 /** The floating help button and the tip it or the tour shows. Hidden on admin pages by Layout. */
 export default function Tour() {
   const tour = useTour();
+  useRememberInvite();
   const helpButton = useRef(null);
   const { tip, isTour, close, openHelp } = tour;
   const [pointer] = useState(createPointer);

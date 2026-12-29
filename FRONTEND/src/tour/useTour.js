@@ -59,7 +59,8 @@ export function useTour() {
     },
     close: () => {
       if (isTour) markTourSeen();
-      navigate(here(), { replace: true, state });
+      // Home reads this at once. What the phone has saved comes a moment later.
+      navigate(here(), { replace: true, state: isTour ? { ...state, isTourSeen: true } : state });
     },
     skipToSignUp: () => {
       markTourSeen();

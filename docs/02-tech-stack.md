@@ -12,7 +12,7 @@ flowchart TD
 
 | Part | Tools |
 |---|---|
-| Website (`FRONTEND/`) | React 19, Vite 8, Tailwind 3, Dexie, TanStack Query, vite-plugin-pwa |
+| Website (`FRONTEND/`) | React 19, Vite 8, Tailwind 3, Dexie, TanStack Query, Motion (`mini` only), vite-plugin-pwa |
 | `pages.dev` address (`PAGES/`) | A Cloudflare Pages project that passes requests to the Worker |
 | Shared rules (`SHARED/`) | TypeScript constants |
 | API (`API/`) | Hono 5, TypeScript, Zod, jose, on Cloudflare Workers |
@@ -23,12 +23,15 @@ flowchart TD
 
 The website and the API are separate packages. `SHARED/rules.ts` holds the rules both must follow, and both import it.
 
-`FRONTEND/src/` has one folder per feature: `transit` (sightings on screen), `reports` (making and sending them), `account` and `admin`. `app` is the frame around every page, `pages` holds pages that only combine features, `ui` holds general components, and `lib` holds helpers. Features may use `ui` and `lib`, never the other way round. Tests sit next to what they test.
+`FRONTEND/src/` has one folder per feature: `transit` (sightings on screen), `reports` (making and sending them), `rewards` (points, ranks and badges), `tour`, `account` and `admin`. `app` is the frame around every page, `pages` holds pages that only combine features, `ui` holds general components, `styles` holds one style file per area, and `lib` holds helpers. Features may use `ui` and `lib`, never the other way round. Tests sit next to what they test.
 
 | To change | Look in |
 |---|---|
-| Cooldown, when a sighting counts as old, points per level, note length, email domain | `SHARED/rules.ts` |
-| Points per report, daily cap, oldest accepted report | `API/src/rules.ts` |
+| Cooldown, when a sighting counts as old, note length, email domain | `SHARED/rules.ts` |
+| Points, their daily limits, levels, rank names, and what each badge needs | `SHARED/rules.ts` |
+| How points and badges are counted | `API/src/points.ts` and `API/src/routes/me.ts`. The phone's own count is in `FRONTEND/src/rewards/totals.js` and must match |
+| Names of badges | `FRONTEND/src/rewards/badges.js` |
+| Oldest accepted report | `API/src/rules.ts` |
 | Sending saved reports | `FRONTEND/src/reports/outbox.js` |
 | A field of a vehicle or stop | `API/src/routes/admin/vehicles.ts` or `stops.ts`, `FRONTEND/src/admin/AdminVehicles.jsx` or `AdminStops.jsx`, and a migration. For students to see it, also `API/src/routes/transit.ts` |
 | Sign-in checks | `API/src/google.ts`, `API/src/accounts.ts`, `API/src/routes/auth.ts` |
@@ -58,7 +61,9 @@ The API routes and their data are listed in the [design](superpowers/specs/2026-
 - **Sending twice:** the phone creates the report's id, so a repeat returns the first result.
 - **Cooldown:** the check and the insert are one SQL statement, so simultaneous requests cannot both pass. The phone waits 300 seconds and the server requires 270, because a slow upload can shift a report's time.
 - **Late reports:** the phone says how old a report is, so the server accepts only 10 late ones per student in 24 hours. The limits are at the top of `API/src/rules.ts`.
-- **Points** are always added up from the sightings, never stored as a total.
+- **Points** are always added up from the sightings and confirmations, never stored as a total. Each confirmation keeps what it paid (`API/migrations/0004_rewards.sql`).
+- **Points at the tap:** the phone adds what is waiting to the saved account. What the server has accepted is kept as an award on the phone until a newer account includes it, so the total does not dip.
+- **Motion:** use `play` in `FRONTEND/src/ui/motion.js`, which respects reduced motion. Import only from `motion/mini`, because the full library is about ten times larger.
 
 ## Security
 

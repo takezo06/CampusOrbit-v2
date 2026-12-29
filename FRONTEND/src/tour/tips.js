@@ -1,4 +1,7 @@
-import { EMAIL_DOMAIN, OLD_AFTER_MS } from '@shared/rules';
+import {
+  BACKED_UP_AT, BACKED_UP_POINTS, DAILY_POINTS_CAP, EMAIL_DOMAIN, OLD_AFTER_MS, POINTS_PER_CONFIRM, POINTS_PER_LEVEL,
+  POINTS_PER_REPORT,
+} from '@shared/rules';
 
 const lastSeen = {
   id: 'last-seen',
@@ -69,7 +72,7 @@ export function helpTips(pathname, { isGuest, isPractice }) {
         id: 'points',
         target: 'points',
         title: 'Your points',
-        text: 'Each report earns 10 points, up to 100 a day. Every 100 points is a new level.',
+        text: `A report earns ${POINTS_PER_REPORT} points and confirming a sighting earns ${POINTS_PER_CONFIRM}. You get ${BACKED_UP_POINTS} more when ${BACKED_UP_AT} students confirm yours. You can earn up to ${DAILY_POINTS_CAP} a day, and every ${POINTS_PER_LEVEL} is a new level.`,
       }];
     case '/signup':
     case '/login':

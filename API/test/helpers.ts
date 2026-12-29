@@ -44,3 +44,11 @@ export async function addSighting(s: {
   ).bind(id, s.userId, s.vehicleId ?? 1, s.stopId ?? 1, s.note ?? '', seenAt, seenAt, s.points ?? 10, s.hidden ?? 0).run();
   return id;
 }
+
+/** Inserts a confirmation directly, bypassing its checks and points rules. */
+export async function addConfirmation(c: {
+  sightingId: string; userId: string; createdAt?: number; points?: number; authorPoints?: number;
+}): Promise<void> {
+  await env.DB.prepare('INSERT INTO confirmations (sighting_id, user_id, created_at, points, author_points) VALUES (?, ?, ?, ?, ?)')
+    .bind(c.sightingId, c.userId, c.createdAt ?? Date.now(), c.points ?? 0, c.authorPoints ?? 0).run();
+}

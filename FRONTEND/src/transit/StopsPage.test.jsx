@@ -212,3 +212,21 @@ it('glides a stop to the top when a newer sighting arrives there', async () => {
   await act(() => saveStops([{ ...gate, sightings: [stopSighting()] }, { ...library, sightings: [stopSighting({ id: 's9', seenAt: Date.now() })] }, { ...gate, id: 3, name: 'Basak' }]));
   await waitFor(() => expect(play).toHaveBeenCalledWith(stop, { transform: ['translate(0px, 100px)', 'none'] }, expect.anything()));
 });
+
+it('closes again on a second tap before the first one has reached the address', async () => {
+  await saveStops([{ ...gate, sightings: [stopSighting()] }]);
+  fakeServer({});
+  show();
+  const details = (await stopNamed('Gate 1')).querySelector('details');
+  const summary = details.querySelector('summary');
+  // Outside act, which would finish every update first.
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+  await new Promise((resolve) => {
+    details.addEventListener('toggle', () => queueMicrotask(() => { summary.click(); resolve(); }), { once: true });
+    summary.click();
+  });
+  await new Promise((resolve) => { setTimeout(resolve, 100); });
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  expect(details.open).toBe(false);
+  expect(document.querySelector('output')).toHaveTextContent(/^$/);
+});

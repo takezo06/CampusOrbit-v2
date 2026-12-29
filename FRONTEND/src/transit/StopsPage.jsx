@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { startTransition, useOptimistic, useRef } from 'react';
 import { PiCaretDownBold } from 'react-icons/pi';
 import { useSearchParams } from 'react-router-dom';
 import { plural } from '@/lib/text';
@@ -59,7 +59,9 @@ function StopList({ stops, now }) {
 
 /** Which stops are open is kept in the address, as ?open=6&open=2, so it survives a reload and can be shared. */
 function useOpenStops() {
-  const [params, setParams] = useSearchParams();
+  const [address, setAddress] = useSearchParams();
+  // The router may take a moment to show a new address. A second tap before that must count from the first one.
+  const [params, setParams] = useOptimistic(address);
   const isOpen = (id) => params.has('open', String(id));
 
   const setOpen = (id, open) => {
@@ -68,7 +70,10 @@ function useOpenStops() {
     const next = new URLSearchParams(params); // Keeps the rest, such as an open tip
     next.delete('open');
     for (const shown of open ? [...others, String(id)] : others) next.append('open', shown);
-    setParams(next, { replace: true, preventScrollReset: true });
+    startTransition(() => {
+      setParams(next);
+      setAddress(next, { replace: true, preventScrollReset: true });
+    });
   };
 
   return { isOpen, setOpen };

@@ -5,6 +5,7 @@ import { ACCOUNT_KEY } from '@/account/savedAccount';
 import { pageOf } from '@/app/useShownLocation';
 import heroImage from '@/assets/hero.webp';
 import { db, readSaved, writeSaved } from '@/lib/db';
+import { focusHeading } from '@/ui/focusHeading';
 import { buzz } from '@/ui/haptics';
 import Jeep from '@/ui/Jeep';
 import { rankFor } from './ranks';
@@ -48,6 +49,7 @@ export default function RankScene() {
 function Scene({ userId, level, canStart, celebrated }) {
   const titleId = useId();
   const dialog = useRef(null);
+  const wasShown = useRef(false);
   const [shownLevel, setShownLevel] = useState(level);
   const [wasOpened, setWasOpened] = useState(false);
   const mayOpen = !WAIT_ON.includes(pageOf(useLocation()));
@@ -72,11 +74,18 @@ function Scene({ userId, level, canStart, celebrated }) {
   }, [isNewRank, mayOpen, userId, level]);
 
   useEffect(() => {
-    if (isOpen && !dialog.current.open) {
+    if (isOpen) {
+      if (dialog.current.open) return;
+      wasShown.current = true;
       dialog.current.showModal();
       buzz('rank');
+      return;
     }
-    if (!isOpen) dialog.current.close();
+    dialog.current.close();
+    // The browser returns the focus to where it was. After Back, that is gone with the old page.
+    const focused = document.activeElement;
+    if (wasShown.current && (focused === document.body || dialog.current.contains(focused))) focusHeading();
+    wasShown.current = false;
   }, [isOpen]);
 
   // On the window and before anything else, so that a tour tip behind the scene does not close with it.

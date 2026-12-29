@@ -191,3 +191,18 @@ it('closes with a tap anywhere', async () => {
   await userEvent.click(await screen.findByRole('heading', { name: /Suki/ }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
+
+it('moves the focus to the heading when the page behind it changed', async () => {
+  await writeSaved('celebrated:u1', 1);
+  await saveAccount(atLevel(2));
+  app();
+  const heading = document.createElement('h1');
+  const oldLink = document.createElement('button');
+  document.body.append(heading, oldLink);
+  onTestFinished(() => heading.remove());
+  oldLink.focus();
+  await scene();
+  oldLink.remove(); // As Back does with the old page
+  await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  expect(heading).toHaveFocus();
+});

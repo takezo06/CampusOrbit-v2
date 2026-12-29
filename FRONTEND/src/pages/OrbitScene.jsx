@@ -10,7 +10,6 @@ export default function OrbitScene({ team }) {
   const scene = useRef(null);
   const spin = useRef(null);
   const [front, setFront] = useState(0);
-  const next = team[(front + 1) % team.length];
 
   useEffect(() => {
     spin.current = createSpin(scene.current, team.length, setFront);
@@ -36,7 +35,7 @@ export default function OrbitScene({ team }) {
             <span aria-hidden="true" className="orbit-member-name">{name}</span>
           </button>
         ))}
-        <button type="button" aria-label={`Drive to ${next.name}`} onClick={() => spin.current.next()} className="orbit-driver">
+        <button type="button" aria-label="Drive to the next person" onClick={() => spin.current.next()} className="orbit-driver">
           <Jeep className="w-full" />
         </button>
       </div>

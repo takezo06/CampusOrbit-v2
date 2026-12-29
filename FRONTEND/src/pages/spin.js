@@ -2,6 +2,7 @@ const DRAG_THRESHOLD = 8; // Pixels before a press becomes a drag, so taps still
 const TURN_RESPONSE = 0.7; // Seconds a turn takes to nearly settle
 const ARRIVAL_RESPONSE = 1.8;
 const ARRIVAL_TURN = 220; // How far round the planet the jeep drives when the page opens
+const COAST = 0.35; // Seconds a flick carries on for. A light flick reaches the next person and a slow nudge does not
 const MAX_SPEED = 1200; // Degrees a second
 
 const clamp = (value, limit) => Math.min(Math.max(value, -limit), limit);
@@ -122,7 +123,7 @@ export function createSpin(scene, count, onFront) {
     const final = recent.at(-1);
     speed = final && final.at > first.at ? clamp(((final.turn - first.turn) / (final.at - first.at)) * 1000, MAX_SPEED) : 0;
     // Stop at the item nearest to where the flick would have coasted.
-    goTo(Math.round((turn + speed * 0.15) / step) * step);
+    goTo(Math.round((turn + speed * COAST) / step) * step);
   }
 
   // Letting go over a button after a drag must not press it. Keyboard clicks have no detail.
@@ -135,8 +136,9 @@ export function createSpin(scene, count, onFront) {
 
   scene.addEventListener('pointerdown', onDown);
   scene.addEventListener('pointermove', onMove);
-  scene.addEventListener('pointerup', onEnd);
-  scene.addEventListener('pointercancel', onEnd);
+  // On the window, so a press that slips off the scene before it becomes a drag still ends.
+  window.addEventListener('pointerup', onEnd);
+  window.addEventListener('pointercancel', onEnd);
   scene.addEventListener('click', onClick, true);
 
   if (!prefersReducedMotion()) {
@@ -159,8 +161,8 @@ export function createSpin(scene, count, onFront) {
       halt();
       scene.removeEventListener('pointerdown', onDown);
       scene.removeEventListener('pointermove', onMove);
-      scene.removeEventListener('pointerup', onEnd);
-      scene.removeEventListener('pointercancel', onEnd);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
       scene.removeEventListener('click', onClick, true);
     },
   };

@@ -344,7 +344,7 @@
   .orbit-rank-photo {
     object-fit: cover;
     object-position: 50% 60%;
-    animation: orbit-settle 1800ms theme('transitionTimingFunction.orbit') both;
+    animation: orbit-rank-settle 1800ms theme('transitionTimingFunction.orbit') both;
   }
 
   .orbit-rank-shade {
@@ -427,7 +427,7 @@ html:has(.orbit-rank[open]) {
   scrollbar-gutter: auto;
 }
 
-@keyframes orbit-settle {
+@keyframes orbit-rank-settle {
   from {
     transform: scale(1.12);
   }

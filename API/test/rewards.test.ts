@@ -100,11 +100,11 @@ describe('points for confirming', () => {
     expect(await confirmed(ben, await addSighting({ userId: ana.id }))).toMatchObject({ points: 2 });
   });
 
-  it('cuts the last one to what is left of the 20', async () => {
+  it.each([[18, 2], [19, 1], [20, 0]])('with %i of the 20 earned, pays %i', async (earned, expected) => {
     const [ana, ben] = [await student('Ana'), await student('Ben')];
     const earlier = await addSighting({ userId: ana.id, seenAt: NOON - HOUR });
-    await addConfirmation({ sightingId: earlier, userId: ben.id, createdAt: NOON - HOUR, points: 19 });
-    expect(await confirmed(ben, await addSighting({ userId: ana.id }))).toMatchObject({ points: 1 });
+    await addConfirmation({ sightingId: earlier, userId: ben.id, createdAt: NOON - HOUR, points: earned });
+    expect(await confirmed(ben, await addSighting({ userId: ana.id }))).toEqual({ confirmations: 1, points: expected });
   });
 
   it('pays once when one student confirms ten sightings at the same time', async () => {
@@ -201,6 +201,16 @@ describe('the bonus for a backed up sighting', () => {
     expect((await me(ana)).points).toBe(100);
   });
 
+  it('stops at the limit when two sightings are backed up at the same time', async () => {
+    const [ana, ben, cara, dan] = [await student('Ana'), await student('Ben'), await student('Cara'), await student('Dan')];
+    const ids = [await addSighting({ userId: ana.id, points: 97 }), await addSighting({ userId: ana.id, points: 0 })] as const;
+    for (const id of ids) await confirmed(ben, id);
+    await Promise.all([confirmed(cara, ids[0]), confirmed(dan, ids[1])]);
+    const body = await me(ana);
+    expect(body.today.points).toBe(100);
+    expect(body.recent.map((r) => r.bonus).sort()).toEqual([0, 3]);
+  });
+
   it('pays nobody for a sighting from a device', async () => {
     const [ben, cara] = [await student('Ben'), await student('Cara')];
     await env.DB.prepare(
@@ -257,6 +267,31 @@ describe('which day points belong to', () => {
     expect((await me(ben)).today.points).toBe(0);
     expect(await reportPoints(ben)).toBe(10);
   });
+
+  it('does not hold a late report for yesterday to what was earned today', async () => {
+    const [ana, ben] = [await student('Ana'), await student('Ben')];
+    at(MIDNIGHT + HOUR);
+    // Exactly 10 left yesterday, so anything counted from today would cut the award.
+    await addSighting({ userId: ben.id, seenAt: MIDNIGHT - 5 * HOUR, points: 90 });
+    const today = MIDNIGHT + 30 * MIN;
+    const own = await addSighting({ userId: ben.id, seenAt: today });
+    await addConfirmation({ sightingId: own, userId: ana.id, createdAt: today, authorPoints: 5 });
+    const theirs = await addSighting({ userId: ana.id, seenAt: today });
+    await addConfirmation({ sightingId: theirs, userId: ben.id, createdAt: today, points: 2 });
+    expect(await reportPoints(ben, 2 * HOUR)).toBe(10);
+    expect((await me(ben)).today.points).toBe(17);
+  });
+
+  it('leaves a bonus paid at 23:55 out of the next day', async () => {
+    const [ana, ben, cara] = [await student('Ana'), await student('Ben'), await student('Cara')];
+    at(MIDNIGHT - 5 * MIN);
+    const id = await addSighting({ userId: ana.id, seenAt: MIDNIGHT - 10 * MIN });
+    await confirmed(ben, id);
+    await confirmed(cara, id);
+    expect((await me(ana)).today.points).toBe(15);
+    at(MIDNIGHT);
+    expect(await me(ana)).toMatchObject({ points: 15, today: { points: 0 } });
+  });
 });
 
 describe('GET /leaderboard with points from confirming', () => {
@@ -282,6 +317,18 @@ describe('GET /leaderboard with points from confirming', () => {
     expect((await board(ben)).leaders[1]).toEqual({ rank: 2, name: 'Ben S.', level: 1, isYou: true, points: 2 });
     await setHidden(id, true);
     expect((await board(ana)).leaders).toEqual([]);
+  });
+
+  it('does not change when a jeep seen before midnight is reported after it, until the next day', async () => {
+    const [ana, ben] = [await student('Ana'), await student('Ben')];
+    await addSighting({ userId: ana.id, seenAt: MIDNIGHT - 5 * HOUR });
+    at(MIDNIGHT + MIN);
+    const before = await board(ana);
+    expect(before.leaders).toHaveLength(1);
+    expect(await reportPoints(ben, 3 * MIN)).toBe(10);
+    expect(await board(ana)).toEqual(before);
+    at(MIDNIGHT + DAY);
+    expect((await board(ben)).leaders[1]).toEqual({ rank: 2, name: 'Ben S.', level: 1, isYou: true, points: 10 });
   });
 
   it('adds reports, confirmations and bonuses together, and orders by exact points within a level', async () => {

@@ -127,10 +127,10 @@ me.get('/leaderboard', async (c) => {
        SELECT user_id, points FROM sightings WHERE hidden = 0 AND received_at < ?1
        UNION ALL
        SELECT cf.user_id, cf.points FROM confirmations cf JOIN sightings s ON s.id = cf.sighting_id
-       WHERE s.hidden = 0 AND cf.created_at < ?1
+       WHERE s.hidden = 0 AND cf.points > 0 AND cf.created_at < ?1
        UNION ALL
        SELECT s.user_id, cf.author_points FROM confirmations cf JOIN sightings s ON s.id = cf.sighting_id
-       WHERE s.hidden = 0 AND cf.created_at < ?1
+       WHERE s.hidden = 0 AND cf.author_points > 0 AND cf.created_at < ?1
      )
      SELECT u.id, u.name, SUM(e.points) AS points
      FROM earned e JOIN users u ON u.id = e.user_id

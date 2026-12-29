@@ -127,6 +127,7 @@ sightings.post('/sightings/:id/confirm', async (c) => {
   }
 
   // The limits, the bonus and the insert are one statement, so requests at once cannot all be paid.
+  // Confirmations are never deleted, so only one can ever bring a sighting to BACKED_UP_AT.
   // What the confirming student gets must not depend on who reported the sighting: they could then
   // work out that two sightings share a reporter.
   const [, saved] = await c.env.DB.batch<Confirmed>([
@@ -137,7 +138,6 @@ sightings.post('/sightings/:id/confirm', async (c) => {
               THEN 0 ELSE ${cutToConfirmDay(POINTS_PER_CONFIRM, '?2', '?4')} END,
          CASE WHEN s.user_id IS NOT NULL
                AND (SELECT COUNT(*) FROM confirmations WHERE sighting_id = s.id) = ${BACKED_UP_AT - 1}
-               AND NOT EXISTS (SELECT 1 FROM confirmations WHERE sighting_id = s.id AND author_points > 0)
               THEN ${cutToDay(BACKED_UP_POINTS, 's.user_id', '?4')} ELSE 0 END
        FROM sightings s
        WHERE s.id = ?1 AND s.hidden = 0

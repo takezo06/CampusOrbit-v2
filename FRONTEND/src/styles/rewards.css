@@ -165,3 +165,124 @@
     transform: scale(0.6);
   }
 }
+
+/* ==========================================================================
+   MY ACCOUNT
+   ========================================================================== */
+@layer components {
+  /* rewards/LevelCard.jsx sets --progress, 0 to 1. The jeep stands on the end of the bar. */
+  .orbit-level {
+    --jeep: 56px;
+
+    container-type: inline-size;
+  }
+
+  .orbit-level-jeep {
+    width: var(--jeep);
+    margin-bottom: 1px;
+    transform: translateX(calc(var(--progress) * (100cqi - var(--jeep))));
+  }
+
+  .orbit-level-track {
+    position: relative;
+    height: 12px;
+    overflow: hidden;
+    background-color: rgb(255 255 255 / 0.25);
+    border-radius: 9999px;
+  }
+
+  .orbit-level-fill,
+  .orbit-level-flash {
+    position: absolute;
+    inset: 0;
+    background-color: #ffffff;
+    border-radius: 9999px;
+  }
+
+  .orbit-level-fill {
+    transform: translateX(calc((var(--progress) - 1) * 100%));
+  }
+
+  .orbit-level-flash {
+    opacity: 0;
+    animation: orbit-flash 700ms ease-out;
+  }
+
+  @media (forced-colors: active) {
+    .orbit-level-track {
+      forced-color-adjust: none;
+      background-color: Canvas;
+      border: 1px solid CanvasText;
+    }
+
+    .orbit-level-fill {
+      background-color: Highlight;
+    }
+
+    .orbit-level-flash {
+      display: none;
+    }
+  }
+
+  /* rewards/Badges.jsx. A new badge turns over once, from its grey side. */
+  .orbit-medal {
+    position: relative;
+    display: block;
+    width: 72px;
+    height: 72px;
+    transform-style: preserve-3d;
+  }
+
+  .orbit-medal-face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgb(var(--wash));
+    border-radius: 9999px;
+    backface-visibility: hidden;
+  }
+
+  .orbit-medal-earned {
+    color: #ffffff;
+    background-color: rgb(var(--maroon));
+    box-shadow: inset 0 0 0 3px rgb(var(--maroon)), inset 0 0 0 5px rgb(255 255 255 / 0.7);
+  }
+
+  .orbit-medal[data-new='true'] {
+    animation: orbit-turn 900ms 500ms theme('transitionTimingFunction.orbit') both;
+  }
+
+  .orbit-medal[data-new='true'] .orbit-medal-face:first-child {
+    transform: rotateY(180deg);
+  }
+
+  @media (forced-colors: active) {
+    .orbit-medal-face {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-medal[data-new='true'] {
+      animation: orbit-fade 300ms ease-out;
+    }
+  }
+}
+
+@keyframes orbit-flash {
+  from {
+    opacity: 1;
+  }
+}
+
+@keyframes orbit-turn {
+  from {
+    transform: perspective(400px) rotateY(180deg);
+  }
+
+  to {
+    transform: perspective(400px) rotateY(360deg);
+  }
+}

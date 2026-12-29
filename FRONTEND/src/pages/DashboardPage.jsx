@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { POINTS_PER_LEVEL } from '@shared/rules';
+import { BACKED_UP_AT, POINTS_PER_REPORT } from '@shared/rules';
 import { useQuery } from '@tanstack/react-query';
+import { PiCheckCircleFill } from 'react-icons/pi';
 import { Link, Navigate } from 'react-router-dom';
 import { useAccount } from '@/account/useAccount';
 import { api } from '@/lib/api';
@@ -9,6 +10,13 @@ import { plural } from '@/lib/text';
 import { formatDateTime } from '@/lib/time';
 import { discardReport } from '@/reports/outbox';
 import { useOutbox } from '@/reports/useReports';
+import { earnedBadges } from '@/rewards/badges';
+import Badges from '@/rewards/Badges.jsx'; // Without .jsx, Windows and Macs find badges.js instead
+import { countConfirmations, hasMore, seenConfirmationsKey } from '@/rewards/confirmations';
+import LevelCard from '@/rewards/LevelCard';
+import { rankFor } from '@/rewards/ranks';
+import { useLastSeen } from '@/rewards/useLastSeen';
+import { useRewards } from '@/rewards/useRewards';
 import { useTransit } from '@/transit/useTransit';
 import Dialog from '@/ui/Dialog';
 import ErrorMessage, { Problem } from '@/ui/ErrorMessage';
@@ -18,40 +26,39 @@ import Section from '@/ui/Section';
 
 export default function DashboardPage() {
   const { account, isLoaded } = useAccount();
+  const rewards = useRewards();
 
-  if (!isLoaded) return <Page title="My account"><p role="status" className="text-muted">Loading…</p></Page>;
-  if (!account) return <Navigate to="/login" replace />;
+  if (isLoaded && !account) return <Navigate to="/login" replace />;
 
   return (
     <Page title="My account">
-      <div className="orbit-card flex flex-col gap-1">
-        <p className="orbit-h2">{account.user.name}</p>
-        <p className="text-muted">{account.user.email}</p>
-      </div>
-      <Level {...account} />
-      <SavedReports userId={account.user.id} />
-      <RecentReports reports={account.recent} />
-      <Leaderboard />
-      <div className="flex flex-col gap-4 md:items-start">
-        {account.user.isAdmin && <Link to="/admin" className="orbit-btn orbit-btn-secondary">Admin</Link>}
-        <SignOut userId={account.user.id} />
-      </div>
+      {rewards ? <Student key={rewards.account.user.id} {...rewards} /> : <p role="status" className="text-muted">Loading…</p>}
     </Page>
   );
 }
 
-function Level({ level, points, pointsToNextLevel }) {
+/** Everything about one student. Opening it is what marks their points, badges and confirmations as seen. */
+function Student({ account, points, level, pointsToNextLevel }) {
+  const { id, name, email, isAdmin } = account.user;
+  const seen = useLastSeen(`seenRewards:${id}`, { points, badges: earnedBadges(account.badges) });
+  if (seen === undefined) return null;
+
   return (
-    <div data-tour="points" className="orbit-card orbit-maroon flex flex-col gap-3 tabular-nums">
-      <p className="orbit-h3">Level {level} · {points} points</p>
-      <progress
-        value={POINTS_PER_LEVEL - pointsToNextLevel}
-        max={POINTS_PER_LEVEL}
-        aria-label="Progress to the next level"
-        className="h-3 w-full appearance-none [forced-color-adjust:none] forced-colors:border forced-colors:border-[CanvasText] overflow-hidden rounded-full border-0 bg-white/25 [&::-moz-progress-bar]:bg-white [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-white"
-      />
-      <p>{pointsToNextLevel} points to level {level + 1}</p>
-    </div>
+    <>
+      <div className="orbit-card flex flex-col gap-1">
+        <p className="orbit-h2">{name}</p>
+        <p className="text-muted">{email}</p>
+      </div>
+      <LevelCard points={points} level={level} pointsToNextLevel={pointsToNextLevel} seenPoints={seen?.points} />
+      {account.badges && <Badges badges={account.badges} seen={seen?.badges} />}
+      <SavedReports userId={id} />
+      <RecentReports account={account} />
+      <Leaderboard />
+      <div className="flex flex-col gap-4 md:items-start">
+        {isAdmin && <Link to="/admin" className="orbit-btn orbit-btn-secondary">Admin</Link>}
+        <SignOut userId={id} />
+      </div>
+    </>
   );
 }
 
@@ -101,25 +108,57 @@ function SavedReports({ userId }) {
   );
 }
 
-function RecentReports({ reports }) {
+function RecentReports({ account }) {
+  const counts = countConfirmations(account);
+  const seen = useLastSeen(seenConfirmationsKey(account.user.id), counts);
+
   return (
     <Section title="Recent reports">
-      {reports.length === 0 ? (
+      {account.recent.length === 0 ? (
         <div className="orbit-card flex flex-col items-start gap-3">
-          <p>You have not made any reports yet. Each one earns 10 points.</p>
+          <p>You have not made any reports yet. Each one earns {POINTS_PER_REPORT} points.</p>
           <Link to="/report" className="orbit-btn orbit-btn-primary">Report a sighting</Link>
         </div>
       ) : (
         <ul className="orbit-list">
-          {reports.map((report) => (
+          {account.recent.map((report) => (
             <li key={report.id} className="orbit-row flex flex-wrap items-center justify-between gap-2">
               <p className="min-w-0">{report.plateNumber}, {report.stopName}, {formatDateTime(report.seenAt)}</p>
-              <p className="orbit-badge">{report.hidden ? 'Hidden by an admin' : `+${report.points} points`}</p>
+              <div className="flex flex-wrap gap-2 tabular-nums">
+                {report.hidden ? <p className="orbit-badge">Hidden by an admin</p> : (
+                  <>
+                    <BackedUp {...report} seenCount={seen?.[report.id] ?? 0} isNew={hasMore(counts, seen, report.id)} />
+                    <p className="orbit-badge">+{report.points} points</p>
+                  </>
+                )}
+              </div>
             </li>
           ))}
         </ul>
       )}
     </Section>
+  );
+}
+
+/** What other students' confirmations did for a report: always the bonus, and the count only while it is news. Never who. */
+function BackedUp({ bonus, confirmations, seenCount, isNew }) {
+  const isNewBonus = isNew && seenCount < BACKED_UP_AT;
+  return (
+    <>
+      {bonus > 0 && <Mark isNew={isNewBonus}>Backed up +{bonus}</Mark>}
+      {isNew && !(bonus > 0 && isNewBonus) && <Mark isNew>Confirmed by {plural(confirmations, 'student')}</Mark>}
+    </>
+  );
+}
+
+function Mark({ isNew, children }) {
+  if (!isNew) return <p className="orbit-badge">{children}</p>;
+  return (
+    <p className="orbit-badge-fresh orbit-points">
+      <PiCheckCircleFill aria-hidden="true" className="h-4 w-4" />
+      <span className="sr-only">New: </span>
+      {children}
+    </p>
   );
 }
 
@@ -138,7 +177,8 @@ function Leaderboard() {
               {leader.rank}. {leader.name}
               {leader.isYou && ' (you)'}
             </span>
-            <span className="shrink-0 text-muted">{leader.points} points</span>
+            {/* An API from before this version sends no level. */}
+            {leader.level && <span className="shrink-0 text-right text-muted">{rankFor(leader.level).name}, level {leader.level}</span>}
           </li>
         ))}
       </ol>
@@ -156,8 +196,15 @@ function SignOut({ userId }) {
   const { signOut } = useAccount();
   const { waiting } = useOutbox(userId);
   const [askFirst, setAskFirst] = useState(false);
+  // Counted when asking. The words must not change or go while the dialog is leaving.
+  const [askedAbout, setAskedAbout] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+
+  function ask() {
+    setAskedAbout(waiting.length);
+    setAskFirst(true);
+  }
 
   async function doSignOut() {
     setBusy(true);
@@ -177,7 +224,7 @@ function SignOut({ userId }) {
         type="button"
         // Not disabled, because that would drop keyboard focus.
         aria-disabled={busy}
-        onClick={() => !busy && (waiting.length > 0 ? setAskFirst(true) : doSignOut())}
+        onClick={() => !busy && (waiting.length > 0 ? ask() : doSignOut())}
         className="orbit-btn orbit-btn-secondary"
       >
         Sign out
@@ -202,11 +249,10 @@ function SignOut({ userId }) {
           </>
         }
       >
-        {/* A closed dialog stays in the page, so the message is only there while it is being asked. */}
-        {askFirst && (
+        {askedAbout > 0 && (
           <p>
-            {plural(waiting.length, "report hasn't", "reports haven't")} been sent.{' '}
-            {waiting.length === 1 ? 'It' : 'They'} will stay on this phone until you sign in again.
+            {plural(askedAbout, "report hasn't", "reports haven't")} been sent.{' '}
+            {askedAbout === 1 ? 'It' : 'They'} will stay on this phone until you sign in again.
           </p>
         )}
       </Dialog>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { manilaDayStart } from '../src/rules';
+import { manilaDayStart } from '../../SHARED/rules';
 import { addSighting, asAdmin, call, get, signedIn } from './helpers';
 import { env } from 'cloudflare:workers';
 

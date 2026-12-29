@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
-import { POINTS_PER_LEVEL } from '../../../SHARED/rules';
+import { POINTS_PER_LEVEL, manilaDayStart } from '../../../SHARED/rules';
 import type { AppEnv } from '../http';
-import { RECENT_PER_STUDENT, manilaDayStart } from '../rules';
+import { RECENT_PER_STUDENT } from '../rules';
 import { requireUser } from '../session';
 
 type Recent = { id: string; plateNumber: string; stopName: string | null; seenAt: number; points: number; hidden: number };

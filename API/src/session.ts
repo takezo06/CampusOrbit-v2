@@ -1,8 +1,8 @@
 import type { Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { createMiddleware } from 'hono/factory';
+import { DAY_MS } from '../../SHARED/rules';
 import { ApiError, type AppEnv, type User } from './http';
-import { DAY_MS } from './rules';
 
 export const SESSION_COOKIE = 'orbit_session';
 /** Roughly one semester, so losing signal never signs a student out. */

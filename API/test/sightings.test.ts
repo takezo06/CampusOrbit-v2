@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
-import { manilaDayStart } from '../src/rules';
+import { manilaDayStart } from '../../SHARED/rules';
 import { addSighting, call, signedIn } from './helpers';
 
 const MIN = 60_000;

@@ -2,11 +2,15 @@ import { onlineManager } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router-dom';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { writeSaved } from '@/lib/db';
 import { saveAccount, stopSighting, stops, student } from '@/test/fixtures';
 import { fakeServer, renderPage, requests } from '@/test/render';
+import { play } from '@/ui/motion';
 import StopsPage from './StopsPage';
+
+// Without real animations, as in a browser that cannot animate.
+vi.mock('@/ui/motion', async (importOriginal) => ({ ...(await importOriginal()), play: vi.fn(() => null) }));
 
 const MIN = 60_000;
 const [gate, library] = stops;
@@ -22,6 +26,7 @@ const show = (path = '/stops') => renderPage(<><StopsPage /><Address /></>, { pa
 const stopNamed = async (name) => (await screen.findByRole('heading', { level: 2, name })).closest('li');
 const plates = (stop) => within(stop).getAllByRole('heading', { level: 3, hidden: true }).map((heading) => heading.textContent);
 
+beforeEach(() => play.mockReset().mockReturnValue(null));
 afterEach(() => onlineManager.setOnline(true));
 
 it('lists every stop with the newest sighting first and empty stops last', async () => {
@@ -155,4 +160,55 @@ it('says when there are no stops', async () => {
   fakeServer({});
   show();
   await screen.findByText('No stops are in use right now.');
+});
+
+/** Which sightings moved, as [plate, seconds waited]. */
+const followed = () => play.mock.calls.map(([element, , { delay }]) => [element.querySelector('h3').textContent, Number(delay.toFixed(2))]);
+
+it('lets the sightings follow one after another when a stop is opened, and only then', async () => {
+  const user = userEvent.setup();
+  await saveStops([{ ...gate, sightings: numbered(1, 9) }, { ...library, sightings: [stopSighting({ id: 's2' })] }]);
+  fakeServer({});
+  show('/stops?open=2');
+  const summary = (await stopNamed('Gate 1')).querySelector('summary');
+  expect(play).not.toHaveBeenCalled(); // Library was already open in the address
+
+  await user.click(summary);
+  await screen.findByText('?open=2&open=1');
+  expect(followed()).toEqual([
+    ['JEEP1', 0], ['JEEP2', 0.04], ['JEEP3', 0.08], ['JEEP4', 0.12], ['JEEP5', 0.16], ['JEEP6', 0.2], ['JEEP7', 0.24], ['JEEP8', 0.24], ['JEEP9', 0.24],
+  ]);
+
+  play.mockClear();
+  await user.click(summary);
+  await screen.findByText('?open=2');
+  expect(play).not.toHaveBeenCalled();
+});
+
+it('does not hide sightings that still show when a stop is opened again while it folds up', async () => {
+  const user = userEvent.setup();
+  await saveStops([{ ...gate, sightings: numbered(1, 2) }]);
+  fakeServer({});
+  show();
+  const stop = await stopNamed('Gate 1');
+  stop.querySelector('details ul').checkVisibility = () => true;
+  await user.click(stop.querySelector('summary'));
+  await screen.findByText('?open=1');
+  expect(play).not.toHaveBeenCalled();
+});
+
+it('glides a stop to the top when a newer sighting arrives there', async () => {
+  await saveStops([{ ...gate, sightings: [stopSighting()] }, library]);
+  fakeServer({});
+  show();
+  const stop = await stopNamed('Library');
+  // jsdom has no layout, so every stop is 100px tall.
+  vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function offsetTop() {
+    return this.dataset.key ? [...this.parentNode.children].indexOf(this) * 100 : 0;
+  });
+  await act(() => saveStops([{ ...gate, sightings: [stopSighting()] }, library, { ...gate, id: 3, name: 'Basak' }]));
+  await stopNamed('Basak');
+  play.mockClear();
+  await act(() => saveStops([{ ...gate, sightings: [stopSighting()] }, { ...library, sightings: [stopSighting({ id: 's9', seenAt: Date.now() })] }, { ...gate, id: 3, name: 'Basak' }]));
+  await waitFor(() => expect(play).toHaveBeenCalledWith(stop, { transform: ['translate(0px, 100px)', 'none'] }, expect.anything()));
 });

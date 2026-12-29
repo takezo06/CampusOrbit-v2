@@ -37,6 +37,7 @@ The website and the API are separate packages. `SHARED/rules.ts` holds the rules
 | Colours | `FRONTEND/src/index.css`. The maroon is also in `FRONTEND/index.html` and `FRONTEND/vite.config.js` |
 | Font and names of colours | `FRONTEND/tailwind.config.js` |
 | Links in the header, tab bar and footer | `FRONTEND/src/app/useSiteLinks.js` |
+| Team names, roles, bios and links | `FRONTEND/src/pages/team.js` |
 | Buttons, cards and form fields | `FRONTEND/src/index.css` |
 | Website security policy | `FRONTEND/public/_headers` |
 

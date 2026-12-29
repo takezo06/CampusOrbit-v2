@@ -80,6 +80,13 @@
     overflow: hidden;
   }
 
+  /* The photo, and the layer with the jeep. On computers they follow the mouse. */
+  .orbit-board-far,
+  .orbit-board-near {
+    position: absolute;
+    inset: 0;
+  }
+
   .orbit-board-shade {
     background-image: linear-gradient(rgb(var(--maroon) / 0.15), rgb(var(--maroon) / 0.7) 80%);
   }
@@ -247,6 +254,34 @@
     }
   }
 
+  /* BoardingScene.jsx sets --look-x and --look-y. Nearer things move more, away from the mouse. The jeep keeps
+     the height of the road, so its wheels stay on it. */
+  @media (hover: hover) and (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    .orbit-board-far,
+    .orbit-board-ground,
+    .orbit-board-near {
+      transform: translate(calc(var(--look-x, 0) * -1 * var(--far)), calc(var(--look-y, 0) * -1 * var(--rise)));
+      transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    .orbit-board-far {
+      --far: 8px;
+      --rise: 5px;
+
+      inset: -8px; /* So its edges stay out of sight */
+    }
+
+    .orbit-board-ground,
+    .orbit-board-near {
+      --far: 16px;
+      --rise: 9px;
+    }
+
+    .orbit-board-near {
+      --far: 28px;
+    }
+  }
+
   /* Holds the place of Google's button until it is drawn. */
   .orbit-board-button:empty {
     background-color: rgb(255 255 255 / 0.2);
@@ -263,5 +298,73 @@
 @keyframes orbit-settle {
   from {
     transform: scale(1.08);
+  }
+}
+
+/* ==========================================================================
+   AFTER SIGNING IN
+   The scene opens into Home's photo, or into nothing on a page without one. BoardingPage.jsx sets
+   data-boarding for this one page change. These names would only get in the way of the others.
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-boarding] :is(.orbit-board-scene, .orbit-campus) {
+    view-transition-name: orbit-campus;
+  }
+
+  /* The cards overlap the photo, so they need a layer above it. */
+  :root[data-boarding] .orbit-campus-page {
+    view-transition-name: orbit-campus-page;
+  }
+
+  /* Under the tab bar and everything else that floats. Otherwise a layer that is new comes out on top. */
+  :root[data-boarding]::view-transition-group(root),
+  ::view-transition-group(orbit-campus),
+  ::view-transition-group(orbit-campus-page) {
+    z-index: -1;
+  }
+
+  /* shared.css turns the browser's own movement off for everything with a name. */
+  ::view-transition-group(orbit-campus) {
+    animation-name: revert;
+    animation-duration: 600ms;
+    animation-timing-function: theme('transitionTimingFunction.orbit');
+  }
+
+  ::view-transition-old(orbit-campus) {
+    display: block;
+    mix-blend-mode: normal;
+    animation: orbit-open 600ms ease-out both;
+  }
+
+  ::view-transition-new(orbit-campus) {
+    animation: orbit-fade 300ms ease-out both;
+  }
+
+  /* On a page without the photo nothing comes in over the scene, so it makes way at once. */
+  ::view-transition-old(orbit-campus):only-child {
+    animation: orbit-open-away 400ms ease-out both;
+  }
+
+  ::view-transition-new(orbit-campus-page) {
+    animation: orbit-fade 300ms 100ms ease-out both;
+  }
+}
+
+/* Solid until Home's photo covers it, so the page behind does not shine through both. */
+@keyframes orbit-open {
+  50% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes orbit-open-away {
+  to {
+    opacity: 0;
+    transform: scale(1.1);
   }
 }

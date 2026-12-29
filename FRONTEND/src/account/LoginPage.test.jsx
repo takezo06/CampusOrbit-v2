@@ -1,10 +1,16 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
+import PageRoutes from '@/app/PageRoutes';
 import { saveAccount, student } from '@/test/fixtures';
 import { fakeServer, renderPage, requests } from '@/test/render';
 import LoginPage from './LoginPage';
+
+afterEach(() => {
+  delete document.startViewTransition;
+  delete document.documentElement.dataset.boarding;
+});
 
 it('sends a signed-in student straight to the dashboard from the login page', async () => {
   fakeServer({ 'GET /config': { googleClientId: '', devLogin: true }, 'GET /me': student });
@@ -101,4 +107,83 @@ it('shows the wrong-domain error from the server', async () => {
   await user.type(await screen.findByLabelText('Email'), 'sam@gmail.com');
   await user.click(screen.getByRole('button', { name: 'Sign in (development only)' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Please use your @up.edu.ph account.');
+});
+
+/** The app's own page changes, in a browser that takes a picture of the old page first. */
+function renderWithTransitions() {
+  const pictures = [];
+  document.startViewTransition = vi.fn((change) => {
+    pictures.push({
+      jeep: document.querySelector('.orbit-board-jeep')?.dataset.leaving,
+      isBoarding: 'boarding' in document.documentElement.dataset,
+    });
+    queueMicrotask(() => act(change));
+    return { ready: Promise.resolve(), finished: Promise.resolve(), skipTransition: vi.fn() };
+  });
+  renderPage(
+    <main>
+      <PageRoutes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/dashboard" element={<p>Dashboard home</p>} />
+      </PageRoutes>
+    </main>,
+    { path: '/login' },
+  );
+  return pictures;
+}
+
+it('keeps the scene, with the jeep driving off, until the next page takes its place', async () => {
+  let signedIn = false;
+  fakeServer({
+    'GET /config': { googleClientId: '', devLogin: true },
+    'GET /me': () => (signedIn ? student : { user: null }),
+    'POST /auth/dev': () => {
+      signedIn = true;
+      return { ok: true };
+    },
+  });
+  const pictures = renderWithTransitions();
+  await userEvent.type(await screen.findByLabelText('Email'), 'sam@up.edu.ph');
+  await userEvent.click(screen.getByRole('button', { name: 'Sign in (development only)' }));
+  expect(await screen.findByText('Dashboard home')).toBeInTheDocument();
+  expect(pictures).toEqual([{ jeep: 'true', isBoarding: true }]);
+});
+
+it('does not open the scene for a student who was already signed in', async () => {
+  fakeServer({ 'GET /config': { googleClientId: '', devLogin: true }, 'GET /me': student });
+  await saveAccount();
+  const pictures = renderWithTransitions();
+  expect(await screen.findByText('Dashboard home')).toBeInTheDocument();
+  expect(pictures).toEqual([]);
+});
+
+const pointAt = (clientX, clientY) => fireEvent(window, new MouseEvent('pointermove', { clientX, clientY }));
+
+it('lets the scene follow the mouse once per frame, on computers only', async () => {
+  let frames = [];
+  let matching = [];
+  vi.stubGlobal('requestAnimationFrame', (callback) => frames.push(callback));
+  vi.stubGlobal('cancelAnimationFrame', vi.fn());
+  vi.stubGlobal('matchMedia', (query) => ({ matches: matching.some((part) => query.includes(part)) }));
+  const nextFrame = () => frames.splice(0).forEach((callback) => callback());
+  fakeServer({ 'GET /config': { googleClientId: '', devLogin: false } });
+  renderPage(<LoginPage />, { path: '/login' });
+  await screen.findByText("Sign-in isn't set up yet.");
+  const look = () => document.querySelector('.orbit-board-scene').style.getPropertyValue('--look-x');
+
+  frames = [];
+  pointAt(0, 0);
+  expect(frames).toHaveLength(0); // A phone
+
+  matching = ['min-width: 1024px'];
+  pointAt(10, 0);
+  pointAt(window.innerWidth, 0);
+  expect(frames).toHaveLength(1);
+  nextFrame();
+  expect(look()).toBe('1');
+
+  matching = ['min-width: 1024px', 'prefers-reduced-motion'];
+  pointAt(0, 0);
+  nextFrame();
+  expect(look()).toBe('1');
 });

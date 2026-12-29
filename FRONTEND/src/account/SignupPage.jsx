@@ -2,16 +2,11 @@ import { Link, useLocation } from 'react-router-dom';
 import { TOUR_START, useTourSeen } from '@/tour/useTour';
 import BoardingPage from './BoardingPage';
 import SignInForm from './SignInForm';
-import SignedInRedirect from './SignedInRedirect';
-import { useAccount } from './useAccount';
 
 /** For students who have never used the app: try it first, then create an account. */
 export default function SignupPage() {
-  const { account, isLoaded } = useAccount();
   const { search } = useLocation();
   const isTourSeen = useTourSeen();
-
-  if (isLoaded && account) return <SignedInRedirect account={account} />;
 
   return (
     <BoardingPage

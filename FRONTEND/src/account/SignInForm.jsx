@@ -22,7 +22,7 @@ export default function SignInForm({ isNew = false }) {
     queryFn: () => api('/config'),
     staleTime: 60 * 60_000,
   });
-  const { mutate, isPending, error } = useMutation({
+  const { mutate, isPending, isSuccess, error } = useMutation({
     mutationFn: ({ path, body }) => signIn(path, body),
   });
   // Kept stable, because GoogleSignIn sets its button up again whenever this changes.
@@ -55,7 +55,8 @@ export default function SignInForm({ isNew = false }) {
   return (
     <div className="flex flex-col gap-4">
       <section aria-labelledby={titleId} className="orbit-board orbit-maroon">
-        <BoardingScene isLeaving={isPending} />
+        {/* Once signed in the jeep keeps going, so it does not come back just before the next page. */}
+        <BoardingScene isLeaving={isPending || isSuccess} />
         <div className="orbit-board-content">
           <div className="flex flex-col gap-1">
             <h2 id={titleId} className="orbit-h2">{isNew ? 'Create your account' : 'Hop back on'}</h2>

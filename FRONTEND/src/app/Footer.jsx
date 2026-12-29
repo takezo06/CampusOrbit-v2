@@ -73,7 +73,7 @@ function JeepRoad() {
 function Wordmark() {
   return (
     <svg viewBox="0 0 1000 118" aria-hidden="true" className="mt-2 w-full">
-      <text x="0" y="112" textLength="1000" lengthAdjust="spacingAndGlyphs" fontSize="146" fontWeight="800" className="fill-white">
+      <text x="0" y="112" textLength="1000" lengthAdjust="spacingAndGlyphs" fontSize="146" fontWeight="800" className="fill-white forced-colors:fill-[CanvasText]">
         CAMPUSORBIT
       </text>
     </svg>

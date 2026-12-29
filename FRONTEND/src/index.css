@@ -529,6 +529,18 @@
     overflow: visible;
   }
 
+  /* The page behind can turn white, where white shapes need an edge. */
+  @media (forced-colors: active) {
+    .orbit-jeep,
+    .orbit-planet {
+      stroke: CanvasText;
+    }
+
+    .orbit-route > li:not(:last-child)::after {
+      background-color: CanvasText;
+    }
+  }
+
   .orbit-wheel {
     transform: rotate(var(--wheel, 0deg));
     transform-box: fill-box;

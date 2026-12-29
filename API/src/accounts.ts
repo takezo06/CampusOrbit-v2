@@ -1,5 +1,6 @@
 import { EMAIL_DOMAIN } from '../../SHARED/rules';
 import { ApiError } from './http';
+import { deleteSessionsOf } from './session';
 
 /** The email in lower case, or 403 WRONG_DOMAIN when it is not a UP address. */
 export function campusEmail(raw: string): string {
@@ -9,6 +10,21 @@ export function campusEmail(raw: string): string {
 }
 
 export const wrongDomain = () => new ApiError(403, 'WRONG_DOMAIN', `Please use your @${EMAIL_DOMAIN} account.`);
+
+/**
+ * Forgets who a student was and signs them out everywhere. Their sightings and confirmations stay for everyone
+ * else. The notes go, because students write those themselves and may have named someone.
+ */
+export async function eraseUser(db: D1Database, userId: string, now: number): Promise<void> {
+  await db.batch([
+    db.prepare(
+      `UPDATE users SET google_sub = NULL, email = id || '@deleted.invalid', name = 'Deleted student', deleted_at = ?2
+       WHERE id = ?1`,
+    ).bind(userId, now),
+    db.prepare("UPDATE sightings SET note = '' WHERE user_id = ?").bind(userId),
+    deleteSessionsOf(db, userId),
+  ]);
+}
 
 export type Profile = { sub: string | null; email: string; name: string | null };
 

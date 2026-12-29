@@ -68,6 +68,12 @@ The Stops page lists every stop, with the most recently visited first. Open a st
 
 Admins can add vehicles and stops, switch them on or off, hide sightings and suspend students. Vehicles and stops are switched off, never deleted, so past sightings stay intact.
 
+## Privacy and legal pages
+
+The Privacy Policy, Cookie Policy and Terms of Use are linked in the footer. The Terms and the Privacy Policy are also linked below the sign-in button. They describe what the code really does, so a change to what is stored needs a change there too. The words are in `FRONTEND/src/legal/`.
+
+**Delete my account**, at the end of My account, erases a student's name, email, Google ID and notes, signs them out everywhere and clears their data from that phone. Their past sightings and confirmations stay without a name, so nobody else's sightings or points change. Signing in again starts a new account.
+
 ## Not built yet
 
 - **Live tracking** with ESP32 devices. The database already has room for it.

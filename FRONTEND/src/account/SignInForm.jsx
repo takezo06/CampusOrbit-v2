@@ -1,6 +1,7 @@
 import { useCallback, useId, useState } from 'react';
 import { EMAIL_DOMAIN } from '@shared/rules';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { queryKeys } from '@/lib/queryKeys';
 import ErrorMessage from '@/ui/ErrorMessage';
@@ -8,6 +9,8 @@ import Field from '@/ui/Field';
 import BoardingScene from './BoardingScene';
 import GoogleSignIn from './GoogleSignIn';
 import { useAccount } from './useAccount';
+
+const linkClass = 'font-semibold underline underline-offset-4';
 
 /** Whether the account was downloaded. signIn does not say so, because the student is signed in either way. */
 function hasAccount(client) {
@@ -79,6 +82,11 @@ export default function SignInForm({ isNew = false }) {
           <div inert={isPending} className={`orbit-board-action transition-opacity duration-200 ${isPending ? 'opacity-40' : ''}`}>
             {action}
           </div>
+          {/* On both pages, because the same button creates the account the first time. */}
+          <p className="text-balance text-sm">
+            By continuing, you agree to the <Link to="/terms" className={linkClass}>Terms of Use</Link> and
+            the <Link to="/privacy" className={linkClass}>Privacy Policy</Link>.
+          </p>
           <p role="status" className="font-semibold empty:hidden">{isPending && 'Signing you in…'}</p>
           {/* Problems are normally maroon, which cannot be read here. */}
           <div className="empty:hidden [&_p]:text-white"><ErrorMessage error={error} /></div>

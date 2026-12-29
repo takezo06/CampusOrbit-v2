@@ -4,7 +4,7 @@ import { db, readSaved } from '@/lib/db';
 import { queryKeys } from '@/lib/queryKeys';
 import { useSaved } from '@/lib/useSaved';
 import { dropCountedAwards } from '@/rewards/awards';
-import { ACCOUNT_KEY, forgetAccount, saveAccount } from './savedAccount';
+import { ACCOUNT_KEY, forgetAccount, forgetStudent, saveAccount } from './savedAccount';
 
 /**
  * Saves the account and drops the points it now includes, in one step so that no total counts them twice or not at all.
@@ -60,6 +60,13 @@ export function useAccount() {
       await api('/auth/sign-out', { method: 'POST' });
       await client.cancelQueries({ queryKey: queryKeys.account });
       await forgetAccount();
+      client.removeQueries({ queryKey: queryKeys.private });
+    },
+    /** Deletes the account on the server, then everything about the student on this phone. Throws ApiError when offline. */
+    deleteAccount: async (userId) => {
+      await api('/me', { method: 'DELETE' });
+      await client.cancelQueries({ queryKey: queryKeys.account });
+      await forgetStudent(userId);
       client.removeQueries({ queryKey: queryKeys.private });
     },
   };

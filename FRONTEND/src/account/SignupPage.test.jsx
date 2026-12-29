@@ -46,6 +46,8 @@ it('offers the tour first, and the account first once the tour was seen', async 
   const { unmount } = renderPage(routes(), { path: '/signup' });
   expect(await screen.findByRole('link', { name: 'Show me how it works' })).toHaveAttribute('href', '/?tour=1');
   expect(screen.getByText('@up.edu.ph')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Terms of Use' })).toHaveAttribute('href', '/terms');
+  expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy');
   unmount();
 
   await writeSaved('tourSeen', true);

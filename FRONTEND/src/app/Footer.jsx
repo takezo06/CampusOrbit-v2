@@ -8,7 +8,7 @@ import { SOURCE_URL, useSiteLinks } from './useSiteLinks';
 const linkClass = 'flex min-h-11 min-w-11 items-center gap-2 text-sm font-medium underline-offset-4 hover:underline';
 
 export default function Footer() {
-  const { report, about, privacy, admin } = useSiteLinks();
+  const { report, about, privacy, cookies, terms, admin } = useSiteLinks();
   const isReporting = useLocation().pathname === report.to;
 
   return (
@@ -28,12 +28,13 @@ export default function Footer() {
           <div className="flex items-center gap-3">
             <img src={upLogo} alt="" width="48" height="48" loading="lazy" className="h-12 w-12 shrink-0" />
             <p className="text-sm">
-              A student project at UP Mindanao, by Jed, Zach and Josh.
+              A student project at UP Mindanao, by Jed, Zach and Josh.{' '}
+              <span className="lg:block">Not an official UP service.</span>
             </p>
           </div>
           {/* The space keeps the last link clear of the floating help button, until the screen is wide enough for both. */}
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 pr-14 min-[1200px]:pr-0">
-            {[about, privacy, admin].filter(Boolean).map((link) => (
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 pr-14 lg:shrink-0 min-[1200px]:pr-0">
+            {[about, privacy, cookies, terms, admin].filter(Boolean).map((link) => (
               <Link key={link.to} to={link.to} className={linkClass}>{link.label}</Link>
             ))}
             <a href={SOURCE_URL} target="_blank" rel="noreferrer" className={linkClass}>

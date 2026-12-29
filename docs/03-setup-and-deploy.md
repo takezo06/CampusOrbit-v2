@@ -56,7 +56,10 @@ Use the address it prints: if the name is taken, Cloudflare adds extra character
 - [ ] Check the stop order and add each stop's map location.
 - [ ] On an Android phone: install the app, turn on airplane mode, reopen it, save a report, reconnect, and check that it arrives.
 - [ ] Repeat on an iPhone, including Google sign-in **from the installed app**. Installed iPhone apps can treat pop-up windows differently, so this needs a real device.
-- [ ] Tell students what is stored. The Privacy page covers this.
+- [ ] Check that `CONTACT_EMAIL` in `FRONTEND/src/legal/contact.js` is an inbox someone reads. The legal pages show it to everyone.
+- [ ] Tell students what is stored. The Privacy Policy covers this.
+- [ ] Ask a lawyer or the UP data protection officer to read the three legal pages, and whether the project must register with the National Privacy Commission.
+- [ ] Get the university's permission to use the UP Mindanao seal, or remove it.
 
 ## Updating later
 
@@ -71,4 +74,4 @@ cd API
 npx wrangler d1 export campusorbit --remote --output backup.sql
 ```
 
-The file contains names and emails, so keep it private and out of the repository.
+The file contains names and emails, so keep it private and out of the repository. Delete old copies: they still hold students who have deleted their account.

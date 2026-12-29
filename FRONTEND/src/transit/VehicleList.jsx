@@ -1,8 +1,10 @@
-import { useId } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { OLD_AFTER_MS } from '@shared/rules';
 import { PiCaretDownBold } from 'react-icons/pi';
 import { Link } from 'react-router-dom';
 import { formatClock, formatDateTime } from '@/lib/time';
+import { play } from '@/ui/motion';
+import { useReorder } from '@/ui/useReorder';
 import AgeBadge from './AgeBadge';
 import ConfirmButton from './ConfirmButton';
 import Confirmations from './Confirmations';
@@ -10,32 +12,52 @@ import TransitGate from './TransitGate';
 
 const lastSeen = (vehicle) => vehicle.sightings[0]?.seenAt ?? 0;
 
-/** The newest sighting comes first. When all are old, a card above them says so. */
-export default function VehicleList() {
+/** A card with a newer sighting counts as a new one, so it slides in while the others move aside. */
+const cardKey = (vehicle) => vehicle.sightings[0]?.id ?? `vehicle-${vehicle.id}`;
+
+/** The newest sighting comes first. When all are old, a card above them says so. isArriving: the cards come in one by one */
+export default function VehicleList({ isArriving = false }) {
+  return <TransitGate>{(transit) => <Cards {...transit} isArriving={isArriving} />}</TransitGate>;
+}
+
+function Cards({ vehicles, stopName, now, isArriving }) {
+  const list = useRef(null);
+  const sorted = vehicles.toSorted((a, b) => lastSeen(b) - lastSeen(a));
+  const isOld = (vehicle) => now - lastSeen(vehicle) >= OLD_AFTER_MS;
+  const isNothingRecent = isOld(sorted[0]);
+  useReorder(list, [...(isNothingRecent ? ['nothing-recent'] : []), ...sorted.map(cardKey)]);
+
+  useLayoutEffect(() => {
+    if (!isArriving) return;
+    // The card inside each item, because useReorder moves the item itself.
+    [...list.current.children].forEach(({ firstElementChild: card }, index) => {
+      const options = { duration: 0.6, delay: 0.09 * Math.min(index, 5) };
+      play(card, { transform: ['translateY(28px)', 'none'], opacity: [0, 1] }, options)?.finished.then(() => {
+        // Otherwise the card would no longer give under a finger.
+        card.style.transform = '';
+        card.style.opacity = '';
+      });
+    });
+  }, [isArriving]);
+
   return (
-    <TransitGate>
-      {({ vehicles, stopName, now }) => {
-        const [newest, ...others] = vehicles.toSorted((a, b) => lastSeen(b) - lastSeen(a));
-        const isOld = (vehicle) => now - lastSeen(vehicle) >= OLD_AFTER_MS;
-        return (
-          <ul className="grid list-none items-start gap-4 p-0 md:grid-cols-2">
-            {isOld(newest) && <NothingRecent />}
-            {[newest, ...others].map((vehicle) => (
-              <VehicleCard key={vehicle.id} vehicle={vehicle} stopName={stopName} now={now} isOld={isOld(vehicle)} />
-            ))}
-          </ul>
-        );
-      }}
-    </TransitGate>
+    <ul ref={list} className="grid list-none items-start gap-4 p-0 md:grid-cols-2">
+      {isNothingRecent && <NothingRecent />}
+      {sorted.map((vehicle) => (
+        <VehicleCard key={vehicle.id} vehicle={vehicle} stopName={stopName} now={now} isOld={isOld(vehicle)} />
+      ))}
+    </ul>
   );
 }
 
 function NothingRecent() {
   return (
-    <li className="orbit-card flex flex-col items-start gap-3 md:col-span-2">
-      <h3 className="orbit-h2">No recent sightings</h3>
-      <p className="text-muted">Nobody has reported a jeep in the last {OLD_AFTER_MS / 60_000} minutes. If you see one, let others know.</p>
-      <Link to="/report" className="orbit-btn orbit-btn-primary">Report a sighting</Link>
+    <li data-key="nothing-recent" className="md:col-span-2">
+      <div className="orbit-card flex flex-col items-start gap-3">
+        <h3 className="orbit-h2">No recent sightings</h3>
+        <p className="text-muted">Nobody has reported a jeep in the last {OLD_AFTER_MS / 60_000} minutes. If you see one, let others know.</p>
+        <Link to="/report" className="orbit-btn orbit-btn-primary">Report a sighting</Link>
+      </div>
     </li>
   );
 }
@@ -43,39 +65,55 @@ function NothingRecent() {
 function VehicleCard({ vehicle, stopName, now, isOld }) {
   const plateId = useId();
   const [latest, ...earlier] = vehicle.sightings;
+  const badge = usePulse(lastSeen(vehicle));
 
   return (
-    <li data-tour="sighting" className="orbit-card orbit-press flex min-w-0 flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <h3 className={isOld ? 'orbit-h2 text-muted' : 'orbit-stop'}>{latest ? stopName(latest.stopId) : 'No sightings yet'}</h3>
-          {latest && <span data-tour="age" className="inline-flex"><AgeBadge seenAt={latest.seenAt} now={now} /></span>}
+    <li data-key={cardKey(vehicle)} data-tour="sighting" className="min-w-0">
+      <div className="orbit-card orbit-press flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <h3 className={isOld ? 'orbit-h2 text-muted' : 'orbit-stop'}>{latest ? stopName(latest.stopId) : 'No sightings yet'}</h3>
+            {latest && <span data-tour="age" className="inline-flex"><AgeBadge ref={badge} seenAt={latest.seenAt} now={now} /></span>}
+          </div>
+          <p className="tabular-nums text-muted">
+            <span id={plateId}>{vehicle.plateNumber}</span>, body no. {vehicle.bodyNumber}
+            {latest && <>. Seen at {formatClock(latest.seenAt)}.</>}
+          </p>
         </div>
-        <p className="tabular-nums text-muted">
-          <span id={plateId}>{vehicle.plateNumber}</span>, body no. {vehicle.bodyNumber}
-          {latest && <>. Seen at {formatClock(latest.seenAt)}.</>}
-        </p>
+
+        {latest && <LatestSighting sighting={latest} isOld={isOld} describedBy={plateId} />}
+
+        {earlier.length > 0 && (
+          <details className="orbit-details group -mb-3 text-muted open:mb-0">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl font-semibold text-accent [&::-webkit-details-marker]:hidden">
+              Earlier sightings
+              <PiCaretDownBold aria-hidden="true" className="h-5 w-5 shrink-0 transition-transform duration-300 ease-orbit group-open:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <ul className="flex list-none flex-col gap-2 p-0 tabular-nums">
+              {earlier.map((sighting) => (
+                <li key={sighting.id}>
+                  {stopName(sighting.stopId)}, {formatDateTime(sighting.seenAt)}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </div>
-
-      {latest && <LatestSighting sighting={latest} isOld={isOld} describedBy={plateId} />}
-
-      {earlier.length > 0 && (
-        <details className="orbit-details group -mb-3 text-muted open:mb-0">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl font-semibold text-accent [&::-webkit-details-marker]:hidden">
-            Earlier sightings
-            <PiCaretDownBold aria-hidden="true" className="h-5 w-5 shrink-0 transition-transform duration-300 ease-orbit group-open:rotate-180 motion-reduce:transition-none" />
-          </summary>
-          <ul className="flex list-none flex-col gap-2 p-0 tabular-nums">
-            {earlier.map((sighting) => (
-              <li key={sighting.id}>
-                {stopName(sighting.stopId)}, {formatDateTime(sighting.seenAt)}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
     </li>
   );
+}
+
+/** A ref for the age badge, which swells once when this card gets a newer sighting than it had. */
+function usePulse(seenAt) {
+  const badge = useRef(null);
+  const shown = useRef(seenAt);
+
+  useEffect(() => {
+    if (seenAt > shown.current) play(badge.current, { transform: ['scale(1)', 'scale(1.15)', 'scale(1)'] }, { duration: 0.7, delay: 0.3 });
+    shown.current = seenAt;
+  }, [seenAt]);
+
+  return badge;
 }
 
 function LatestSighting({ sighting, isOld, describedBy }) {

@@ -1,13 +1,49 @@
 /* The sign-in and sign-up scene, and Home with its photo. */
 @layer components {
-  /* Clear over the top of the photo, then solid enough for white text from where the heading starts. */
-  .orbit-hero-shade {
+  /* Home. Everything follows from the width of the photo, so the crop is the same on every screen: it starts just
+     above the roof, and the heading stands below the Oblation's feet. The arch is in the middle of the photo. */
+  .orbit-campus {
+    --photo: max(100vw, 500px + 65vw);
+    --room: min(0.235 * var(--photo), 46vh); /* Above the heading. Less on a phone on its side */
+  }
+
+  .orbit-campus-photo {
+    position: absolute;
+    top: calc(-0.1485 * var(--photo));
+    left: 50%;
+    z-index: -10;
+    width: var(--photo);
+    margin-left: calc(-0.5 * var(--photo));
+  }
+
+  /* Clear over the building. Solid enough for white text from the heading down, whatever is behind it, and
+     all maroon before the photo ends. */
+  .orbit-campus-shade {
     background-image: linear-gradient(
-      rgb(var(--maroon)),
-      rgb(var(--maroon) / 0.1) 22%,
-      rgb(var(--maroon) / 0.82) 45%,
-      rgb(var(--maroon)) 80%
+      rgb(var(--maroon) / 0.55),
+      rgb(var(--maroon) / 0) calc(0.3 * var(--room)),
+      rgb(var(--maroon) / 0) calc(0.7 * var(--room)),
+      rgb(var(--maroon) / 0.7) var(--room),
+      rgb(var(--maroon)) calc(var(--room) + 0.1 * var(--photo))
     );
+  }
+
+  /* Slower than the page, as if it were further away. By 40rem it is out of sight on every screen. */
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .orbit-campus-photo {
+        animation: orbit-far linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 40rem;
+      }
+    }
+  }
+
+  /* The photo comes to rest from slightly closer. */
+  @media (prefers-reduced-motion: no-preference) {
+    .orbit-settle {
+      animation: orbit-settle 1800ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
   }
 
   /* account/SignInForm.jsx: the panel around Google's button, and the scene above it in BoardingScene.jsx. */
@@ -215,5 +251,17 @@
   .orbit-board-button:empty {
     background-color: rgb(255 255 255 / 0.2);
     border-radius: 9999px;
+  }
+}
+
+@keyframes orbit-far {
+  to {
+    transform: translateY(12rem);
+  }
+}
+
+@keyframes orbit-settle {
+  from {
+    transform: scale(1.08);
   }
 }

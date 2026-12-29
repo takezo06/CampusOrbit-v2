@@ -11,10 +11,10 @@ import { rankFor } from './ranks';
 
 /** Pages with a form that must not be covered. The scene waits for the next page. */
 const WAIT_ON = ['report', 'admin', 'login', 'signup'];
-/** Lets a page change finish first, so that closing the scene returns the focus to the new page. */
+/** Lets a page change finish first, so that closing the scene returns the focus to the new page. Also how often it tries. */
 const OPEN_AFTER_MS = 600;
-/** Keys that move around or are held for another key. Escape closes a dialog by itself. */
-const OTHER_KEYS = ['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'Escape'];
+/** Keys that move around, are held for another key, or belong to the browser or the device. */
+const OTHER_KEYS = /^(Tab|Shift|Control|Alt|AltGraph|Meta|CapsLock|F\d+|Audio.*|Media.*|Unidentified)$/;
 
 const celebratedKey = (userId) => `celebrated:${userId}`;
 
@@ -22,7 +22,20 @@ const celebratedKey = (userId) => `celebrated:${userId}`;
 const readLevel = () =>
   db.transaction('r', db.saved, async () => {
     const account = await readSaved(ACCOUNT_KEY);
-    return account && { userId: account.user.id, level: account.level, celebrated: await readSaved(celebratedKey(account.user.id)) };
+    if (!account) return null;
+    const { user, level, today } = account;
+    // An account saved before the update may be old. Its level is no place to start from.
+    return { userId: user.id, level, canStart: Boolean(today), celebrated: await readSaved(celebratedKey(user.id)) };
+  });
+
+const isHigherRank = (level, celebrated) => celebrated !== undefined && rankFor(level).level > rankFor(celebrated).level;
+
+/** Marks a new rank as celebrated. False when another tab was first, so the scene opens in only one. */
+const claim = (userId, level) =>
+  db.transaction('rw', db.saved, async () => {
+    if (!isHigherRank(level, await readSaved(celebratedKey(userId)))) return false;
+    await writeSaved(celebratedKey(userId), level);
+    return true;
   });
 
 /** The full-screen scene for a new rank. Layout mounts it on every page while a student is signed in. */
@@ -32,15 +45,15 @@ export default function RankScene() {
 }
 
 /** celebrated: the highest level this phone has celebrated for the student, or undefined the first time. */
-function Scene({ userId, level, celebrated }) {
+function Scene({ userId, level, canStart, celebrated }) {
   const titleId = useId();
   const dialog = useRef(null);
   const [shownLevel, setShownLevel] = useState(level);
   const [wasOpened, setWasOpened] = useState(false);
   const mayOpen = !WAIT_ON.includes(pageOf(useLocation()));
   const isOpen = wasOpened && mayOpen;
-  const isNewRank = celebrated !== undefined && rankFor(level).level > rankFor(celebrated).level;
-  const isQuietLevel = !isNewRank && !(celebrated >= level);
+  const isNewRank = isHigherRank(level, celebrated);
+  const isQuietLevel = celebrated === undefined ? canStart : !isNewRank && level > celebrated;
 
   useEffect(() => {
     if (isQuietLevel) writeSaved(celebratedKey(userId), level);
@@ -48,12 +61,14 @@ function Scene({ userId, level, celebrated }) {
 
   useEffect(() => {
     if (!isNewRank || !mayOpen) return undefined;
-    const timer = setTimeout(() => {
+    const timer = setInterval(async () => {
+      // Not where nobody sees it, and not over a question that is still open.
+      if (document.visibilityState !== 'visible' || document.querySelector('dialog[open]')) return;
+      if (!(await claim(userId, level))) return;
       setShownLevel(level);
       setWasOpened(true);
-      writeSaved(celebratedKey(userId), level);
     }, OPEN_AFTER_MS);
-    return () => clearTimeout(timer);
+    return () => clearInterval(timer);
   }, [isNewRank, mayOpen, userId, level]);
 
   useEffect(() => {
@@ -64,16 +79,23 @@ function Scene({ userId, level, celebrated }) {
     if (!isOpen) dialog.current.close();
   }, [isOpen]);
 
+  // On the window and before anything else, so that a tour tip behind the scene does not close with it.
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || OTHER_KEYS.test(event.key)) return;
+      event.preventDefault(); // Enter would otherwise also press what gets the focus back
+      event.stopPropagation();
+      if (!event.repeat) setWasOpened(false); // A key held since before the scene is not an answer to it
+    };
+    window.addEventListener('keydown', onKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
+  }, [isOpen]);
+
   const close = () => setWasOpened(false);
 
-  function onKeyDown(event) {
-    if (OTHER_KEYS.includes(event.key)) return;
-    event.preventDefault(); // Enter would otherwise also press what gets the focus back
-    close();
-  }
-
   return (
-    <dialog ref={dialog} aria-labelledby={titleId} onClick={close} onKeyDown={onKeyDown} onClose={close} className="orbit-rank">
+    <dialog ref={dialog} aria-labelledby={titleId} onClick={close} onClose={close} className="orbit-rank">
       <div aria-hidden="true" className="orbit-rank-scene">
         <img src={heroImage} alt="" width="1600" height="800" className="orbit-rank-photo" />
         <div className="orbit-rank-shade" />

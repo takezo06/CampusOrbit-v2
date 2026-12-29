@@ -1,9 +1,9 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, Route, Routes } from 'react-router-dom';
-import { expect, it, vi } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import { db, readSaved, writeSaved } from '@/lib/db';
-import { saveAccount, savedReport, student } from '@/test/fixtures';
+import { oldStudent, saveAccount, savedReport, student } from '@/test/fixtures';
 import { renderPage } from '@/test/render';
 import RankScene from './RankScene';
 
@@ -19,8 +19,11 @@ const app = (path = '/') => renderPage(
   { path },
 );
 const scene = (name = /Suki/) => screen.findByRole('dialog', { name });
-/** Longer than the scene waits before it opens. */
-const wait = () => act(() => new Promise((resolve) => { setTimeout(resolve, 800); }));
+/** Longer than the scene waits before it opens. Not with act, which would hold back what React does until the end. */
+function wait() {
+  const end = Date.now() + 1200;
+  return waitFor(() => expect(Date.now()).toBeGreaterThan(end), { timeout: 3000 });
+}
 
 it('opens once for a new rank, and never again for it', async () => {
   await writeSaved('celebrated:u1', 1);
@@ -52,6 +55,78 @@ it('starts silently at the level a student already has, and stays silent for a l
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   await saveAccount(atLevel(5));
   await scene(/Barker/);
+});
+
+it('does not celebrate the level a student had before the update', async () => {
+  await saveAccount({ ...oldStudent, level: 1 });
+  app();
+  await wait();
+  expect(await readSaved('celebrated:u1')).toBeUndefined();
+  await saveAccount(atLevel(2));
+  await waitFor(async () => expect(await readSaved('celebrated:u1')).toBe(2));
+  await wait();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+it('waits until another dialog has closed', async () => {
+  await writeSaved('celebrated:u1', 1);
+  await saveAccount(atLevel(2));
+  app();
+  const other = document.createElement('dialog');
+  document.body.append(other);
+  onTestFinished(() => other.remove());
+  other.showModal();
+  await wait();
+  expect(screen.queryByRole('dialog', { name: /Suki/ })).not.toBeInTheDocument();
+  expect(await readSaved('celebrated:u1')).toBe(1);
+  other.close();
+  await scene();
+});
+
+it('opens in only one of two tabs', async () => {
+  await writeSaved('celebrated:u1', 1);
+  await saveAccount(atLevel(2));
+  app();
+  app();
+  await wait();
+  expect(screen.getAllByRole('dialog', { name: /Suki/ })).toHaveLength(1);
+});
+
+it('stays closed in a tab that nobody is looking at', async () => {
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  await writeSaved('celebrated:u1', 1);
+  await saveAccount(atLevel(2));
+  app();
+  await wait();
+  expect(await readSaved('celebrated:u1')).toBe(1);
+  visibility.mockReturnValue('visible');
+  await scene();
+});
+
+it('leaves shortcuts, function keys and held keys alone', async () => {
+  await writeSaved('celebrated:u1', 1);
+  await saveAccount(atLevel(2));
+  app();
+  await scene();
+  const button = screen.getByRole('button', { name: 'Continue' });
+  for (const init of [{ key: 'r', ctrlKey: true }, { key: 'r', metaKey: true }, { key: 'ArrowLeft', altKey: true }, { key: 'F5' }]) {
+    expect(fireEvent.keyDown(button, init)).toBe(true); // Not prevented, so the browser still acts on it
+  }
+  fireEvent.keyDown(button, { key: 'x', repeat: true });
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
+it('keeps Escape to itself, so a tour tip behind it stays open', async () => {
+  const onPage = vi.fn();
+  document.addEventListener('keydown', onPage);
+  onTestFinished(() => document.removeEventListener('keydown', onPage));
+  await writeSaved('celebrated:u1', 1);
+  await saveAccount(atLevel(2));
+  app();
+  await scene();
+  await userEvent.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(onPage).not.toHaveBeenCalled();
 });
 
 it('waits until the server has counted the points', async () => {

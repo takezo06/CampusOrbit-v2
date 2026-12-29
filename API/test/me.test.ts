@@ -63,25 +63,25 @@ describe('GET /leaderboard', () => {
     expect((await call('/api/leaderboard')).status).toBe(401);
   });
 
-  it('shares ranks on ties, shortens names, and marks you', async () => {
+  it('gives everyone their own place even on ties, shortens names, and shows points only to you', async () => {
     const ana = await signedIn('ana@up.edu.ph', 'Ana Reyes Cruz');
     const ben = await signedIn('ben@up.edu.ph', 'Ben Santos');
     const cara = await signedIn('cara@up.edu.ph', 'Cara Dela Cruz');
     const dan = await signedIn('dan@up.edu.ph', 'Dan Ong');
     const ghost = await signedIn('ghost@up.edu.ph', 'Ghost Hidden');
-    await addSighting({ userId: ana.id, points: 50, seenAt: yesterday() });
+    await addSighting({ userId: ana.id, points: 150, seenAt: yesterday() });
     await addSighting({ userId: ben.id, points: 30, seenAt: yesterday() });
     await addSighting({ userId: cara.id, points: 30, seenAt: yesterday() });
-    await addSighting({ userId: dan.id, points: 10, seenAt: yesterday() });
+    await addSighting({ userId: dan.id, points: 30, seenAt: yesterday() });
     await addSighting({ userId: ghost.id, points: 10, hidden: 1, seenAt: yesterday() });
 
     const res = await call('/api/leaderboard', { cookie: dan.cookie });
     expect(await res.json()).toEqual({
       leaders: [
-        { rank: 1, name: 'Ana C.', points: 50, isYou: false },
-        { rank: 2, name: 'Ben S.', points: 30, isYou: false },
-        { rank: 2, name: 'Cara C.', points: 30, isYou: false },
-        { rank: 4, name: 'Dan O.', points: 10, isYou: true },
+        { rank: 1, name: 'Ana C.', level: 2, isYou: false },
+        { rank: 2, name: 'Ben S.', level: 1, isYou: false },
+        { rank: 3, name: 'Cara C.', level: 1, isYou: false },
+        { rank: 4, name: 'Dan O.', level: 1, isYou: true, points: 30 },
       ],
     });
   });

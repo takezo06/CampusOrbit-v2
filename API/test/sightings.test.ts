@@ -210,9 +210,9 @@ describe('POST /sightings/:id/confirm', () => {
     const b = await signedIn('b@up.edu.ph');
     const sid = await addSighting({ userId: author.id, seenAt: Date.now() - MIN });
     const path = `/api/sightings/${sid}/confirm`;
-    expect(await (await call(path, { method: 'POST', cookie: a.cookie })).json()).toEqual({ confirmations: 1 });
-    expect(await (await call(path, { method: 'POST', cookie: a.cookie })).json()).toEqual({ confirmations: 1 });
-    expect(await (await call(path, { method: 'POST', cookie: b.cookie })).json()).toEqual({ confirmations: 2 });
+    expect(await (await call(path, { method: 'POST', cookie: a.cookie })).json()).toEqual({ confirmations: 1, points: 2 });
+    expect(await (await call(path, { method: 'POST', cookie: a.cookie })).json()).toEqual({ confirmations: 1, points: 2 });
+    expect(await (await call(path, { method: 'POST', cookie: b.cookie })).json()).toEqual({ confirmations: 2, points: 2 });
   });
 
   it('refuses the author, guests, old sightings, hidden and unknown ids', async () => {

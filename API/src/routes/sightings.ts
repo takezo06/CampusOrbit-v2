@@ -1,7 +1,10 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
-import { COOLDOWN_MS, DAILY_POINTS_CAP, DAY_MS, NOTE_MAX, OLD_AFTER_MS, POINTS_PER_REPORT, manilaDayStart } from '../../../SHARED/rules';
+import {
+  BACKED_UP_AT, BACKED_UP_POINTS, COOLDOWN_MS, DAY_MS, NOTE_MAX, OLD_AFTER_MS, POINTS_PER_CONFIRM, POINTS_PER_REPORT, manilaDayStart,
+} from '../../../SHARED/rules';
 import { ApiError, notFound, readBody, type AppEnv } from '../http';
+import { cutToConfirmDay, cutToDay } from '../points';
 import { LATE_AFTER_MS, LATE_PER_DAY, MAX_REPORT_AGE_MS, MIN_GAP_MS } from '../rules';
 import { requireUser } from '../session';
 
@@ -69,17 +72,15 @@ sightings.post('/sightings', async (c) => {
   const inserted = await c.env.DB.prepare(
     `INSERT INTO sightings (id, source, user_id, vehicle_id, stop_id, note, seen_at, received_at, points)
      SELECT ?1, 'student', ?2, ?3, ?4, ?5, ?6, ?7,
-       CASE WHEN (SELECT COALESCE(SUM(points), 0) FROM sightings
-                  WHERE user_id = ?2 AND seen_at >= ?8 AND seen_at < ?8 + ${DAY_MS}) + ?9 <= ?10
-            THEN ?9 ELSE 0 END
+       ${cutToDay(POINTS_PER_REPORT, '?2', '?8')}
      WHERE NOT EXISTS (SELECT 1 FROM sightings
-                       WHERE user_id = ?2 AND seen_at > ?6 - ?11 AND seen_at < ?6 + ?11)
+                       WHERE user_id = ?2 AND seen_at > ?6 - ?9 AND seen_at < ?6 + ?9)
        AND (?7 - ?6 <= ${LATE_AFTER_MS} OR (${lateCount}) < ${LATE_PER_DAY})
      ON CONFLICT (id) DO NOTHING
      RETURNING points`,
   ).bind(
     body.id, user.id, body.vehicleId, body.stopId, body.note, seenAt, receivedAt,
-    manilaDayStart(seenAt), POINTS_PER_REPORT, DAILY_POINTS_CAP, MIN_GAP_MS,
+    manilaDayStart(seenAt), MIN_GAP_MS,
   ).first<{ points: number }>();
 
   if (inserted) return c.json({ id: body.id, seenAt, points: inserted.points }, 201);
@@ -95,22 +96,58 @@ sightings.post('/sightings', async (c) => {
   throw new ApiError(409, 'COOLDOWN', `You can report once every ${COOLDOWN_MS / 60_000} minutes.`);
 });
 
+type Confirmed = { confirmations: number; points: number };
+
+/** What a student who already confirmed a sighting is told: its count now, and the points they got then. */
+const findConfirmed = (db: D1Database, sightingId: string, userId: string) =>
+  db.prepare(
+    `SELECT (SELECT COUNT(*) FROM confirmations WHERE sighting_id = ?1) AS confirmations, points
+     FROM confirmations WHERE sighting_id = ?1 AND user_id = ?2`,
+  ).bind(sightingId, userId);
+
 sightings.post('/sightings/:id/confirm', async (c) => {
   const user = requireUser(c);
   const id = c.req.param('id');
-  const sighting = await c.env.DB.prepare('SELECT user_id, seen_at FROM sightings WHERE id = ? AND hidden = 0')
-    .bind(id).first<{ user_id: string | null; seen_at: number }>();
+  const now = Date.now();
+
+  // The repeat check comes first, so a confirmation that was accepted once still gets its answer
+  // when the sighting has become old or hidden since.
+  const [existing, found] = await c.env.DB.batch<unknown>([
+    findConfirmed(c.env.DB, id, user.id),
+    c.env.DB.prepare('SELECT user_id AS userId, seen_at AS seenAt FROM sightings WHERE id = ? AND hidden = 0').bind(id),
+  ]);
+  const repeat = existing?.results[0] as Confirmed | undefined;
+  if (repeat) return c.json(repeat);
+
+  const sighting = found?.results[0] as { userId: string | null; seenAt: number } | undefined;
   if (!sighting) throw notFound();
-  if (sighting.user_id === user.id) throw new ApiError(409, 'OWN_SIGHTING', 'You cannot confirm your own sighting.');
-  if (Date.now() - sighting.seen_at > OLD_AFTER_MS) {
+  if (sighting.userId === user.id) throw new ApiError(409, 'OWN_SIGHTING', 'You cannot confirm your own sighting.');
+  if (now - sighting.seenAt > OLD_AFTER_MS) {
     throw new ApiError(422, 'TOO_OLD', 'This sighting is too old to confirm.');
   }
 
-  const [, count] = await c.env.DB.batch<{ n: number }>([
+  // The limits, the bonus and the insert are one statement, so requests at once cannot all be paid.
+  // Confirmations are never deleted, so only one can ever bring a sighting to BACKED_UP_AT.
+  // What the confirming student gets must not depend on who reported the sighting: they could then
+  // work out that two sightings share a reporter.
+  const [, saved] = await c.env.DB.batch<Confirmed>([
     c.env.DB.prepare(
-      'INSERT INTO confirmations (sighting_id, user_id, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
-    ).bind(id, user.id, Date.now()),
-    c.env.DB.prepare('SELECT COUNT(*) AS n FROM confirmations WHERE sighting_id = ?').bind(id),
+      `INSERT INTO confirmations (sighting_id, user_id, created_at, points, author_points)
+       SELECT s.id, ?2, ?3,
+         CASE WHEN EXISTS (SELECT 1 FROM confirmations WHERE user_id = ?2 AND created_at > ?3 - ${COOLDOWN_MS} AND points > 0)
+              THEN 0 ELSE ${cutToConfirmDay(POINTS_PER_CONFIRM, '?2', '?4')} END,
+         CASE WHEN s.user_id IS NOT NULL
+               AND (SELECT COUNT(*) FROM confirmations WHERE sighting_id = s.id) = ${BACKED_UP_AT - 1}
+              THEN ${cutToDay(BACKED_UP_POINTS, 's.user_id', '?4')} ELSE 0 END
+       FROM sightings s
+       WHERE s.id = ?1 AND s.hidden = 0
+       ON CONFLICT DO NOTHING`,
+    ).bind(id, user.id, now, manilaDayStart(now)),
+    // Also answers a copy of this request that got here first.
+    findConfirmed(c.env.DB, id, user.id),
   ]);
-  return c.json({ confirmations: count?.results[0]?.n ?? 0 });
+  const confirmed = saved?.results[0];
+  // Hidden between the check and the insert.
+  if (!confirmed) throw notFound();
+  return c.json(confirmed);
 });

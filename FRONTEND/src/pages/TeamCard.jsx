@@ -8,32 +8,33 @@ const SOCIALS = [
   { key: 'github', label: 'GitHub', Icon: FaGithub },
 ];
 
-export default function TeamCard({ photo, facePosition, name, role, bio, socials }) {
+/** A poster: the photo fades into the maroon card, with the name across it. */
+export default function TeamCard({ photo, posterPosition = 'object-top', name, role, bio, socials }) {
   return (
-    <article className="orbit-card flex h-full flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-4">
-        <img src={photo} alt="" width="80" height="80" loading="lazy" className={`h-20 w-20 shrink-0 rounded-full object-cover ${facePosition}`} />
-        <div className="min-w-[8rem] flex-1">
-          <h3 className="orbit-h3">{name}</h3>
-          <p className="text-muted">{role}</p>
-        </div>
+    <article className="orbit-poster orbit-maroon">
+      <div className="orbit-poster-photo">
+        <img src={photo} alt="" width="480" height="600" loading="lazy" className={posterPosition} />
       </div>
-      <p className="max-w-prose">{bio}</p>
-      <ul className="mt-auto flex list-none flex-wrap gap-2 p-0">
-        {SOCIALS.filter(({ key }) => socials[key]).map(({ key, label, Icon }) => (
-          <li key={key}>
-            <a
-              href={socials[key]}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={`${name} on ${label}`}
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-wash text-accent hover:bg-maroon hover:text-white"
-            >
-              <Icon aria-hidden="true" className="h-6 w-6" />
-            </a>
-          </li>
-        ))}
-      </ul>
+      <div className="orbit-poster-text">
+        <h3 className="orbit-hero">{name}</h3>
+        <p className="font-semibold">{role}</p>
+        <p className="max-w-prose pt-2">{bio}</p>
+        <ul className="mt-auto flex list-none flex-wrap gap-2 p-0 pt-4">
+          {SOCIALS.filter(({ key }) => socials[key]).map(({ key, label, Icon }) => (
+            <li key={key}>
+              <a
+                href={socials[key]}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`${name} on ${label}`}
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 hover:bg-white hover:text-maroon"
+              >
+                <Icon aria-hidden="true" className="h-6 w-6" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </article>
   );
 }

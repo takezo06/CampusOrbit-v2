@@ -59,9 +59,9 @@ export default function AboutPage() {
         </Section>
 
         <Section title="The team">
-          <ul className="grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2">
+          <ul className="orbit-team">
             {TEAM.map((member) => (
-              <li key={member.name} className="min-w-0 md:first:col-span-2">
+              <li key={member.name} className="min-w-0">
                 <TeamCard {...member} />
               </li>
             ))}

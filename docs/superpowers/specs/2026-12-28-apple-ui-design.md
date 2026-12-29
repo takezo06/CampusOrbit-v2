@@ -10,14 +10,14 @@ Every CampusOrbit screen, including admin, moves to one shared set of colours, s
 
 | Part | Rule |
 |---|---|
-| Maroon | Main buttons, selected items and the photo banner. Everything else is white or grey. |
+| Maroon | Main buttons, selected items, the photo banner, the footer and the team posters on About. Everything else is white or grey. |
 | Green | Only for a fresh sighting or a confirmation |
 | Spacing | 4, 8, 12, 16, 24, 32 and 48 px |
 | Corners | 12 px for controls, 20 px for cards, fully round for small icons and badges |
 | Text | Each device's own font, with one style each for page titles, section titles, card titles and body text |
 | Buttons | Main, secondary and quiet. All are at least 44 px tall. |
 | Header and tab bar | Translucent, or solid when the device asks for less transparency |
-| Motion | Short press and pop-up movement only. Reduced to simple fades when the device asks for less motion. Two exceptions, added on 2026-12-29: the spinning planet on About and the jeep that drives across the footer when it is scrolled into view. Both stay still when the device asks for less motion. |
+| Motion | Short press and pop-up movement only. Reduced to simple fades when the device asks for less motion. Exceptions, added on 2026-12-29: the spinning planet on About and the jeep that drives across the footer when it is scrolled into view. The team posters also lift a little under a mouse. All stay still when the device asks for less motion. |
 
 | Colour | Light | Dark |
 |---|---|---|

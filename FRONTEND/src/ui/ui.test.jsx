@@ -85,6 +85,24 @@ describe('Dialog', () => {
   });
 });
 
+describe('where a Dialog comes from', () => {
+  const dialog = (open) => <Dialog open={open} title="Sure?" onClose={() => {}} actions={<button type="button">Cancel</button>} />;
+
+  it('is the button that opened it, and never the button from last time', () => {
+    const { rerender } = render(<><button type="button">Ask</button>{dialog(false)}</>);
+    const setOpen = (open) => rerender(<><button type="button">Ask</button>{dialog(open)}</>);
+    screen.getByRole('button', { name: 'Ask' }).focus();
+    setOpen(true);
+    const element = screen.getByRole('dialog');
+    expect(element.style.transformOrigin).not.toBe('');
+    setOpen(false);
+
+    document.activeElement.blur(); // As in Safari, which does not focus a clicked button
+    setOpen(true);
+    expect(element.style.transformOrigin).toBe('');
+  });
+});
+
 describe('theme', () => {
   function ThemeName() {
     const { theme, toggle } = useTheme();

@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { POINTS_PER_REPORT } from '@shared/rules';
 import { PiCheckBold } from 'react-icons/pi';
+import { flyPoints, placeOf } from '@/rewards/flyPoints';
+import Points from '@/rewards/Points';
 import { useTransit } from '@/transit/useTransit';
 import { focusHeading } from '@/ui/focusHeading';
 import { UNDO_MS, undoLeft, undoReport } from './outbox';
@@ -12,6 +15,8 @@ export default function ReportPill({ userId }) {
   const send = useSendReports();
   const [endedId, setEndedId] = useState('');
   const pill = useRef(null);
+  const message = useRef(null);
+  const flownId = useRef('');
 
   // Only one report can be undone at a time, because of the wait between reports.
   const newest = waiting[0];
@@ -19,6 +24,9 @@ export default function ReportPill({ userId }) {
   const id = held?.id;
   const left = held ? undoLeft(held) : 0;
   const isShown = left > 0;
+  // A report saved by an older version has no promise with it.
+  const points = held?.points ?? POINTS_PER_REPORT;
+  const wasJustMade = left > UNDO_MS - 1000; // And not found on the phone when the app was opened again
 
   useEffect(() => {
     if (!id) return undefined;
@@ -37,11 +45,18 @@ export default function ReportPill({ userId }) {
     if (isShown) pill.current.focus({ preventScroll: true });
   }, [id, isShown]);
 
+  useEffect(() => {
+    if (!wasJustMade || points === 0 || flownId.current === id) return;
+    flownId.current = id;
+    flyPoints(points, placeOf(message.current));
+  }, [id, points, wasJustMade]);
+
   if (!isShown) return null;
 
   async function undo() {
+    const place = placeOf(message.current); // Gone once the report is
     focusHeading();
-    await undoReport(id);
+    if ((await undoReport(id)) && points > 0) flyPoints(points, place, { isBack: true });
   }
 
   return (
@@ -65,8 +80,9 @@ export default function ReportPill({ userId }) {
         </svg>
         <PiCheckBold aria-hidden="true" className="h-5 w-5" />
       </span>
-      <p className="min-w-0 flex-1 leading-tight">
-        <span className="block font-semibold">Sighting reported</span>
+      <p ref={message} className="min-w-0 flex-1 leading-tight">
+        <span className="block font-semibold">Sighting reported</span>{' '}
+        {points > 0 ? <Points earned={points} className="block text-sm" /> : <span className="block text-sm">Daily points reached</span>}{' '}
         {isOffline && <span className="block text-sm">It will be sent when you have signal.</span>}
       </p>
       <button type="button" onClick={undo} className="orbit-btn orbit-btn-quiet !rounded-full">Undo</button>

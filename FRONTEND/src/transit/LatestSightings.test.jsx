@@ -1,11 +1,26 @@
 import { onlineManager } from '@tanstack/react-query';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { saveAccount, saveTransit, sighting, student, transit, vehicle } from '@/test/fixtures';
-import { fakeServer, renderPage, requests } from '@/test/render';
+import { fakeServer, renderPage } from '@/test/render';
+import { play } from '@/ui/motion';
 import RefreshButton from './RefreshButton';
 import VehicleList from './VehicleList';
+
+vi.mock('@/ui/motion', () => ({ play: vi.fn(() => null), prefersReducedMotion: () => false }));
+
+beforeEach(() => {
+  play.mockClear();
+});
+
+/** The stop names of the cards that moved, in order, and of those whose age badge did. Movement outside the list is left out. */
+const moved = () => {
+  const inList = play.mock.calls.filter(([element]) => element.closest('li'));
+  const stopOf = ([element]) => within(element.closest('li')).getAllByRole('heading')[0].textContent;
+  const isBadge = ([element]) => element.querySelector('time') && !element.querySelector('h3');
+  return { cards: inList.filter((call) => !isBadge(call)).map(stopOf), badges: inList.filter(isBadge).map(stopOf) };
+};
 
 const LatestSightings = () => <><RefreshButton /><VehicleList /></>;
 
@@ -68,40 +83,6 @@ it('lists earlier sightings under a disclosure', async () => {
   expect(await screen.findByText(/^Library, /)).toBeInTheDocument();
 });
 
-it('confirms a sighting once and shows Confirmed', async () => {
-  await saveTransit();
-  await saveAccount();
-  const fetch = fakeServer({ 'GET /me': student, 'POST /sightings/s1/confirm': { confirmations: 1 } });
-  renderPage(<LatestSightings />);
-  const button = await screen.findByRole('button', { name: 'I see it too' });
-  await userEvent.click(button);
-  const confirmed = await screen.findByRole('button', { name: 'Confirmed' });
-  expect(confirmed).toHaveFocus();
-  await userEvent.click(confirmed);
-  expect(requests(fetch, 'POST /sightings/s1/confirm')).toHaveLength(1);
-});
-
-it('offers to confirm again when a newer sighting arrives', async () => {
-  await saveTransit();
-  await saveAccount();
-  fakeServer({ 'GET /me': student, 'POST /sightings/s1/confirm': { confirmations: 1 } });
-  renderPage(<LatestSightings />);
-  await userEvent.click(await screen.findByRole('button', { name: 'I see it too' }));
-  await screen.findByRole('button', { name: 'Confirmed' });
-  await saveTransit([vehicle({ sightings: [sighting({ id: 's2' }), sighting()] })]);
-  await screen.findByRole('button', { name: 'I see it too' });
-});
-
-it("does not offer to confirm a student's own report", async () => {
-  const author = { ...student, recent: [{ id: 's1', plateNumber: 'VFK307', stopName: 'Gate 1', seenAt: Date.now(), points: 10, hidden: false }] };
-  await saveTransit([vehicle(), vehicle({ id: 2, sightings: [sighting({ id: 's2' })] })]);
-  await saveAccount(author);
-  fakeServer({ 'GET /me': author });
-  renderPage(<LatestSightings />);
-  // Only the other vehicle's sighting can be confirmed.
-  expect(await screen.findAllByRole('button', { name: 'I see it too' })).toHaveLength(1);
-});
-
 it('says that a refresh finished', async () => {
   await saveTransit();
   fakeServer({ 'GET /transit': transit() });
@@ -147,4 +128,63 @@ it('says when every sighting is old, and asks for a report', async () => {
   renderPage(<LatestSightings />);
   const card = (await screen.findByRole('heading', { name: 'No recent sightings' })).closest('li');
   expect(within(card).getByRole('link', { name: 'Report a sighting' })).toHaveAttribute('href', '/report');
+});
+
+it('moves nothing when a refresh brings nothing new', async () => {
+  const same = [vehicle(), vehicle({ id: 2, sightings: [sighting({ id: 's2', stopId: 2, seenAt: Date.now() - 120_000 })] })];
+  await saveTransit(same, 5);
+  fakeServer({ 'GET /transit': transit([same[0], { ...same[1], sightings: [{ ...same[1].sightings[0], confirmations: 3 }] }]) });
+  renderPage(<LatestSightings />);
+  await screen.findByText('Confirmed by 3 students');
+  await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+  await screen.findByText('Sightings refreshed.');
+  expect(moved()).toEqual({ cards: [], badges: [] });
+});
+
+it('slides in a new sighting and marks its age once', async () => {
+  const first = sighting({ seenAt: Date.now() - 10 * 60_000 });
+  const second = sighting({ id: 's2', stopId: 2, seenAt: Date.now() - 5 * 60_000 });
+  const newest = sighting({ id: 's3', stopId: 1 });
+  await saveTransit([vehicle({ sightings: [first] }), vehicle({ id: 2, sightings: [second] })], 5);
+  renderPage(<LatestSightings />);
+  await screen.findByRole('heading', { name: 'Library' });
+
+  await saveTransit([vehicle({ sightings: [newest, first] }), vehicle({ id: 2, sightings: [second] })]);
+  await waitFor(() => expect(moved()).toEqual({ cards: ['Gate 1'], badges: ['Gate 1'] }));
+  expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['Gate 1', 'Library']);
+});
+
+it('does not mark an older sighting as new when the newest one is taken away', async () => {
+  const older = sighting({ id: 's2', stopId: 2, seenAt: Date.now() - 5 * 60_000 });
+  await saveTransit([vehicle({ sightings: [sighting(), older] })], 5);
+  renderPage(<LatestSightings />);
+  await screen.findByRole('heading', { name: 'Gate 1' });
+  await saveTransit([vehicle({ sightings: [older] })]);
+  await screen.findByRole('heading', { name: 'Library' });
+  expect(moved()).toEqual({ cards: [], badges: [] });
+
+  // One newer than what is shown is new, even if it is older than the one taken away.
+  await saveTransit([vehicle({ sightings: [sighting({ id: 's3', seenAt: Date.now() - 2 * 60_000 }), older] })]);
+  await waitFor(() => expect(moved()).toEqual({ cards: ['Gate 1'], badges: ['Gate 1'] }));
+});
+
+it('brings in the newest card first when Home opens, and only the first time', async () => {
+  const older = vehicle({ sightings: [sighting({ seenAt: Date.now() - 10 * 60_000 })] });
+  await saveTransit([older, vehicle({ id: 2, sightings: [sighting({ id: 's2', stopId: 2 })] })]);
+  fakeServer({});
+  vi.resetModules(); // As when the app has just been opened
+  const { default: HomePage } = await import('@/pages/HomePage');
+  const { play } = await import('@/ui/motion');
+  const { unmount } = renderPage(<HomePage />);
+  await screen.findByRole('heading', { name: 'Library' });
+  expect(play.mock.calls.map(([card]) => within(card).getAllByRole('heading')[0].textContent)).toEqual(['Library', 'Gate 1']);
+  const [newest, next] = play.mock.calls.map(([, , { delay }]) => delay);
+  expect(newest).toBe(0);
+  expect(next).toBeGreaterThan(0);
+
+  unmount();
+  play.mockClear();
+  renderPage(<HomePage />);
+  await screen.findByRole('heading', { name: 'Library' });
+  expect(play).not.toHaveBeenCalled();
 });

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { EMAIL_DOMAIN, NOTE_MAX } from '@shared/rules';
+import { COOLDOWN_MS, EMAIL_DOMAIN, NOTE_MAX } from '@shared/rules';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAccount } from '@/account/useAccount';
 import { useNow } from '@/lib/useNow';
@@ -9,6 +9,8 @@ import { useTransit } from '@/transit/useTransit';
 import ChoiceGroup from '@/ui/ChoiceGroup';
 import ErrorMessage from '@/ui/ErrorMessage';
 import Field from '@/ui/Field';
+import Jeep from '@/ui/Jeep';
+import { prefersReducedMotion } from '@/ui/motion';
 import Page from '@/ui/Page';
 import { report, useCooldown } from './useReports';
 
@@ -41,13 +43,7 @@ function GuestInvite() {
 
 function StudentReport({ userId }) {
   const waitMs = useCooldown(userId);
-  return (
-    <ReportForm
-      onReport={(details) => report({ userId, ...details })}
-      submitLabel={waitMs > 0 ? `You can report again in ${formatCountdown(waitMs)}` : 'Report sighting'}
-      disabled={waitMs > 0}
-    />
-  );
+  return <ReportForm onReport={(details) => report({ userId, ...details })} submitLabel="Report sighting" waitMs={waitMs} />;
 }
 
 /** The real form for guests, but the report only stays on this page. Nothing is saved or sent. */
@@ -103,8 +99,11 @@ function formatCountdown(ms) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-/** onReport({ vehicleId, stopId, note }) may throw, and the form then shows why and keeps its answers. */
-function ReportForm({ onReport, submitLabel, disabled = false }) {
+/**
+ * onReport({ vehicleId, stopId, note }) may throw, and the form then shows why and keeps its answers.
+ * waitMs: how long until this student can report again
+ */
+function ReportForm({ onReport, submitLabel, waitMs = 0 }) {
   const { vehicles, stops } = useTransit();
 
   const [vehicleChoice, setVehicleChoice] = useState('');
@@ -113,8 +112,10 @@ function ReportForm({ onReport, submitLabel, disabled = false }) {
   const [problems, setProblems] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [sentCount, setSentCount] = useState(0);
   const vehicleField = useRef(null);
   const stopField = useRef(null);
+  const sendButton = useRef(null);
 
   // A choice that has since left the list shows as nothing chosen, so it must not be sent.
   const listed = (list, choice) => (list.some((item) => String(item.id) === choice) ? choice : '');
@@ -132,8 +133,11 @@ function ReportForm({ onReport, submitLabel, disabled = false }) {
     if (found.vehicle) return vehicleField.current.focus();
     if (found.stop) return stopField.current.focus();
 
+    // ReportPill is about to cover the end of the screen. rewards.css says how much room it needs.
+    sendButton.current.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     setBusy(true);
     setError(null);
+    setSentCount((count) => count + 1);
     try {
       await onReport({ vehicleId: Number(vehicleId), stopId: Number(stopId), note });
       setVehicleChoice('');
@@ -192,8 +196,9 @@ function ReportForm({ onReport, submitLabel, disabled = false }) {
               hint={`${note.length} of ${NOTE_MAX} characters`}
             />
 
-            <button type="submit" disabled={disabled || busy} className="orbit-btn orbit-btn-primary tabular-nums md:self-start">
-              {submitLabel}
+            <button ref={sendButton} type="submit" disabled={waitMs > 0 || busy} className="orbit-send orbit-btn orbit-btn-primary tabular-nums md:self-start">
+              {(waitMs > 0 || busy) && <SendScene key={sentCount} label={submitLabel} waitMs={waitMs} isDriving={sentCount > 0} />}
+              <span className="relative">{waitMs > 0 ? `You can report again in ${formatCountdown(waitMs)}` : submitLabel}</span>
             </button>
           </form>
         )}
@@ -201,5 +206,23 @@ function ReportForm({ onReport, submitLabel, disabled = false }) {
 
       <ErrorMessage error={error} />
     </div>
+  );
+}
+
+/**
+ * Inside the button while it cannot be used. The jeep drives off with the old look of the button and leaves the
+ * wait behind it, which then fills up. A page that is opened during the wait has only the filling.
+ */
+function SendScene({ label, waitMs, isDriving }) {
+  return (
+    <span aria-hidden="true" className="orbit-send-scene">
+      <span className="orbit-send-wait" style={{ transform: `scaleX(${waitMs > 0 ? 1 - waitMs / COOLDOWN_MS : 0})` }} />
+      {isDriving && (
+        <>
+          <span className="orbit-send-label">{label}</span>
+          <span className="orbit-send-jeep"><Jeep className="w-full" /></span>
+        </>
+      )}
+    </span>
   );
 }

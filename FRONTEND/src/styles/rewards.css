@@ -1,0 +1,471 @@
+/* Reporting, confirming, points, ranks and badges. */
+@layer components {
+  .orbit-pill {
+    position: fixed;
+    inset-inline: 16px;
+    bottom: calc(var(--tab-bar) + var(--update-message, 0px) + 12px);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 24rem;
+    margin-inline: auto;
+    padding: 8px;
+    border-radius: 2rem;
+    animation: orbit-rise 350ms theme('transitionTimingFunction.orbit');
+  }
+
+  /* More solid than other bars, so the small green words stay readable over the maroon footer. */
+  .orbit-pill.orbit-bar {
+    background-color: rgb(var(--card) / 0.92);
+  }
+
+  /* Beside the slim column of the Report page, so it does not cover the button and its jeep. */
+  @media (min-width: 1280px) {
+    .orbit-pill {
+      right: calc(50% + 17rem);
+      left: auto;
+      width: 21rem;
+    }
+  }
+
+  .orbit-countdown {
+    animation: orbit-countdown linear forwards;
+  }
+
+  /* rewards/Points.jsx, and news on My account. A little bounce, because points land. */
+  .orbit-points {
+    transform-origin: 0 50%;
+    animation: orbit-land 400ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  }
+
+  /* rewards/flyPoints.js puts this over the page and moves it. */
+  .orbit-coin {
+    position: fixed;
+    z-index: 60;
+    pointer-events: none;
+  }
+
+  .orbit-coin span {
+    position: absolute;
+    padding: 6px 12px;
+    font-size: 1.125rem;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: #ffffff;
+    background-color: rgb(var(--maroon));
+    border-radius: 9999px;
+    box-shadow: 0 0 0 2px #ffffff, 0 6px 16px rgb(0 0 0 / 0.24);
+    transform: translate(-50%, -50%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-pill,
+    .orbit-points {
+      animation-name: orbit-fade;
+      animation-timing-function: ease-out;
+    }
+  }
+}
+
+/* ==========================================================================
+   REPORT BUTTON
+   ReportPage.jsx, SendScene. The jeep and the edge of the old label move together,
+   so it looks as if the jeep pulls it away.
+   ========================================================================== */
+@layer components {
+  .orbit-send {
+    position: relative;
+    scroll-margin-bottom: 72px; /* .orbit-pill, on top of the page's own scroll-padding */
+  }
+
+  .orbit-send:disabled {
+    color: rgb(var(--ink)); /* Grey is too faint on the part that is filled */
+  }
+
+  .orbit-send-scene {
+    --jeep: 72px;
+    --drive: 1100ms cubic-bezier(0.5, 0, 0.7, 0.6) both;
+
+    position: absolute;
+    inset: -1px; /* Over the button's border */
+    overflow: hidden;
+    border-radius: 12px;
+    container-type: size;
+  }
+
+  .orbit-send-wait,
+  .orbit-send-label {
+    position: absolute;
+    inset: 0;
+  }
+
+  .orbit-send-wait {
+    background-color: rgb(var(--line));
+    transform-origin: 0 50%;
+    transition: transform 1s linear; /* As often as the countdown changes */
+  }
+
+  .orbit-send-label {
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    background-color: rgb(var(--maroon));
+    animation: orbit-send-label var(--drive);
+  }
+
+  .orbit-send-jeep {
+    position: absolute;
+    bottom: 2px;
+    left: 0;
+    z-index: 2;
+    width: var(--jeep);
+    animation: orbit-send-jeep var(--drive);
+  }
+
+  .orbit-send-jeep .orbit-wheel {
+    animation: orbit-send-wheel var(--drive);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-send-label,
+    .orbit-send-jeep {
+      display: none;
+    }
+
+    .orbit-send-wait {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .orbit-send-scene {
+      display: none;
+    }
+  }
+}
+
+@keyframes orbit-send-label {
+  from {
+    clip-path: inset(0 0 0 calc(var(--jeep) / -2));
+  }
+
+  to {
+    clip-path: inset(0 0 0 calc(100% + var(--jeep) / 2));
+  }
+}
+
+@keyframes orbit-send-jeep {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(100cqi);
+  }
+}
+
+@keyframes orbit-send-wheel {
+  to {
+    transform: rotate(1440deg);
+  }
+}
+
+@keyframes orbit-land {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* ==========================================================================
+   MY ACCOUNT
+   ========================================================================== */
+@layer components {
+  /* rewards/LevelCard.jsx sets --progress, 0 to 1. The jeep stands on the end of the bar. */
+  .orbit-level {
+    --jeep: 56px;
+
+    container-type: inline-size;
+  }
+
+  .orbit-level-jeep {
+    width: var(--jeep);
+    margin-bottom: 1px;
+    transform: translateX(calc(var(--progress) * (100cqi - var(--jeep))));
+  }
+
+  .orbit-level-track {
+    position: relative;
+    height: 12px;
+    overflow: hidden;
+    background-color: rgb(255 255 255 / 0.25);
+    border-radius: 9999px;
+  }
+
+  .orbit-level-fill,
+  .orbit-level-flash {
+    position: absolute;
+    inset: 0;
+    background-color: #ffffff;
+    border-radius: 9999px;
+  }
+
+  .orbit-level-fill {
+    transform: translateX(calc((var(--progress) - 1) * 100%));
+  }
+
+  .orbit-level-flash {
+    opacity: 0;
+    animation: orbit-flash 700ms ease-out;
+  }
+
+  @media (forced-colors: active) {
+    .orbit-level-track {
+      forced-color-adjust: none;
+      background-color: Canvas;
+      border: 1px solid CanvasText;
+    }
+
+    .orbit-level-fill {
+      background-color: Highlight;
+    }
+
+    .orbit-level-flash {
+      display: none;
+    }
+  }
+
+  /* rewards/Badges.jsx. A new badge turns over once, from its grey side. */
+  .orbit-medal {
+    position: relative;
+    display: block;
+    width: 72px;
+    height: 72px;
+    transform-style: preserve-3d;
+  }
+
+  .orbit-medal-face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgb(var(--wash));
+    border-radius: 9999px;
+    backface-visibility: hidden;
+  }
+
+  .orbit-medal-earned {
+    color: #ffffff;
+    background-color: rgb(var(--maroon));
+    box-shadow: inset 0 0 0 3px rgb(var(--maroon)), inset 0 0 0 5px rgb(255 255 255 / 0.7);
+  }
+
+  .orbit-medal[data-new='true'] {
+    animation: orbit-turn 900ms 500ms theme('transitionTimingFunction.orbit') both;
+  }
+
+  .orbit-medal[data-new='true'] .orbit-medal-face:first-child {
+    transform: rotateY(180deg);
+  }
+
+  @media (forced-colors: active) {
+    .orbit-medal-face {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-medal[data-new='true'] {
+      animation: orbit-fade 300ms ease-out;
+    }
+  }
+}
+
+@keyframes orbit-flash {
+  from {
+    opacity: 1;
+  }
+}
+
+@keyframes orbit-turn {
+  from {
+    transform: perspective(400px) rotateY(180deg);
+  }
+
+  to {
+    transform: perspective(400px) rotateY(360deg);
+  }
+}
+
+/* ==========================================================================
+   NEW RANK
+   rewards/RankScene.jsx. The photo above, the maroon ground below, and the jeep where they meet.
+   The movements start each time the dialog opens, because a closed dialog is not displayed.
+   ========================================================================== */
+@layer components {
+  .orbit-rank {
+    --radius: 900px; /* Of the road, which is the top of a circle far wider than the screen */
+    --road: 52%; /* Where the top of the road is, from the top of the screen */
+    --jeep: 200px;
+
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    color: #ffffff;
+    background-color: rgb(var(--maroon));
+    border: 0;
+    transition: opacity 250ms ease-out, display 250ms allow-discrete, overlay 250ms allow-discrete;
+  }
+
+  .orbit-rank:not([open]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @starting-style {
+    .orbit-rank[open] {
+      opacity: 0;
+    }
+  }
+
+  .orbit-rank :focus-visible {
+    outline-color: #ffffff;
+  }
+
+  .orbit-rank-scene {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .orbit-rank-photo,
+  .orbit-rank-shade {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: calc(var(--road) + max(80px, 11vw)); /* Down to where the road leaves the screen at the sides */
+  }
+
+  .orbit-rank-photo {
+    object-fit: cover;
+    object-position: 50% 60%;
+    animation: orbit-rank-settle 1800ms theme('transitionTimingFunction.orbit') both;
+  }
+
+  .orbit-rank-shade {
+    background-image: linear-gradient(rgb(var(--maroon) / 0.2), rgb(var(--maroon) / 0.05) 50%, rgb(var(--maroon) / 0.6));
+  }
+
+  .orbit-rank-ground {
+    position: absolute;
+    top: var(--road);
+    left: calc(50% - var(--radius));
+    width: calc(2 * var(--radius));
+    height: calc(2 * var(--radius));
+    background-color: rgb(var(--maroon));
+    border: 2px dashed rgb(255 255 255 / 0.5);
+    border-radius: 9999px;
+  }
+
+  /* Turns around the centre of that circle, so it follows the road. */
+  .orbit-rank-jeep {
+    position: absolute;
+    bottom: calc(100% - var(--road) - 1px);
+    left: calc(50% - var(--jeep) / 2);
+    width: var(--jeep);
+    transform-origin: 50% calc(100% + var(--radius));
+    animation: orbit-arrive 1600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .orbit-rank-jeep .orbit-wheel {
+    animation: orbit-arrive-wheel 1600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .orbit-rank-text {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    max-width: 40rem;
+    min-height: 100%;
+    margin-inline: auto;
+    padding: calc(52dvh + 56px) 24px max(32px, env(safe-area-inset-bottom));
+    text-align: center;
+  }
+
+  .orbit-rank-text > * {
+    animation: orbit-rise 600ms 700ms theme('transitionTimingFunction.orbit') backwards;
+  }
+
+  .orbit-rank-text > :last-child {
+    margin-top: auto;
+  }
+
+  .orbit-rank-name {
+    display: block;
+    font-size: clamp(3.25rem, 2rem + 6vw, 6.5rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+  }
+
+  @media (min-width: 768px) {
+    .orbit-rank {
+      --radius: max(2400px, 125vw);
+      --jeep: clamp(280px, 26vw, 420px);
+    }
+
+    .orbit-rank-photo {
+      object-position: 50% 100%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-rank-photo,
+    .orbit-rank-jeep,
+    .orbit-rank-jeep .orbit-wheel,
+    .orbit-rank-text > * {
+      animation: none;
+    }
+  }
+}
+
+/* index.css keeps a strip free for the page's scrollbar while a dialog is open. This one covers everything. */
+html:has(.orbit-rank[open]) {
+  scrollbar-gutter: auto;
+}
+
+@keyframes orbit-rank-settle {
+  from {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes orbit-arrive {
+  from {
+    transform: rotate(-35deg);
+  }
+}
+
+@keyframes orbit-arrive-wheel {
+  from {
+    transform: rotate(-1440deg);
+  }
+}
+
+@keyframes orbit-countdown {
+  to {
+    stroke-dashoffset: 1;
+  }
+}

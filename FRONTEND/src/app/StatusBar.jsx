@@ -45,7 +45,7 @@ export default function StatusBar() {
 function Bar({ urgent = false, children }) {
   const Icon = urgent ? PiWarningCircleFill : PiCloudSlashFill;
   return (
-    <div role="status" className="orbit-maroon">
+    <div role="status" className="orbit-status orbit-maroon">
       {/* Darker than the header above and the page title below, which are the same maroon. */}
       <div className="bg-black/25">
         <div className="orbit-container flex items-start gap-2 py-3 text-sm font-medium">

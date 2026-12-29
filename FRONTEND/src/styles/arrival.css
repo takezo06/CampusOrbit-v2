@@ -1,0 +1,381 @@
+/* The sign-in and sign-up scene, and Home with its photo. */
+@layer components {
+  /* Home. Everything follows from the width of the photo, so the crop is the same on every screen: it starts a
+     little above the roof, and the heading stands below the Oblation's feet. The arch is in the middle of the photo. */
+  .orbit-campus {
+    --photo: max(100vw, min(500px + 65vw, 85vh)); /* Smaller on a short phone, to leave room for the first stop name */
+    --room: min(0.253 * var(--photo), 46vh); /* Above the heading. Less on a phone on its side */
+  }
+
+  .orbit-campus-photo {
+    position: absolute;
+    top: calc(-0.127 * var(--photo));
+    left: 50%;
+    z-index: -10;
+    width: var(--photo);
+    margin-left: calc(-0.5 * var(--photo));
+  }
+
+  /* Clear over the building. Solid enough for white text from the heading down, whatever is behind it, and
+     all maroon before the photo ends. */
+  .orbit-campus-shade {
+    background-image: linear-gradient(
+      rgb(var(--maroon) / 0.4),
+      rgb(var(--maroon) / 0) calc(0.2 * var(--room)),
+      rgb(var(--maroon) / 0) calc(0.7 * var(--room)),
+      rgb(var(--maroon) / 0.7) var(--room),
+      rgb(var(--maroon)) calc(var(--room) + 0.1 * var(--photo))
+    );
+  }
+
+  /* Slower than the page, as if it were further away. By 40rem it is out of sight on every screen. */
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .orbit-campus-photo {
+        animation: orbit-far linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 40rem;
+      }
+    }
+  }
+
+  /* The photo comes to rest from slightly closer. */
+  @media (prefers-reduced-motion: no-preference) {
+    .orbit-settle {
+      animation: orbit-settle 1800ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+  }
+
+  /* account/SignInForm.jsx: the panel around Google's button, and the scene above it in BoardingScene.jsx. */
+  .orbit-board {
+    overflow: hidden;
+    border-radius: theme('borderRadius.card');
+  }
+
+  .orbit-board-content,
+  .orbit-board-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .orbit-board-content {
+    padding: 0 16px 32px;
+    text-align: center;
+  }
+
+  .orbit-board-action {
+    width: 100%;
+  }
+
+  .orbit-board-scene {
+    --radius: 480px; /* Of the road, which is the top of a circle far larger than the panel */
+    --road: 144px;
+    --stop: 50%; /* Where the jeep parks, from the left */
+    --jeep: 144px;
+
+    position: relative;
+    height: 176px;
+    overflow: hidden;
+  }
+
+  /* The photo, and the layer with the jeep. On computers they follow the mouse. */
+  .orbit-board-far,
+  .orbit-board-near {
+    position: absolute;
+    inset: 0;
+  }
+
+  .orbit-board-shade {
+    background-image: linear-gradient(rgb(var(--maroon) / 0.15), rgb(var(--maroon) / 0.7) 80%);
+  }
+
+  .orbit-board-ground {
+    position: absolute;
+    left: var(--stop);
+    top: var(--road);
+    width: calc(2 * var(--radius));
+    height: calc(2 * var(--radius));
+    margin-left: calc(-1 * var(--radius));
+    background-color: rgb(var(--maroon));
+    border: 2px dashed rgb(255 255 255 / 0.5);
+    border-radius: 9999px;
+  }
+
+  /* Turns around the centre of that circle, so it follows the road. 45deg is out of sight on the widest panel. */
+  .orbit-board-jeep {
+    position: absolute;
+    left: calc(var(--stop) - var(--jeep) / 2);
+    bottom: calc(100% - var(--road) - 1px);
+    width: var(--jeep);
+    transform-origin: 50% calc(100% + var(--radius));
+  }
+
+  .orbit-board-jeep,
+  .orbit-board-jeep .orbit-wheel {
+    transition: transform 1600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .orbit-board-jeep[data-leaving='true'] {
+    --wheel: 1440deg;
+    transform: rotate(45deg);
+  }
+
+  .orbit-board-jeep[data-leaving='true'],
+  .orbit-board-jeep[data-leaving='true'] .orbit-wheel {
+    transition: transform 1100ms cubic-bezier(0.5, 0, 0.8, 0.6);
+  }
+
+  /* Where it comes from when the page opens. Older browsers show it already parked. */
+  @starting-style {
+    .orbit-board-jeep {
+      transform: rotate(-45deg);
+    }
+
+    .orbit-board-jeep .orbit-wheel {
+      transform: rotate(-1440deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-board-jeep[data-leaving],
+    .orbit-board-jeep[data-leaving] .orbit-wheel {
+      transition: none;
+    }
+
+    .orbit-board-jeep[data-leaving='true'] {
+      transform: none;
+    }
+  }
+
+  .orbit-board-button {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    max-width: 320px;
+    min-height: 44px;
+  }
+
+  /* Maroon all the way down to the footer, which is maroon too. So main leaves out its usual space at the end. */
+  main:has(> .orbit-board-page) {
+    padding-bottom: 0;
+    background-color: rgb(var(--maroon));
+  }
+
+  .orbit-board-page {
+    color: #ffffff;
+    background-color: rgb(var(--maroon));
+  }
+
+  .orbit-board-page .orbit-card {
+    color: rgb(var(--ink));
+  }
+
+  /* Straight on the maroon, so the usual grey and maroon text cannot be read. */
+  .orbit-board-page > .orbit-container > :not(.orbit-card) > :is(p, a),
+  .orbit-board-page > .orbit-container > p {
+    color: #ffffff;
+  }
+
+  .orbit-board-page :focus-visible {
+    outline-color: #ffffff;
+  }
+
+  .orbit-board-page .orbit-card :focus-visible {
+    outline-color: rgb(var(--accent));
+  }
+
+  /* On computers the scene leaves its panel and fills BoardingPage.jsx, behind the column on the left. */
+  @media (min-width: 1024px) {
+    .orbit-board-page {
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      align-items: center;
+      min-height: max(36rem, calc(100dvh - 4rem)); /* The screen below the header */
+      overflow: hidden;
+    }
+
+    .orbit-board-page > .orbit-container {
+      max-width: 1080px;
+    }
+
+    .orbit-board-page > .orbit-container > * {
+      max-width: 27rem;
+    }
+
+    .orbit-board {
+      overflow: visible;
+      background-color: transparent;
+      border-radius: 0;
+    }
+
+    .orbit-board-content,
+    .orbit-board-action {
+      align-items: flex-start;
+    }
+
+    .orbit-board-content {
+      padding: 0;
+      text-align: left;
+    }
+
+    .orbit-board-button {
+      justify-content: flex-start;
+    }
+
+    .orbit-board-scene {
+      --radius: 2200px;
+      --road: calc(100% - 9rem);
+      --stop: 74%;
+      --jeep: clamp(240px, 23vw, 400px);
+      --column: calc(max(0px, 50vw - 540px) + 30rem); /* Where the text ends */
+
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      height: auto;
+    }
+
+    /* Solid behind the text. The jeep drives out of it. */
+    .orbit-board-scene::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(
+        90deg,
+        rgb(var(--maroon)) var(--column),
+        rgb(var(--maroon) / 0.8) calc(var(--column) + 3rem),
+        rgb(var(--maroon) / 0.4) calc(var(--column) + 7rem),
+        rgb(var(--maroon) / 0.12) calc(var(--column) + 11rem),
+        rgb(var(--maroon) / 0) calc(var(--column) + 16rem)
+      );
+    }
+
+    .orbit-board-shade {
+      background-image: linear-gradient(rgb(var(--maroon) / 0.25), rgb(var(--maroon) / 0.1) 40%, rgb(var(--maroon) / 0.6));
+    }
+
+    .orbit-board-jeep,
+    .orbit-board-jeep .orbit-wheel {
+      transition-duration: 2200ms;
+    }
+  }
+
+  /* BoardingScene.jsx sets --look-x and --look-y. Nearer things move more, away from the mouse. The jeep keeps
+     the height of the road, so its wheels stay on it. */
+  @media (hover: hover) and (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    .orbit-board-far,
+    .orbit-board-ground,
+    .orbit-board-near {
+      transform: translate(calc(var(--look-x, 0) * -1 * var(--far)), calc(var(--look-y, 0) * -1 * var(--rise)));
+      transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    .orbit-board-far {
+      --far: 8px;
+      --rise: 5px;
+
+      inset: -8px; /* So its edges stay out of sight */
+    }
+
+    .orbit-board-ground,
+    .orbit-board-near {
+      --far: 16px;
+      --rise: 9px;
+    }
+
+    .orbit-board-near {
+      --far: 28px;
+    }
+  }
+
+  /* Holds the place of Google's button until it is drawn. */
+  .orbit-board-button:empty {
+    background-color: rgb(255 255 255 / 0.2);
+    border-radius: 9999px;
+  }
+}
+
+@keyframes orbit-far {
+  to {
+    transform: translateY(12rem);
+  }
+}
+
+@keyframes orbit-settle {
+  from {
+    transform: scale(1.08);
+  }
+}
+
+/* ==========================================================================
+   AFTER SIGNING IN
+   The scene opens into Home's photo, or into nothing on a page without one. BoardingPage.jsx sets
+   data-boarding for this one page change. These names would only get in the way of the others.
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-boarding] :is(.orbit-board-scene, .orbit-campus) {
+    view-transition-name: orbit-campus;
+  }
+
+  /* The cards overlap the photo, so they need a layer above it. */
+  :root[data-boarding] .orbit-campus-page {
+    view-transition-name: orbit-campus-page;
+  }
+
+  /* Under the tab bar and everything else that floats. Otherwise a layer that is new comes out on top. The page
+     itself is always the lowest layer. That must not depend on data-boarding, which can go while a slow phone is
+     still moving: the page would then cover the photo. */
+  ::view-transition-group(root),
+  ::view-transition-group(orbit-campus),
+  ::view-transition-group(orbit-campus-page) {
+    z-index: -1;
+  }
+
+  /* shared.css turns the browser's own movement off for everything with a name. */
+  ::view-transition-group(orbit-campus) {
+    animation-name: revert;
+    animation-duration: 600ms;
+    animation-timing-function: theme('transitionTimingFunction.orbit');
+  }
+
+  ::view-transition-old(orbit-campus) {
+    display: block;
+    mix-blend-mode: normal;
+    animation: orbit-open 600ms ease-out both;
+  }
+
+  ::view-transition-new(orbit-campus) {
+    animation: orbit-fade 300ms ease-out both;
+  }
+
+  /* On a page without the photo nothing comes in over the scene, so it makes way at once. */
+  ::view-transition-old(orbit-campus):only-child {
+    animation: orbit-open-away 400ms ease-out both;
+  }
+
+  ::view-transition-new(orbit-campus-page) {
+    animation: orbit-fade 300ms 100ms ease-out both;
+  }
+}
+
+/* Solid until Home's photo covers it, so the page behind does not shine through both. */
+@keyframes orbit-open {
+  50% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes orbit-open-away {
+  to {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}

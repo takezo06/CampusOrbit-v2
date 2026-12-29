@@ -20,14 +20,14 @@ export default function UpdatePrompt() {
     };
   }, [needRefresh]);
 
-  if (!needRefresh) return null;
-
   // Sticky, not fixed: it has its own space after the footer, so it cannot hide the last control.
+  // Always here but hidden, so that it can also move when it leaves.
   return (
     <section
       ref={ref}
       aria-label="App update"
-      className="orbit-container sticky bottom-[var(--tab-bar)] z-40 pb-3"
+      hidden={!needRefresh}
+      className="orbit-message orbit-container sticky bottom-[var(--tab-bar)] z-40 pb-3"
     >
       <div className="orbit-bar flex flex-wrap items-center justify-between gap-3 rounded-card px-4 py-3">
         <p className="text-sm font-semibold">A new version is ready.</p>

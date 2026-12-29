@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useAccount } from '@/account/useAccount';
 import ReportPill from '@/reports/ReportPill';
@@ -10,21 +10,25 @@ import Navbar from './Navbar';
 import StatusBar from './StatusBar';
 import TabBar from './TabBar';
 import UpdatePrompt from './UpdatePrompt';
+import { pageOf } from './useShownLocation';
+
+// Downloaded after the page. Without it, for example on a lost connection, everything else still works.
+const RankScene = lazy(() => import('@/rewards/RankScene').catch(() => ({ default: () => null })));
 
 /**
  * Moves to the top of a new page and focuses its heading, so keyboard and screen reader users
  * start there. Only the first part of the path counts: admin tabs keep the focus where it is.
  */
 function useFocusOnNewPage() {
-  const section = useLocation().pathname.split('/')[1];
-  const shown = useRef(section);
+  const page = pageOf(useLocation());
+  const shown = useRef(page);
 
   useEffect(() => {
-    if (shown.current === section) return;
-    shown.current = section;
+    if (shown.current === page) return;
+    shown.current = page;
     window.scrollTo(0, 0);
     focusHeading();
-  }, [section]);
+  }, [page]);
 }
 
 export default function Layout() {
@@ -51,6 +55,7 @@ export default function Layout() {
       <div aria-hidden="true" className="orbit-maroon h-[var(--tab-bar)] shrink-0" />
       {account && <ReportPill userId={account.user.id} />}
       <TabBar />
+      {account && <Suspense fallback={null}><RankScene /></Suspense>}
       {!isAdminPage && <Tour />}
     </div>
   );

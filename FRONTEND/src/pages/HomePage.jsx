@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { PiWifiHighBold } from 'react-icons/pi';
 import heroImage from '@/assets/hero.webp';
 import HomeInvites from '@/tour/HomeInvites';
@@ -12,32 +12,40 @@ const STEPS = [
   { title: 'Everyone knows', text: 'Classmates see the latest sighting and can confirm it.' },
 ];
 
+// The photo settles and the cards come in when the app opens, not every time someone comes back to Home.
+let hasArrived = false;
+
 export default function HomePage() {
+  const [isArriving] = useState(() => !hasArrived);
+
   useEffect(() => {
     document.title = 'CampusOrbit';
+    hasArrived = true;
   }, []);
 
   // Kept short so the newest sighting is on screen as soon as a phone opens the app.
   return (
     <>
-      {/* The photo fades into the maroon of the bar above and of the text below. Both ends stay solid
-          enough for white text. The room at the bottom is where the first card overlaps. */}
-      <header className="orbit-maroon relative isolate overflow-hidden">
-        <img src={heroImage} alt="" width="1600" height="800" className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_35%]" />
-        <div className="absolute inset-0 -z-10 orbit-hero-shade" />
-        <div className="orbit-container flex flex-col gap-1 pb-16 pt-24 md:pb-24 md:pt-36">
+      {/* styles/arrival.css crops the photo to the building and the Oblation, with the heading below them.
+          The room at the bottom is where the first card overlaps. */}
+      <header className="orbit-campus orbit-maroon relative isolate overflow-hidden">
+        <div className="orbit-campus-photo">
+          <img src={heroImage} alt="" width="1600" height="800" className={`w-full ${isArriving ? 'orbit-settle' : ''}`} />
+        </div>
+        <div className="orbit-campus-shade absolute inset-0 -z-10" />
+        <div className="orbit-container flex flex-col gap-1 pb-16 pt-[var(--room)] md:pb-24">
           <h1 tabIndex={-1} className="orbit-hero">Where’s the jeep?</h1>
           <p>Last seen by students, even with weak signal.</p>
           <RefreshButton />
         </div>
       </header>
 
-      <div className="orbit-container relative -mt-12 flex flex-col gap-6 pb-6 md:-mt-16 md:gap-8 md:pb-8">
+      <div className="orbit-campus-page orbit-container relative -mt-12 flex flex-col gap-6 pb-6 md:-mt-16 md:gap-8 md:pb-8">
         <HomeInvites />
 
         <section aria-label="Latest sightings">
           <h2 className="sr-only">Latest sightings</h2>
-          <VehicleList />
+          <VehicleList isArriving={isArriving} />
         </section>
 
         <Section title="How it works">

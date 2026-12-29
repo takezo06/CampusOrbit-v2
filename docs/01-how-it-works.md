@@ -42,7 +42,23 @@ Open the app on Wi-Fi before heading out, so the phone has recent sightings.
 
 ## Points
 
-Each report earns 10 points, up to 100 a day. Every 100 points is a level. Hidden reports lose their points. The leaderboard is only for signed-in students and shows first names and last initials. It is updated once a day, at midnight, so nobody can tell from it who has just reported.
+| What a student does | Points | Limit |
+|---|---|---|
+| Reports a jeep | 10 | One report every 5 minutes |
+| Confirms someone else's sighting | 2 | Paid once every 5 minutes, up to 20 a day |
+| Has a sighting confirmed by 2 students | 5 | Once for each sighting |
+
+Together these earn at most 100 points a day. A confirmation that earns nothing still counts for the sighting. Points show at the tap, and are corrected if the server disagrees. Hiding a false report takes back its points, and those of everyone who confirmed it.
+
+Every 100 points is a level, and some levels bring a new rank:
+
+| From level | 1 | 2 | 5 | 10 | 20 |
+|---|---|---|---|---|---|
+| Rank | Pasahero | Suki | Barker | Konduktor | Tsuper |
+
+My account also shows six badges, for things such as a first report, reports from 8 different stops, and a report seen from 4 to 7 in the morning. It marks which of a student's own sightings others confirmed. It says how many students did, never who.
+
+The leaderboard is only for signed-in students. It shows first names, last initials, levels and ranks. Students see only their own points there, because the points of others could give away who reported what. It is updated once a day, at midnight, so nobody can tell from it who has just reported.
 
 ## Stops
 

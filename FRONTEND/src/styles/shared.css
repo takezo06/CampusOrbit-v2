@@ -214,10 +214,13 @@
     border: 1px solid transparent; /* Shows when the device replaces our colours */
     border-radius: 12px;
     cursor: pointer;
-    transition: background-color 100ms ease-out;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 100ms ease-out, background-color 100ms ease-out;
   }
 
   .orbit-choice input {
+    display: grid;
+    place-content: center;
     flex: none;
     width: 20px;
     height: 20px;
@@ -229,8 +232,24 @@
     border-radius: 9999px;
   }
 
+  /* The mark. It draws itself when chosen, and goes at once when another choice takes over. */
+  .orbit-choice input::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background-color: rgb(var(--maroon));
+    border-radius: 9999px;
+    transform: scale(0);
+  }
+
+  .orbit-choice input:checked::before {
+    transform: none;
+    transition: transform 250ms theme('transitionTimingFunction.orbit');
+  }
+
   .orbit-choice:active {
     background-color: rgb(var(--line));
+    transform: scale(0.97);
   }
 
   .orbit-choice:has(:checked),
@@ -240,14 +259,28 @@
   }
 
   .orbit-choice input:checked {
-    background-color: rgb(var(--maroon));
-    border: 6px solid #ffffff;
+    background-color: #ffffff;
+    border-color: #ffffff;
   }
 
   @media (forced-colors: active) {
     .orbit-choice input {
       appearance: auto;
       -webkit-appearance: auto;
+    }
+
+    .orbit-choice input::before {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-choice:active {
+      transform: none;
+    }
+
+    .orbit-choice input:checked::before {
+      transition: none;
     }
   }
 

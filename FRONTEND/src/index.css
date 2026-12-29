@@ -586,7 +586,141 @@
 }
 
 /* ==========================================================================
-   7. DIALOG
+   7. ABOUT
+   Sizes inside the scene are parts of its width (cqi), so it keeps its shape on every screen.
+   spin.js sets --turn and --speed.
+   ========================================================================== */
+@layer components {
+  .orbit-scene {
+    --orbit: 42cqi;
+    --centre: 53.5cqi;
+
+    position: relative;
+    width: calc(100% + 32px); /* Out to both edges of a phone */
+    max-width: 30rem;
+    margin-inline: -16px;
+    aspect-ratio: 100 / 91;
+    container-type: inline-size;
+    touch-action: pan-y; /* Swiping up and down still scrolls the page */
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+  }
+
+  .orbit-scene:active {
+    cursor: grabbing;
+  }
+
+  .orbit-path,
+  .orbit-planet,
+  .orbit-member,
+  .orbit-driver {
+    position: absolute;
+    left: 50%;
+    top: var(--centre);
+  }
+
+  .orbit-path {
+    width: calc(2 * var(--orbit));
+    height: calc(2 * var(--orbit));
+    margin: calc(-1 * var(--orbit)) 0 0 calc(-1 * var(--orbit));
+    border: 2px dashed rgb(255 255 255 / 0.3);
+    border-radius: 9999px;
+    /* Fades out above the name under the scene, as the members do */
+    -webkit-mask-image: linear-gradient(#000 78%, transparent 92%);
+    mask-image: linear-gradient(#000 78%, transparent 92%);
+  }
+
+  .orbit-planet {
+    width: 36cqi;
+    height: 36cqi;
+    margin: -18cqi 0 0 -18cqi;
+    overflow: visible;
+    transform: rotate(var(--turn, 0deg));
+  }
+
+  .orbit-member {
+    /* 1 at the top of the orbit, -1 at the bottom */
+    --height: cos(var(--at) + var(--turn, 0deg));
+    --near: max(0, var(--height));
+
+    width: 23cqi;
+    height: 23cqi;
+    margin: -11.5cqi 0 0 -11.5cqi;
+    border-radius: 9999px;
+    box-shadow: 0 0 0 3px #ffffff;
+    cursor: inherit;
+    opacity: clamp(0, 2 + 2 * var(--height), 1); /* Solid where members rest, gone when passing over the text below */
+    -webkit-tap-highlight-color: transparent;
+    /* Out along the orbit, then turned back so nobody is upside down */
+    transform: rotate(calc(var(--at) + var(--turn, 0deg))) translateY(calc(-1 * var(--orbit)))
+      rotate(calc(-1 * (var(--at) + var(--turn, 0deg)))) scale(calc(0.8 + 0.2 * var(--near)));
+  }
+
+  .orbit-member:focus-visible {
+    outline-offset: 6px; /* Clear of the white ring every photo has */
+  }
+
+  .orbit-member-name {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 6px);
+    font-weight: 600;
+    opacity: calc(1 - 2 * var(--near));
+    transform: translateX(-50%);
+  }
+
+  .orbit-driver {
+    --wheel: calc(-6 * var(--turn, 0deg));
+
+    width: 26cqi;
+    margin: -30cqi 0 0 -13cqi;
+    border-radius: 12px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transform: rotate(calc(var(--speed, 0) * 4deg)); /* The nose lifts as it speeds up */
+    transform-origin: 50% 100%;
+  }
+
+  .orbit-arrive {
+    animation: orbit-fade 200ms ease-out;
+  }
+
+  /* The story as a jeep route: a line through one stop for each part. */
+  .orbit-route > li {
+    position: relative;
+    padding: 0 0 24px 32px;
+  }
+
+  .orbit-route > li:last-child {
+    padding-bottom: 0;
+  }
+
+  .orbit-route > li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 4px;
+    width: 16px;
+    height: 16px;
+    background-color: rgb(var(--card));
+    border: 4px solid rgb(var(--accent));
+    border-radius: 9999px;
+  }
+
+  .orbit-route > li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 20px;
+    bottom: -4px;
+    width: 2px;
+    background-color: rgb(var(--accent));
+  }
+}
+
+/* ==========================================================================
+   8. DIALOG
    ========================================================================== */
 @layer components {
   .orbit-dialog {

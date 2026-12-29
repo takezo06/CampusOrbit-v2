@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { PiGithubLogo } from 'react-icons/pi';
+import { FaGithub } from 'react-icons/fa6';
 import { Link, useLocation } from 'react-router-dom';
 import upLogo from '@/assets/up.webp';
 import Jeep from '@/ui/Jeep';
@@ -36,7 +36,7 @@ export default function Footer() {
               <Link key={link.to} to={link.to} className={linkClass}>{link.label}</Link>
             ))}
             <a href={SOURCE_URL} target="_blank" rel="noreferrer" className={linkClass}>
-              <PiGithubLogo aria-hidden="true" className="h-5 w-5" />
+              <FaGithub aria-hidden="true" className="h-5 w-5" />
               Source on GitHub
             </a>
           </nav>

@@ -1,10 +1,11 @@
-import { PiFacebookLogo, PiGithubLogo, PiInstagramLogo, PiLinkedinLogo } from 'react-icons/pi';
+import { FaGithub } from 'react-icons/fa6';
+import { PiFacebookLogo, PiInstagramLogo, PiLinkedinLogo } from 'react-icons/pi';
 
 const SOCIALS = [
   { key: 'instagram', label: 'Instagram', Icon: PiInstagramLogo },
   { key: 'facebook', label: 'Facebook', Icon: PiFacebookLogo },
   { key: 'linkedin', label: 'LinkedIn', Icon: PiLinkedinLogo },
-  { key: 'github', label: 'GitHub', Icon: PiGithubLogo },
+  { key: 'github', label: 'GitHub', Icon: FaGithub },
 ];
 
 export default function TeamCard({ photo, facePosition, name, role, bio, socials }) {

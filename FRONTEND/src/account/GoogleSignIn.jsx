@@ -6,7 +6,7 @@ import { useTheme } from '@/ui/useTheme';
 const SCRIPT_URL = 'https://accounts.google.com/gsi/client';
 let scriptPromise;
 
-// Loaded once, and only on the login page, which is the only place Google is needed.
+// Loaded once, and only on the sign-up and sign-in pages, the only places Google is needed.
 function loadGoogleScript() {
   if (window.google?.accounts?.id) return Promise.resolve();
   scriptPromise ??= new Promise((resolve, reject) => {
@@ -24,8 +24,8 @@ function loadGoogleScript() {
   return scriptPromise;
 }
 
-/** Google's sign-in button. onCredential receives the ID token, which the server checks. */
-export default function GoogleSignIn({ clientId, onCredential }) {
+/** Google's button. onCredential receives the ID token, which the server checks. text: Google's name for the words on it. */
+export default function GoogleSignIn({ clientId, onCredential, text }) {
   const buttonRef = useRef(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [ready, setReady] = useState(false);
@@ -59,11 +59,11 @@ export default function GoogleSignIn({ clientId, onCredential }) {
     window.google.accounts.id.renderButton(holder, {
       theme: theme === 'dark' ? 'filled_black' : 'outline',
       size: 'large',
-      text: 'signin_with',
+      text,
       // Google needs a number, and 320 px is wider than the card on a small phone.
       width: Math.min(320, holder.clientWidth || 320),
     });
-  }, [ready, theme]);
+  }, [ready, theme, text]);
 
   if (loadFailed) {
     return (

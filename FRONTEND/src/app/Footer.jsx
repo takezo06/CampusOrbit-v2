@@ -31,7 +31,8 @@ export default function Footer() {
               A student project at UP Mindanao, by Jed, Zach and Josh.
             </p>
           </div>
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-6">
+          {/* The space keeps the last link clear of the floating help button, until the screen is wide enough for both. */}
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 pr-14 min-[1200px]:pr-0">
             {[about, privacy, admin].filter(Boolean).map((link) => (
               <Link key={link.to} to={link.to} className={linkClass}>{link.label}</Link>
             ))}

@@ -45,6 +45,15 @@ it('shows points, the leaderboard with yourself marked, and recent reports', asy
   expect(screen.getByRole('progressbar', { name: 'Progress to the next level' })).toHaveAttribute('value', '30');
 });
 
+it('shows a student without reports what to do first', async () => {
+  const newcomer = { ...student, points: 0, reportCount: 0 };
+  await saveAccount(newcomer);
+  fakeServer({ 'GET /me': newcomer, 'GET /leaderboard': { leaders: [] } });
+  renderPage(<DashboardPage />, { path: '/dashboard' });
+  expect(await screen.findByRole('link', { name: 'Report a sighting' })).toHaveAttribute('href', '/report');
+  expect(screen.getByText(/Each one earns 10 points/)).toBeInTheDocument();
+});
+
 it('warns before signing out with reports still waiting, and cancel keeps the student signed in', async () => {
   await saveTransit();
   await saveAccount();

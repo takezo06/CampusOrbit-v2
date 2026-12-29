@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { useAccount } from '@/account/useAccount';
 import ReportPill from '@/reports/ReportPill';
 import { useAutoSend } from '@/reports/useReports';
+import Tour from '@/tour/Tour';
 import { focusHeading } from '@/ui/focusHeading';
 import Footer from './Footer';
 import Navbar from './Navbar';
@@ -28,6 +29,7 @@ function useFocusOnNewPage() {
 
 export default function Layout() {
   const { account } = useAccount();
+  const isAdminPage = useLocation().pathname.startsWith('/admin');
   useAutoSend(account?.user.id);
   useFocusOnNewPage();
 
@@ -49,6 +51,7 @@ export default function Layout() {
       <div aria-hidden="true" className="orbit-maroon h-[var(--tab-bar)] shrink-0" />
       {account && <ReportPill userId={account.user.id} />}
       <TabBar />
+      {!isAdminPage && <Tour />}
     </div>
   );
 }

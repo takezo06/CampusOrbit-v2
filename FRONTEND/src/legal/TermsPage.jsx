@@ -57,7 +57,7 @@ export default function TermsPage() {
         </p>
         <p>
           The code is open source under the <TextLink href={`${SOURCE_URL}/blob/main/LICENSE`}>MIT licence</TextLink>.
-          That does not cover the UP Mindanao seal, which belongs to the university, or the team's photos.
+          That does not cover the team's photos.
         </p>
       </Clause>
 

@@ -59,7 +59,6 @@ Use the address it prints: if the name is taken, Cloudflare adds extra character
 - [ ] Check that `CONTACT_EMAIL` in `FRONTEND/src/legal/contact.js` is an inbox someone reads. The legal pages show it to everyone.
 - [ ] Tell students what is stored. The Privacy Policy covers this.
 - [ ] Ask a lawyer or the UP data protection officer to read the three legal pages, and whether the project must register with the National Privacy Commission.
-- [ ] Get the university's permission to use the UP Mindanao seal, or remove it.
 
 ## Updating later
 

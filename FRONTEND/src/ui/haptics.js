@@ -1,0 +1,8 @@
+import { prefersReducedMotion } from './motion';
+
+const PATTERNS = { tap: 10, rank: [20, 60, 20] }; // Milliseconds on, off, on
+
+/** A light vibration: 'tap' when something is saved, 'rank' for a new rank. iPhones and computers have none. */
+export function buzz(kind) {
+  if (!prefersReducedMotion()) navigator.vibrate?.(PATTERNS[kind]);
+}

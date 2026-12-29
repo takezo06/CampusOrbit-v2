@@ -1,3 +1,4 @@
+import { BADGES } from '@shared/rules';
 import { saveAccount as save } from '@/account/savedAccount';
 import { writeSaved } from '@/lib/db';
 
@@ -22,10 +23,19 @@ export const stopSighting = (overrides = {}) => ({
 /** What GET /transit answers. */
 export const transit = (vehicles = [vehicle()]) => ({ serverTime: Date.now(), stops, vehicles });
 
-/** What GET /me answers for a student. */
-export const student = {
+/** An account saved on a phone before points for confirming, ranks and badges. The website must work with it too. */
+export const oldStudent = {
   user: { id: 'u1', name: 'Sam Reyes Cruz', email: 'sam@up.edu.ph', isAdmin: false },
   points: 30, level: 1, pointsToNextLevel: 70, reportCount: 1, recent: [],
+};
+
+/** What GET /me answers for a student. */
+export const student = {
+  ...oldStudent,
+  serverTime: Date.now(),
+  today: { points: 0, confirmPoints: 0, lastPaidConfirmAt: null },
+  confirmed: [],
+  badges: BADGES.map(({ id, need }) => ({ id, have: id === 'first' ? 1 : 0, need })),
 };
 
 export const admin = { ...student, user: { id: 'a1', name: 'Ada Admin', email: 'admin@up.edu.ph', isAdmin: true } };

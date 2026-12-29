@@ -65,7 +65,7 @@ export default function StopSightings({ stop, now, isOpen }) {
 }
 
 function Sighting({ sighting, now }) {
-  const { plateNumber, bodyNumber, seenAt, note, confirmations } = sighting;
+  const { id, plateNumber, bodyNumber, seenAt, note, confirmations } = sighting;
   return (
     <li className="flex flex-col gap-1 border-t border-line py-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -77,7 +77,7 @@ function Sighting({ sighting, now }) {
         Body no. {bodyNumber} · <span className="inline-block">{formatFullDateTime(seenAt)}</span>
       </p>
       {note && <p className="break-words">{note}</p>}
-      <Confirmations count={confirmations} isOld={now - seenAt >= OLD_AFTER_MS} />
+      <Confirmations sightingId={id} count={confirmations} isOld={now - seenAt >= OLD_AFTER_MS} />
     </li>
   );
 }

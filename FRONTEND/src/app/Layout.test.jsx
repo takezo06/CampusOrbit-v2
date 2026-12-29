@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { useAccountNotice } from '@/rewards/useAccountNotice';
 import { admin, saveAccount } from '@/test/fixtures';
 import { fakeServer, renderPage } from '@/test/render';
 import Layout from './Layout';
@@ -9,6 +10,8 @@ import Layout from './Layout';
 vi.mock('virtual:pwa-register/react', () => ({
   useRegisterSW: () => ({ needRefresh: [false, vi.fn()], updateServiceWorker: vi.fn() }),
 }));
+vi.mock('@/rewards/useAccountNotice', () => ({ useAccountNotice: vi.fn() }));
+vi.mock('@/rewards/RankScene', () => ({ default: () => <p>Rank scene</p> }));
 
 const appRoutes = () => (
   <Routes>
@@ -26,6 +29,7 @@ const appRoutes = () => (
 const tabBar = () => screen.getAllByRole('navigation', { name: 'Main' }).find((nav) => !nav.closest('header'));
 
 beforeEach(() => {
+  useAccountNotice.mockReturnValue(false);
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
 });
 
@@ -54,6 +58,35 @@ it('calls the last tab Account for a signed-in student', async () => {
   await saveAccount();
   renderPage(appRoutes());
   await waitFor(() => expect(within(tabBar()).getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/dashboard'));
+});
+
+it('marks the account link as where points go, with a dot when there is news', async () => {
+  fakeServer({});
+  await saveAccount();
+  const { unmount } = renderPage(appRoutes());
+  const link = await within(tabBar()).findByRole('link', { name: 'Account' });
+  expect(document.querySelectorAll('[data-points-target]')).toHaveLength(2); // The tab bar and the header
+  expect(link).toHaveAttribute('data-points-target');
+  unmount();
+
+  useAccountNotice.mockReturnValue(true);
+  renderPage(appRoutes());
+  const header = within(screen.getByRole('banner'));
+  expect(await header.findByRole('link', { name: 'My account, New confirmations' })).toHaveAttribute('data-points-target');
+  expect(await within(tabBar()).findByRole('link', { name: 'Account, New confirmations' })).toHaveAttribute('data-points-target');
+  expect(screen.queryAllByRole('link', { name: /New confirmations/ })).toHaveLength(2);
+});
+
+it('has the rank scene only for a signed-in student', async () => {
+  fakeServer({});
+  const { unmount } = renderPage(appRoutes());
+  await within(tabBar()).findByRole('link', { name: 'Sign up' });
+  expect(screen.queryByText('Rank scene')).toBeNull();
+  unmount();
+
+  await saveAccount();
+  renderPage(appRoutes());
+  expect(await screen.findByText('Rank scene')).toBeInTheDocument();
 });
 
 it("focuses the new page's heading after navigation, but not on first load", async () => {

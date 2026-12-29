@@ -1,7 +1,7 @@
 import { PiCheckCircleFill } from 'react-icons/pi';
 import { plural } from '@/lib/text';
 
-/** How many students also saw it, or nothing when nobody has said so. */
+/** How many students also saw it, or nothing when nobody has said so. Callers also pass sightingId. */
 export default function Confirmations({ count, isOld }) {
   if (count === 0) return null;
   return (

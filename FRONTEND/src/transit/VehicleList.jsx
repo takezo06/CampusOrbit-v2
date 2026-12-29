@@ -82,7 +82,7 @@ function LatestSighting({ sighting, isOld, describedBy }) {
   return (
     <div className="flex flex-col gap-3 empty:hidden">
       {sighting.note && <p className="break-words">{sighting.note}</p>}
-      <Confirmations count={sighting.confirmations} isOld={isOld} />
+      <Confirmations sightingId={sighting.id} count={sighting.confirmations} isOld={isOld} />
       {/* The key resets "Confirmed" when a newer sighting takes this one's place. */}
       {!isOld && <ConfirmButton key={sighting.id} sightingId={sighting.id} describedBy={describedBy} />}
     </div>

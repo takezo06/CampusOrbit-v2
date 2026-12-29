@@ -352,17 +352,21 @@
    4. MOVEMENT AND FLOATING PARTS
    ========================================================================== */
 @layer components {
-  /* Gives a little under a finger. Not when the finger is on a control inside it. */
+  /* Gives a little under a finger, at once, then settles. Not when the finger is on a control inside it.
+     --press sets how much. */
   .orbit-press {
     transition: transform 250ms theme('transitionTimingFunction.orbit');
   }
 
   .orbit-press:active:not(:has(:active)) {
-    transform: scale(0.98);
+    transform: scale(var(--press, 0.98));
+    transition-duration: 100ms;
   }
 
   /* The raised Report button. A shadow in its own colour lifts it off the bar. */
   .orbit-report {
+    --press: 0.9;
+
     color: #ffffff;
     background-color: rgb(var(--maroon));
     box-shadow: 0 0 0 4px rgb(var(--card)), 0 8px 20px rgb(var(--maroon) / 0.4);
@@ -371,6 +375,40 @@
   .orbit-report[aria-current] {
     background-color: rgb(var(--maroon-pressed));
     box-shadow: 0 0 0 4px rgb(var(--card)), 0 0 0 6px rgb(var(--accent));
+  }
+
+  /* app/TabBar.jsx. The filled icon grows over its outline when its tab becomes the current one. */
+  .orbit-tab-fill {
+    transition: transform 300ms theme('transitionTimingFunction.orbit'), opacity 150ms ease-out;
+  }
+
+  .orbit-tab-fill[data-active='false'] {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  /* app/Navbar.jsx sets clip-path, which is the shape. */
+  .orbit-nav-marker {
+    transition: clip-path 300ms theme('transitionTimingFunction.orbit'), opacity 200ms ease-out;
+  }
+
+  /* Something the app says. Rises when it stops being hidden, and leaves the same way. */
+  .orbit-message {
+    transition: transform 350ms theme('transitionTimingFunction.orbit'), opacity 200ms ease-out, display 350ms allow-discrete;
+  }
+
+  .orbit-message[hidden] {
+    display: none;
+    opacity: 0;
+    transform: translateY(24px);
+    pointer-events: none;
+  }
+
+  @starting-style {
+    .orbit-message:not([hidden]) {
+      opacity: 0;
+      transform: translateY(24px);
+    }
   }
 
   /* ui/Jeep.jsx. The road decides how far the wheels have turned. */
@@ -418,6 +456,23 @@
     .orbit-press:active:not(:has(:active)) {
       transform: none;
     }
+
+    .orbit-tab-fill {
+      transition-property: opacity;
+    }
+
+    .orbit-message {
+      transition: opacity 200ms ease-out, display 200ms allow-discrete;
+    }
+
+    .orbit-tab-fill[data-active='false'],
+    .orbit-message[hidden] {
+      transform: none;
+    }
+
+    .orbit-nav-marker {
+      transition-property: opacity;
+    }
   }
 }
 
@@ -458,12 +513,40 @@
     background-color: rgb(0 0 0 / 0.48);
   }
 
-  .orbit-dialog[open] {
-    animation: orbit-pop 200ms ease-out;
+  /* Comes from below, or from the button that opened it when Dialog.jsx sets transform-origin, and leaves
+     the same way. Browsers without allow-discrete close it at once. */
+  .orbit-dialog {
+    --from: 0.92;
+
+    transform-origin: 50% calc(100% + 30vh);
+    transition: transform 300ms theme('transitionTimingFunction.orbit'), opacity 200ms ease-out,
+      display 300ms allow-discrete, overlay 300ms allow-discrete;
   }
 
-  .orbit-dialog[open]::backdrop {
-    animation: orbit-fade 200ms ease-out;
+  .orbit-dialog::backdrop {
+    transition: opacity 200ms ease-out, display 300ms allow-discrete, overlay 300ms allow-discrete;
+  }
+
+  .orbit-dialog:not([open]) {
+    opacity: 0;
+    transform: scale(var(--from));
+    pointer-events: none; /* The page works again while it leaves */
+  }
+
+  .orbit-dialog:not([open])::backdrop {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @starting-style {
+    .orbit-dialog[open] {
+      opacity: 0;
+      transform: scale(var(--from));
+    }
+
+    .orbit-dialog[open]::backdrop {
+      opacity: 0;
+    }
   }
 
   /* Buttons share the width on phones and wrap when their words do not fit. */
@@ -479,8 +562,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .orbit-dialog[open] {
-      animation-name: orbit-fade;
+    .orbit-dialog {
+      --from: 1;
     }
   }
 
@@ -491,9 +574,116 @@
   }
 }
 
-@keyframes orbit-pop {
-  from {
+/* ==========================================================================
+   6. BETWEEN PAGES
+   useShownLocation.js runs these. The old page fades out quickly, so that its words
+   do not show through the new one, which slides in from the side of its tab.
+   Outside @layer, because Tailwind looks for class names there and these have none.
+   ========================================================================== */
+:root[data-direction='forward'] {
+  --slide: 1;
+}
+
+:root[data-direction='back'] {
+  --slide: -1;
+}
+
+/* These stay still while the page moves. Each needs its own name, and nothing else may use it. */
+.orbit-header {
+  view-transition-name: orbit-header;
+}
+
+.orbit-status {
+  view-transition-name: orbit-status;
+}
+
+.orbit-tab-bar {
+  view-transition-name: orbit-tab-bar;
+}
+
+.orbit-help {
+  view-transition-name: orbit-help;
+}
+
+.orbit-pill {
+  view-transition-name: orbit-pill;
+}
+
+.orbit-message .orbit-bar {
+  view-transition-name: orbit-message;
+}
+
+.orbit-tip-ring {
+  view-transition-name: orbit-tip-ring;
+}
+
+.orbit-tip {
+  view-transition-name: orbit-tip;
+}
+
+/* Taps reach the page underneath, so nobody has to wait for the slide. */
+::view-transition {
+  pointer-events: none;
+  background-color: rgb(var(--page));
+}
+
+::view-transition-group(*) {
+  animation: none;
+}
+
+/* The browser blurs what is behind the floating parts as a rectangle unless it knows their corners. */
+::view-transition-group(orbit-tab-bar),
+::view-transition-group(orbit-pill) {
+  border-radius: 2rem;
+}
+
+::view-transition-group(orbit-help) {
+  border-radius: 9999px;
+}
+
+::view-transition-group(orbit-message) {
+  border-radius: theme('borderRadius.card');
+}
+
+/* Everything with a name of its own shows as it is now. */
+::view-transition-old(*) {
+  display: none;
+}
+
+::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  display: block;
+  mix-blend-mode: normal;
+  animation: orbit-page-out 100ms ease-out both;
+}
+
+::view-transition-new(root) {
+  animation: orbit-page-in 300ms theme('transitionTimingFunction.orbit') both, orbit-fade 200ms 40ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root) {
+    animation: none; /* Stays underneath while the new page fades in */
+  }
+
+  ::view-transition-new(root) {
+    animation: orbit-fade 150ms ease-out both;
+  }
+}
+
+@keyframes orbit-page-out {
+  to {
     opacity: 0;
-    transform: scale(0.96);
+    transform: translateX(calc(var(--slide) * -16px));
+  }
+}
+
+@keyframes orbit-page-in {
+  from {
+    transform: translateX(calc(var(--slide) * 48px));
   }
 }

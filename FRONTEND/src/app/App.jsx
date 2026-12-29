@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route } from 'react-router-dom';
 import LoginPage from '@/account/LoginPage';
 import SignupPage from '@/account/SignupPage';
 import AboutPage from '@/pages/AboutPage';
@@ -10,6 +10,7 @@ import ReportPage from '@/reports/ReportPage';
 import StopsPage from '@/transit/StopsPage';
 import Page from '@/ui/Page';
 import Layout from './Layout';
+import PageRoutes from './PageRoutes';
 
 // Admin is rarely opened by students, so its code is only downloaded when needed.
 const AdminPage = lazy(() => import('@/admin/AdminPage'));
@@ -22,7 +23,7 @@ const NotFound = () => (
 
 const App = () => (
   <BrowserRouter>
-    <Routes>
+    <PageRoutes>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="stops" element={<StopsPage />} />
@@ -49,7 +50,7 @@ const App = () => (
 
         <Route path="*" element={<NotFound />} />
       </Route>
-    </Routes>
+    </PageRoutes>
   </BrowserRouter>
 );
 

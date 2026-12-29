@@ -1,4 +1,6 @@
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useAccountNotice } from '@/rewards/useAccountNotice';
+import NoticeDot, { NoticeText } from './NoticeDot';
 import { useSiteLinks } from './useSiteLinks';
 
 /**
@@ -7,13 +9,14 @@ import { useSiteLinks } from './useSiteLinks';
  */
 export default function TabBar() {
   const { home, stops, report, about, account } = useSiteLinks();
+  const hasNotice = useAccountNotice();
   const { pathname } = useLocation();
   const links = [home, stops, report, about, account];
   const current = links.findIndex(({ to }) => to === pathname);
   const isTab = current >= 0 && links[current] !== report;
 
   return (
-    <nav aria-label="Main" className="orbit-bar fixed inset-x-4 bottom-[var(--tab-bar-gap)] z-50 mx-auto max-w-md rounded-[2rem] p-1 md:hidden">
+    <nav aria-label="Main" className="orbit-tab-bar orbit-bar fixed inset-x-4 bottom-[var(--tab-bar-gap)] z-50 mx-auto max-w-md rounded-[2rem] p-1 md:hidden">
       <ul className="relative grid grid-cols-[1fr_1fr_4.5rem_1fr_1fr]">
         {/* Slides to the current tab. The two after Report are past its wider column. */}
         <li
@@ -23,7 +26,7 @@ export default function TabBar() {
         />
         {links.map((link) => (
           <li key={link.to} className="relative min-w-0">
-            {link === report ? <ReportLink {...link} isCurrent={pathname === link.to} /> : <Tab {...link} />}
+            {link === report ? <ReportLink {...link} isCurrent={pathname === link.to} /> : <Tab {...link} hasDot={link === account && hasNotice} />}
           </li>
         ))}
       </ul>
@@ -31,25 +34,28 @@ export default function TabBar() {
   );
 }
 
-function Tab({ to, label, shortLabel, Icon, ActiveIcon }) {
+function Tab({ to, label, shortLabel, Icon, ActiveIcon, isAccount, hasDot }) {
   return (
     <NavLink
       to={to}
+      data-points-target={isAccount}
       className={({ isActive }) =>
         `orbit-press flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[1.75rem] text-[min(0.75rem,16px)] font-semibold ${
           isActive ? 'text-accent forced-colors:underline' : 'text-ink'
         }`
       }
     >
-      {({ isActive }) => {
-        const Shown = isActive ? ActiveIcon : Icon;
-        return (
-          <>
-            <Shown aria-hidden="true" className="h-6 w-6" />
-            {shortLabel ?? label}
-          </>
-        );
-      }}
+      {({ isActive }) => (
+        <>
+          <span className="relative h-6 w-6">
+            <Icon aria-hidden="true" className="h-6 w-6" />
+            <ActiveIcon aria-hidden="true" data-active={isActive} className="orbit-tab-fill absolute inset-0 h-6 w-6" />
+            {hasDot && <NoticeDot className="absolute -right-1 -top-0.5" />}
+          </span>
+          {shortLabel ?? label}
+          {hasDot && <NoticeText />}
+        </>
+      )}
     </NavLink>
   );
 }

@@ -17,7 +17,7 @@ Every CampusOrbit screen, including admin, moves to one shared set of colours, s
 | Text | Each device's own font, with one style each for page titles, section titles, card titles and body text |
 | Buttons | Main, secondary and quiet. All are at least 44 px tall. |
 | Header and tab bar | Translucent, or solid when the device asks for less transparency |
-| Motion | Short press and pop-up movement only. Reduced to simple fades when the device asks for less motion. Exceptions, added on 2026-12-29: the spinning planet on About and the jeep that drives across the footer when it is scrolled into view. The team posters also lift a little under a mouse. All stay still when the device asks for less motion. |
+| Motion | Answers a touch or shows a real change, and becomes a short fade or nothing when the device asks for less motion. The rules and what moves on each screen are in [motion and rewards](2026-12-29-immersive-motion-design.md), which replaced this row on 2026-12-29. |
 
 | Colour | Light | Dark |
 |---|---|---|

@@ -24,13 +24,18 @@ export default function BoardingPage({ title, intro, children }) {
   );
 }
 
+let removal; // The timer that takes the mark off <html>. One, because there is one <html>
+
 /** Marks this one page change on <html>, so that arrival.css opens the scene and leaves every other change alone. */
 function Boarding() {
   useLayoutEffect(() => {
     const { dataset } = document.documentElement;
+    clearTimeout(removal); // From an earlier clean-up. Strict Mode does one right after the start.
     dataset.boarding = '';
     // This page goes when the change starts, and the mark has to outlast it.
-    return () => setTimeout(() => delete dataset.boarding, 1000);
+    return () => {
+      removal = setTimeout(() => delete dataset.boarding, 1000);
+    };
   }, []);
   return null;
 }

@@ -316,8 +316,10 @@
     view-transition-name: orbit-campus-page;
   }
 
-  /* Under the tab bar and everything else that floats. Otherwise a layer that is new comes out on top. */
-  :root[data-boarding]::view-transition-group(root),
+  /* Under the tab bar and everything else that floats. Otherwise a layer that is new comes out on top. The page
+     itself is always the lowest layer. That must not depend on data-boarding, which can go while a slow phone is
+     still moving: the page would then cover the photo. */
+  ::view-transition-group(root),
   ::view-transition-group(orbit-campus),
   ::view-transition-group(orbit-campus-page) {
     z-index: -1;

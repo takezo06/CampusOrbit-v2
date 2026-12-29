@@ -1,10 +1,11 @@
 import { useId } from 'react';
 import { OLD_AFTER_MS } from '@shared/rules';
-import { PiCaretDownBold, PiCheckCircleFill, PiClockBold, PiClockCounterClockwiseBold } from 'react-icons/pi';
+import { PiCaretDownBold } from 'react-icons/pi';
 import { Link } from 'react-router-dom';
-import { plural } from '@/lib/text';
-import { formatAge, formatClock, formatDateTime } from '@/lib/time';
+import { formatClock, formatDateTime } from '@/lib/time';
+import AgeBadge from './AgeBadge';
 import ConfirmButton from './ConfirmButton';
+import Confirmations from './Confirmations';
 import TransitGate from './TransitGate';
 
 const lastSeen = (vehicle) => vehicle.sightings[0]?.seenAt ?? 0;
@@ -48,7 +49,7 @@ function VehicleCard({ vehicle, stopName, now, isOld }) {
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <h3 className={isOld ? 'orbit-h2 text-muted' : 'orbit-stop'}>{latest ? stopName(latest.stopId) : 'No sightings yet'}</h3>
-          {latest && <AgeBadge seenAt={latest.seenAt} age={now - latest.seenAt} isOld={isOld} />}
+          {latest && <AgeBadge seenAt={latest.seenAt} now={now} />}
         </div>
         <p className="tabular-nums text-muted">
           <span id={plateId}>{vehicle.plateNumber}</span>, body no. {vehicle.bodyNumber}
@@ -77,34 +78,11 @@ function VehicleCard({ vehicle, stopName, now, isOld }) {
   );
 }
 
-/** How long ago. Old sightings say so in words and have their own icon, so colour is not the only sign. */
-function AgeBadge({ seenAt, age, isOld }) {
-  const Icon = isOld ? PiClockCounterClockwiseBold : PiClockBold;
-
-  return (
-    <p className={isOld ? 'orbit-badge' : 'orbit-badge-fresh'}>
-      <Icon aria-hidden="true" />
-      {isOld && (
-        <>
-          <span>Old sighting</span>
-          <span aria-hidden="true">·</span>
-        </>
-      )}
-      <time dateTime={new Date(seenAt).toISOString()}>{formatAge(age)}</time>
-    </p>
-  );
-}
-
 function LatestSighting({ sighting, isOld, describedBy }) {
   return (
     <div className="flex flex-col gap-3 empty:hidden">
       {sighting.note && <p className="break-words">{sighting.note}</p>}
-      {sighting.confirmations > 0 && (
-        <p className={`flex items-center gap-2 ${isOld ? 'text-muted' : 'text-fresh'}`}>
-          <PiCheckCircleFill aria-hidden="true" className="h-5 w-5 shrink-0" />
-          Confirmed by {plural(sighting.confirmations, 'student')}
-        </p>
-      )}
+      <Confirmations count={sighting.confirmations} isOld={isOld} />
       {/* The key resets "Confirmed" when a newer sighting takes this one's place. */}
       {!isOld && <ConfirmButton key={sighting.id} sightingId={sighting.id} describedBy={describedBy} />}
     </div>

@@ -10,7 +10,7 @@ const linkClass = ({ isActive }) =>
 
 /** The top bar. On phones it holds only the logo and theme button, and TabBar has the links. */
 export default function Navbar() {
-  const { home, times, report, about, account, admin } = useSiteLinks();
+  const { home, stops, report, about, account, admin } = useSiteLinks();
 
   return (
     <header className="orbit-maroon sticky top-0 z-50">
@@ -27,7 +27,7 @@ export default function Navbar() {
         <div className="flex items-center gap-2">
           <nav aria-label="Main" className="hidden md:block">
             <ul className="flex items-center gap-1">
-              {[home, times, report, about, account, admin].filter(Boolean).map((link) => (
+              {[home, stops, report, about, account, admin].filter(Boolean).map((link) => (
                 <li key={link.to}>
                   <NavLink to={link.to} className={linkClass}>{link.label}</NavLink>
                 </li>

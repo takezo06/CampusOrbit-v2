@@ -4,7 +4,8 @@ const PRIVATE = 'private';
 export const queryKeys = {
   config: ['config'],
   transit: ['transit'],
-  usualTimes: ['usualTimes'],
+  /** Under transit, so whatever refreshes the sightings refreshes these too. */
+  stopHistory: (stopId) => ['transit', 'stop', stopId],
   account: ['account'],
   /** Everything only a signed-in user may see. Forgotten on sign-out. */
   private: [PRIVATE],

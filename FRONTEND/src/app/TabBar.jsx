@@ -6,9 +6,9 @@ import { useSiteLinks } from './useSiteLinks';
  * It must stay outside the header, which would otherwise be its container. Its height is --tab-bar in index.css.
  */
 export default function TabBar() {
-  const { home, times, report, about, account } = useSiteLinks();
+  const { home, stops, report, about, account } = useSiteLinks();
   const { pathname } = useLocation();
-  const links = [home, times, report, about, account];
+  const links = [home, stops, report, about, account];
   const current = links.findIndex(({ to }) => to === pathname);
   const isTab = current >= 0 && links[current] !== report;
 

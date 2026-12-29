@@ -1,5 +1,5 @@
 import {
-  PiClock, PiClockFill, PiHouse, PiHouseFill, PiInfo, PiInfoFill, PiMapPinPlusFill,
+  PiHouse, PiHouseFill, PiInfo, PiInfoFill, PiMapPin, PiMapPinFill, PiMapPinPlusFill,
   PiSignIn, PiSignInFill, PiUserCircle, PiUserCircleFill,
 } from 'react-icons/pi';
 import { useAccount } from '@/account/useAccount';
@@ -12,7 +12,7 @@ export function useSiteLinks() {
   const { account } = useAccount();
   return {
     home: { to: '/', label: 'Home', Icon: PiHouse, ActiveIcon: PiHouseFill },
-    times: { to: '/times', label: 'Times', Icon: PiClock, ActiveIcon: PiClockFill },
+    stops: { to: '/stops', label: 'Stops', Icon: PiMapPin, ActiveIcon: PiMapPinFill },
     report: { to: '/report', label: 'Report', Icon: PiMapPinPlusFill },
     about: { to: '/about', label: 'About', Icon: PiInfo, ActiveIcon: PiInfoFill },
     privacy: { to: '/privacy', label: 'Privacy' },

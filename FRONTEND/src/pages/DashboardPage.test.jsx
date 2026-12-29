@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { expect, it } from 'vitest';
@@ -41,7 +41,7 @@ it('shows rank, points, the leaderboard with yourself marked, and recent reports
   const board = await screen.findByRole('heading', { name: 'Top reporters' });
   expect(await within(board.parentElement).findByText(/Sam C\. \(you\)/)).toBeInTheDocument();
   expect(within(board.parentElement).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
-    '1. Ana R.Barker, level 5', '2. Sam C. (you)Pasahero, level 1',
+    '1. Ana R.Barker, level 5 ', '2. Sam C. (you)Pasahero, level 1 30 points',
   ]);
   expect(screen.getByText('Level 1, Pasahero. 30 points. 70 points to level 2.')).toBeInTheDocument();
   expect(screen.getByText('Hidden by an admin')).toBeInTheDocument();
@@ -219,7 +219,27 @@ it('marks sightings that others confirmed since the last visit, and says how man
   expect(within(list).getAllByRole('listitem').map((row) => row.lastChild.textContent)).toEqual([
     'New: Backed up +5+10 points', 'New: Confirmed by 1 student+10 points', 'Backed up +5+10 points', 'Hidden by an admin',
   ]);
-  await waitFor(async () => expect(await readSaved('seenConfirmations:u1')).toEqual({ backed: 2, one: 1, same: 3 }));
+  await waitFor(async () => expect(await readSaved('seenConfirmations:u1')).toEqual({ backed: 2, one: 1, same: 3, hidden: 4 }));
+});
+
+it('does not call old confirmations new when a hidden report is shown again', async () => {
+  const withReport = (hidden) => ({ ...student, recent: [recent({ confirmations: 2, hidden })] });
+  const board = { 'GET /leaderboard': { leaders: [] } };
+  await saveAccount(withReport(true));
+  await writeSaved('seenConfirmations:u1', { a: 2 });
+  fakeServer({ ...board, 'GET /me': withReport(true) });
+  const view = renderPage(<DashboardPage />, { path: '/dashboard' });
+  await screen.findByText('Hidden by an admin');
+  await waitFor(async () => expect(await readSaved('seenRewards:u1')).toBeDefined());
+  view.unmount();
+
+  await saveAccount(withReport(false));
+  fakeServer({ ...board, 'GET /me': withReport(false) });
+  renderPage(<DashboardPage />, { path: '/dashboard' });
+  await screen.findByText('+10 points');
+  await act(() => new Promise((resolve) => { setTimeout(resolve, 50); }));
+  expect(screen.queryByText('New:')).not.toBeInTheDocument();
+  expect(await readSaved('seenConfirmations:u1')).toEqual({ a: 2 });
 });
 
 it('marks nothing on the first visit after the update', async () => {

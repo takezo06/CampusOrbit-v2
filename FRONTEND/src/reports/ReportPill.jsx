@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { POINTS_PER_REPORT } from '@shared/rules';
 import { PiCheckBold } from 'react-icons/pi';
-import { flyPoints } from '@/rewards/flyPoints';
+import { flyPoints, placeOf } from '@/rewards/flyPoints';
 import Points from '@/rewards/Points';
 import { useTransit } from '@/transit/useTransit';
 import { focusHeading } from '@/ui/focusHeading';
@@ -48,16 +48,15 @@ export default function ReportPill({ userId }) {
   useEffect(() => {
     if (!wasJustMade || points === 0 || flownId.current === id) return;
     flownId.current = id;
-    flyPoints(points, message.current);
+    flyPoints(points, placeOf(message.current));
   }, [id, points, wasJustMade]);
 
   if (!isShown) return null;
 
   async function undo() {
+    const place = placeOf(message.current); // Gone once the report is
     focusHeading();
-    const isUndone = undoReport(id);
-    if (points > 0) flyPoints(points, message.current, { isBack: true });
-    await isUndone;
+    if ((await undoReport(id)) && points > 0) flyPoints(points, place, { isBack: true });
   }
 
   return (

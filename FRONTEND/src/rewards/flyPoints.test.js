@@ -24,7 +24,7 @@ it('flies to the link that is on screen, hidden from screen readers, and cleans 
   vi.useFakeTimers();
   addTarget(0);
   const visible = addTarget(80);
-  flyPoints(10, document.body);
+  flyPoints(10, { x: 0, y: 0 });
   expect(coin()).toHaveTextContent('+10');
   expect(coin()).toHaveAttribute('aria-hidden', 'true');
   vi.runAllTimers();
@@ -35,10 +35,10 @@ it('flies to the link that is on screen, hidden from screen readers, and cleans 
 
 it('does nothing without a link on screen or with reduced motion', () => {
   addTarget(0);
-  flyPoints(10, document.body);
+  flyPoints(10, { x: 0, y: 0 });
   expect(coin()).toBeNull();
   addTarget(80);
   prefersReducedMotion.mockReturnValueOnce(true);
-  flyPoints(10, document.body);
+  flyPoints(10, { x: 0, y: 0 });
   expect(coin()).toBeNull();
 });

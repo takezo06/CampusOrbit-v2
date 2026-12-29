@@ -4,21 +4,22 @@ const FLIGHT = 0.7; // Seconds
 const LIFT = 56; // How far above the higher end the points are thrown, in pixels
 const FAR = 200; // From here on, such as to the header, there is no room to throw them higher than that
 
-function centreOf(element) {
+/** Where points leave from or land. Ask before the element goes. */
+export function placeOf(element) {
   const { left, top, width, height } = element.getBoundingClientRect();
   return { x: left + width / 2, y: top + height / 2 };
 }
 
 /**
- * Throws "+10" from an element to the link to My account, or back again. Only decoration: the pill
+ * Throws "+10" from a place on screen to the link to My account, or back again. Only decoration: the pill
  * also says it in words.
  */
-export function flyPoints(points, element, { isBack = false } = {}) {
+export function flyPoints(points, place, { isBack = false } = {}) {
   // The tab bar and the header both have one, and CSS hides one of them.
   const target = [...document.querySelectorAll('[data-points-target]')].find((link) => link.offsetWidth > 0);
-  if (!target || !element || prefersReducedMotion()) return;
+  if (!target || prefersReducedMotion()) return;
 
-  const ends = [centreOf(element), centreOf(target)];
+  const ends = [place, placeOf(target)];
   const [from, to] = isBack ? ends.reverse() : ends;
   const x = to.x - from.x;
   const y = to.y - from.y;

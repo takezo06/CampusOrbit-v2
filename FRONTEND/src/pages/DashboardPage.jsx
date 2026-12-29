@@ -12,7 +12,7 @@ import { discardReport } from '@/reports/outbox';
 import { useOutbox } from '@/reports/useReports';
 import { earnedBadges } from '@/rewards/badges';
 import Badges from '@/rewards/Badges.jsx'; // Without .jsx, Windows and Macs find badges.js instead
-import { countConfirmations, hasMore, seenConfirmationsKey } from '@/rewards/confirmations';
+import { hasNews, reportsWithCounts, seenConfirmationsKey, toSeen } from '@/rewards/confirmations';
 import LevelCard from '@/rewards/LevelCard';
 import { rankFor } from '@/rewards/ranks';
 import { useLastSeen } from '@/rewards/useLastSeen';
@@ -109,8 +109,7 @@ function SavedReports({ userId }) {
 }
 
 function RecentReports({ account }) {
-  const counts = countConfirmations(account);
-  const seen = useLastSeen(seenConfirmationsKey(account.user.id), counts);
+  const seen = useLastSeen(seenConfirmationsKey(account.user.id), reportsWithCounts(account), toSeen);
 
   return (
     <Section title="Recent reports">
@@ -127,7 +126,7 @@ function RecentReports({ account }) {
               <div className="flex flex-wrap gap-2 tabular-nums">
                 {report.hidden ? <p className="orbit-badge">Hidden by an admin</p> : (
                   <>
-                    <BackedUp {...report} seenCount={seen?.[report.id] ?? 0} isNew={hasMore(counts, seen, report.id)} />
+                    <BackedUp {...report} seenCount={seen?.[report.id] ?? 0} isNew={hasNews(report, seen)} />
                     <p className="orbit-badge">+{report.points} points</p>
                   </>
                 )}
@@ -177,8 +176,11 @@ function Leaderboard() {
               {leader.rank}. {leader.name}
               {leader.isYou && ' (you)'}
             </span>
-            {/* An API from before this version sends no level. */}
-            {leader.level && <span className="shrink-0 text-right text-muted">{rankFor(leader.level).name}, level {leader.level}</span>}
+            <span className="shrink-0 text-right text-muted">
+              {/* An API from before this version sends no level, but everyone's points. Only your own may show. */}
+              {leader.level && `${rankFor(leader.level).name}, level ${leader.level}`}{' '}
+              {leader.isYou && leader.points !== undefined && <span className="block">{plural(leader.points, 'point')}</span>}
+            </span>
           </li>
         ))}
       </ol>

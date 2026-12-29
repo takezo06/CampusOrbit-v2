@@ -10,9 +10,9 @@ const SOCIALS = [
 export default function TeamCard({ photo, facePosition, name, role, bio, socials }) {
   return (
     <article className="orbit-card flex h-full flex-col gap-4">
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <img src={photo} alt="" width="80" height="80" loading="lazy" className={`h-20 w-20 shrink-0 rounded-full object-cover ${facePosition}`} />
-        <div className="min-w-0">
+        <div className="min-w-[8rem] flex-1">
           <h3 className="orbit-h3">{name}</h3>
           <p className="text-muted">{role}</p>
         </div>

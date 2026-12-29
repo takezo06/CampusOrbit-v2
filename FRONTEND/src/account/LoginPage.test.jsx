@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
@@ -36,19 +36,31 @@ it('loads Google sign-in on the login page when a client id is set', async () =>
   fakeServer({ 'GET /config': { googleClientId: 'test-client-id', devLogin: false } });
   renderPage(<LoginPage />, { path: '/login' });
   await waitFor(() =>
-    expect(document.querySelector('script[src="https://accounts.google.com/gsi/client"]')).not.toBeNull());
+    expect(document.querySelector('script[src="https://accounts.google.com/gsi/client?hl=en"]')).not.toBeNull());
   expect(screen.queryByText("Sign-in isn't set up yet.")).toBeNull();
 });
 
-it("draws Google's button again in dark colours when the theme changes", async () => {
-  const renderButton = vi.fn();
-  vi.stubGlobal('google', { accounts: { id: { initialize: vi.fn(), renderButton } } });
-  fakeServer({ 'GET /config': { googleClientId: 'test-client-id', devLogin: false } });
+it("draws Google's button once, as a white pill, and passes its token to the server", async () => {
+  const google = { initialize: vi.fn(), renderButton: vi.fn() };
+  vi.stubGlobal('google', { accounts: { id: google } });
+  let finish;
+  const fetch = fakeServer({
+    'GET /config': { googleClientId: 'test-client-id', devLogin: false },
+    'GET /me': { user: null },
+    'POST /auth/google': () => new Promise((resolve) => { finish = resolve; }),
+  });
   renderPage(<LoginPage />, { path: '/login' });
-  await waitFor(() => expect(renderButton).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ theme: 'outline' })));
-  document.documentElement.dataset.theme = 'dark';
-  await waitFor(() => expect(renderButton).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ theme: 'filled_black' })));
-  delete document.documentElement.dataset.theme;
+  await waitFor(() => expect(google.renderButton).toHaveBeenCalledWith(
+    expect.anything(), expect.objectContaining({ theme: 'outline', shape: 'pill', text: 'signin_with', locale: 'en' }),
+  ));
+
+  act(() => google.initialize.mock.calls[0][0].callback({ credential: 'token' }));
+  expect(await screen.findByText('Signing you in…')).toBeInTheDocument();
+  await waitFor(() => expect(requests(fetch, 'POST /auth/google')).toEqual([{ credential: 'token' }]));
+  finish({ status: 403, body: { error: { code: 'WRONG_DOMAIN', message: 'Please use your @up.edu.ph account.' } } });
+  expect(await screen.findByRole('alert')).toHaveTextContent('Please use your @up.edu.ph account.');
+  expect(screen.queryByText('Signing you in…')).not.toBeInTheDocument();
+  expect(google.renderButton).toHaveBeenCalledTimes(1);
 });
 
 it('signs in with development login and reaches the dashboard', async () => {

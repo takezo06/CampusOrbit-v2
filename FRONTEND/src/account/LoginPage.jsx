@@ -1,6 +1,5 @@
-import { EMAIL_DOMAIN } from '@shared/rules';
 import { Link, useLocation } from 'react-router-dom';
-import Page from '@/ui/Page';
+import BoardingPage from './BoardingPage';
 import SignInForm from './SignInForm';
 import SignedInRedirect from './SignedInRedirect';
 import { useAccount } from './useAccount';
@@ -13,12 +12,12 @@ export default function LoginPage() {
   if (isLoaded && account) return <SignedInRedirect account={account} />;
 
   return (
-    <Page title="Sign in" intro={`Welcome back. Use your @${EMAIL_DOMAIN} Google account.`} narrow>
-      <div className="orbit-card"><SignInForm /></div>
+    <BoardingPage title="Sign in">
+      <SignInForm />
       <p>
         New to CampusOrbit?{' '}
         <Link to={{ pathname: '/signup', search }} className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4">Sign up</Link>
       </p>
-    </Page>
+    </BoardingPage>
   );
 }

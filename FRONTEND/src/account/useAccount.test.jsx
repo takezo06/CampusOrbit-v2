@@ -1,10 +1,12 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
-import { readSaved } from '@/lib/db';
+import { db, readSaved } from '@/lib/db';
 import { queryKeys } from '@/lib/queryKeys';
+import { sendReports } from '@/reports/outbox';
 import { saveAward } from '@/rewards/awards';
-import { saveAccount, student } from '@/test/fixtures';
+import { useRewards } from '@/rewards/useRewards';
+import { oldStudent, saveAccount, savedReport, student } from '@/test/fixtures';
 import { fakeServer, renderPage, requests } from '@/test/render';
 import { ACCOUNT_KEY } from './savedAccount';
 import { useAccount } from './useAccount';
@@ -84,4 +86,41 @@ it("remembers how far the phone's clock is from the server's", async () => {
   await screen.findByText('Sam Reyes Cruz');
   const { clockOffset } = await readSaved(ACCOUNT_KEY);
   expect(Math.abs(clockOffset - 3_600_000)).toBeLessThan(5000);
+});
+
+it('keeps the newer account when another tab has an older answer that arrives last', async () => {
+  await saveAccount();
+  await db.outbox.add(savedReport());
+  const me = slowAccount();
+  const fetch = fakeServer({ 'GET /me': me.route, 'POST /sightings': { status: 201, body: { id: 'w', points: 10 } } });
+  const asked = (count) => waitFor(() => expect(requests(fetch, 'GET /me')).toHaveLength(count));
+  const Points = () => <p>{useRewards()?.points} points</p>;
+
+  const { client } = renderPage(<><Probe /><Points /></>);
+  await asked(1);
+  await settle(); // So that the report is clearly later than the first request
+  await sendReports();
+  renderPage(<><Probe /><Points /></>);
+  await asked(2);
+  const older = { ...student, serverTime: Date.now() - 40 };
+  const newer = { ...student, serverTime: Date.now(), points: 40, recent: [{ id: 'w', points: 10, confirmations: 0, bonus: 0, hidden: false }] };
+  me.answer(1, newer);
+  await waitFor(async () => expect(await readSaved(ACCOUNT_KEY)).toMatchObject({ points: 40 }));
+  me.answer(0, older);
+  await settle();
+
+  expect(await readSaved(ACCOUNT_KEY)).toMatchObject({ points: 40 });
+  expect(screen.getAllByText('40 points')).toHaveLength(2);
+  expect(client.getQueryData(queryKeys.account)).toMatchObject({ points: 40 });
+});
+
+it('replaces an account from another student or from before server times, whatever its time', async () => {
+  const later = Date.now() + 60_000;
+  await saveAccount({ ...student, user: { ...student.user, id: 'u2' }, serverTime: later });
+  fakeServer({ 'GET /me': { ...student, points: 50 } });
+  const { client } = renderPage(<Probe />);
+  await waitFor(async () => expect(await readSaved(ACCOUNT_KEY)).toMatchObject({ user: { id: 'u1' }, points: 50 }));
+  await saveAccount(oldStudent);
+  act(() => { client.invalidateQueries({ queryKey: queryKeys.account }); });
+  await waitFor(async () => expect(await readSaved(ACCOUNT_KEY)).toMatchObject({ points: 50 }));
 });

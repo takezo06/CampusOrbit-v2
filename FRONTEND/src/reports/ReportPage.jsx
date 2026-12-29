@@ -1,7 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EMAIL_DOMAIN, NOTE_MAX } from '@shared/rules';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAccount } from '@/account/useAccount';
+import { useNow } from '@/lib/useNow';
+import AgeBadge from '@/transit/AgeBadge';
 import TransitGate from '@/transit/TransitGate';
 import { useTransit } from '@/transit/useTransit';
 import ChoiceGroup from '@/ui/ChoiceGroup';
@@ -12,22 +14,87 @@ import { report, useCooldown } from './useReports';
 
 export default function ReportPage() {
   const { account, isLoaded } = useAccount();
+  const isPractice = useSearchParams()[0].has('practice') && !account;
 
   return (
-    <Page title="Report a sighting" narrow>
-      {isLoaded &&
-        (account ? (
-          <ReportForm userId={account.user.id} />
-        ) : (
-          <div className="orbit-card flex flex-col gap-4">
-            <p>
-              Sign in with your @{EMAIL_DOMAIN} account to report a jeep you have seen. Your report is saved on this phone
-              first, so it still sends if you lose signal.
-            </p>
-            <Link to="/login" className="orbit-btn orbit-btn-primary md:self-start">Sign in to report</Link>
-          </div>
-        ))}
+    <Page title={isLoaded && isPractice ? 'Practice report' : 'Report a sighting'} narrow>
+      {isLoaded && account && <StudentReport userId={account.user.id} />}
+      {isLoaded && !account && (isPractice ? <PracticeReport /> : <GuestInvite />)}
     </Page>
+  );
+}
+
+function GuestInvite() {
+  return (
+    <div className="orbit-card flex flex-col gap-4">
+      <p>
+        Sign up with your @{EMAIL_DOMAIN} account to report a jeep you have seen. Your report is saved on this phone
+        first, so it still sends if you lose signal.
+      </p>
+      <div className="flex flex-col gap-2 md:flex-row">
+        <Link to="/signup?from=report" className="orbit-btn orbit-btn-primary">Sign up to report</Link>
+        <Link to="/report?practice=1" className="orbit-btn orbit-btn-secondary">Practise first</Link>
+      </div>
+    </div>
+  );
+}
+
+function StudentReport({ userId }) {
+  const waitMs = useCooldown(userId);
+  return (
+    <ReportForm
+      onReport={(details) => report({ userId, ...details })}
+      submitLabel={waitMs > 0 ? `You can report again in ${formatCountdown(waitMs)}` : 'Report sighting'}
+      disabled={waitMs > 0}
+    />
+  );
+}
+
+/** The real form for guests, but the report only stays on this page. Nothing is saved or sent. */
+function PracticeReport() {
+  const [practised, setPractised] = useState(null);
+
+  if (practised) return <PracticeResult {...practised} onAgain={() => setPractised(null)} />;
+  return (
+    <>
+      <p className="orbit-card font-semibold">This is practice. Nothing is saved or sent.</p>
+      <ReportForm onReport={(details) => setPractised({ ...details, seenAt: Date.now() })} submitLabel="Send practice report" />
+      <Link to="/signup" className="orbit-btn orbit-btn-quiet self-start">Skip to sign up</Link>
+    </>
+  );
+}
+
+/** Shows the practice report as others would see it on Home. */
+function PracticeResult({ vehicleId, stopId, note, seenAt, onAgain }) {
+  const { stopName, plateNumber } = useTransit();
+  const now = useNow(15_000);
+  const heading = useRef(null);
+
+  // The form that had the focus is gone.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    heading.current.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <>
+      <div className="flex flex-col gap-1">
+        <h2 ref={heading} tabIndex={-1} className="orbit-h2">That’s all it takes</h2>
+        <p className="text-muted">If this were real, everyone would now see this on Home:</p>
+      </div>
+      <div className="orbit-card flex flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <p className="orbit-stop">{stopName(stopId)}</p>
+          <AgeBadge seenAt={seenAt} now={Math.max(now, seenAt)} />
+        </div>
+        <p className="tabular-nums text-muted">{plateNumber(vehicleId)}</p>
+        {note.trim() && <p className="break-words">{note}</p>}
+      </div>
+      <div className="flex flex-col gap-2 md:flex-row">
+        <Link to="/signup" className="orbit-btn orbit-btn-primary">Sign up to report for real</Link>
+        <button type="button" onClick={onAgain} className="orbit-btn orbit-btn-secondary">Practise again</button>
+      </div>
+    </>
   );
 }
 
@@ -36,10 +103,9 @@ function formatCountdown(ms) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-function ReportForm({ userId }) {
+/** onReport({ vehicleId, stopId, note }) may throw, and the form then shows why and keeps its answers. */
+function ReportForm({ onReport, submitLabel, disabled = false }) {
   const { vehicles, stops } = useTransit();
-  const waitMs = useCooldown(userId);
-  const cooling = waitMs > 0;
 
   const [vehicleChoice, setVehicleChoice] = useState('');
   const [stopChoice, setStopChoice] = useState('');
@@ -69,7 +135,7 @@ function ReportForm({ userId }) {
     setBusy(true);
     setError(null);
     try {
-      await report({ userId, vehicleId: Number(vehicleId), stopId: Number(stopId), note });
+      await onReport({ vehicleId: Number(vehicleId), stopId: Number(stopId), note });
       setVehicleChoice('');
       setStopChoice('');
       setNote('');
@@ -86,21 +152,23 @@ function ReportForm({ userId }) {
       <TransitGate>
         {() => (
           <form onSubmit={submit} noValidate className="orbit-card flex flex-col gap-6">
-            <ChoiceGroup
-              label="Vehicle"
-              ref={vehicleField}
-              options={vehicles.map((vehicle) => ({
-                value: String(vehicle.id),
-                label: vehicle.plateNumber,
-                detail: `Body no. ${vehicle.bodyNumber}`,
-              }))}
-              value={vehicleId}
-              onChange={(value) => {
-                setVehicleChoice(value);
-                setProblems((current) => ({ ...current, vehicle: undefined }));
-              }}
-              problem={problems.vehicle}
-            />
+            <div data-tour="report">
+              <ChoiceGroup
+                label="Vehicle"
+                ref={vehicleField}
+                options={vehicles.map((vehicle) => ({
+                  value: String(vehicle.id),
+                  label: vehicle.plateNumber,
+                  detail: `Body no. ${vehicle.bodyNumber}`,
+                }))}
+                value={vehicleId}
+                onChange={(value) => {
+                  setVehicleChoice(value);
+                  setProblems((current) => ({ ...current, vehicle: undefined }));
+                }}
+                problem={problems.vehicle}
+              />
+            </div>
 
             <ChoiceGroup
               label="Stop"
@@ -124,8 +192,8 @@ function ReportForm({ userId }) {
               hint={`${note.length} of ${NOTE_MAX} characters`}
             />
 
-            <button type="submit" disabled={cooling || busy} className="orbit-btn orbit-btn-primary tabular-nums md:self-start">
-              {cooling ? `You can report again in ${formatCountdown(waitMs)}` : 'Report sighting'}
+            <button type="submit" disabled={disabled || busy} className="orbit-btn orbit-btn-primary tabular-nums md:self-start">
+              {submitLabel}
             </button>
           </form>
         )}

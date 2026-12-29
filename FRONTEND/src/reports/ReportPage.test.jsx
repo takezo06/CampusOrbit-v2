@@ -1,12 +1,16 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { db, writeSaved } from '@/lib/db';
 import { saveAccount, saveTransit, transit, vehicle } from '@/test/fixtures';
 import { fakeServer, renderPage, requests } from '@/test/render';
 import { cooldownLeft, UNDO_MS } from './outbox';
 import ReportPage from './ReportPage';
 import ReportPill from './ReportPill';
+
+beforeEach(() => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+});
 
 const reportPage = () => <><ReportPage /><ReportPill userId="u1" /></>;
 const afterUndoTime = { timeout: UNDO_MS + 2000 };
@@ -112,9 +116,37 @@ it('disables the report button during the cooldown', async () => {
   expect(button).toBeDisabled();
 });
 
-it('asks a signed-out visitor to sign in', async () => {
+it('asks a guest to sign up, and offers practice first', async () => {
   await saveTransit();
   fakeServer({});
   renderPage(<ReportPage />, { path: '/report' });
-  expect(await screen.findByRole('link', { name: 'Sign in to report' })).toHaveAttribute('href', '/login');
+  expect(await screen.findByRole('link', { name: 'Sign up to report' })).toHaveAttribute('href', '/signup?from=report');
+  expect(screen.getByRole('link', { name: 'Practise first' })).toHaveAttribute('href', '/report?practice=1');
+});
+
+it('lets a guest practise a report without saving or sending anything', async () => {
+  await saveTransit();
+  const fetch = fakeServer(live);
+  renderPage(<ReportPage />, { path: '/report?practice=1' });
+  await userEvent.click(await screen.findByRole('radio', { name: 'Library' }));
+  await userEvent.type(screen.getByLabelText('Note (optional)'), 'full');
+  await userEvent.click(screen.getByRole('button', { name: 'Send practice report' }));
+
+  expect(await screen.findByRole('heading', { name: 'That’s all it takes' })).toHaveFocus();
+  expect(screen.getByText('Library')).toBeInTheDocument();
+  expect(screen.getByText('VFK307')).toBeInTheDocument();
+  expect(screen.getByText('full')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Sign up to report for real' })).toHaveAttribute('href', '/signup');
+  expect(await db.outbox.count()).toBe(0);
+  expect((await db.saved.toArray()).filter(({ key }) => key.startsWith('lastReport'))).toEqual([]);
+  expect(requests(fetch, 'POST /sightings')).toHaveLength(0);
+});
+
+it('gives a signed-in student the real form, even at the practice address', async () => {
+  await saveTransit();
+  await saveAccount();
+  fakeServer({});
+  renderPage(<ReportPage />, { path: '/report?practice=1' });
+  expect(await screen.findByRole('button', { name: 'Report sighting' })).toBeInTheDocument();
+  expect(screen.queryByText(/This is practice/)).not.toBeInTheDocument();
 });

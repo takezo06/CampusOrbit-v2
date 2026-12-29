@@ -45,11 +45,11 @@ function VehicleCard({ vehicle, stopName, now, isOld }) {
   const [latest, ...earlier] = vehicle.sightings;
 
   return (
-    <li className="orbit-card orbit-press flex min-w-0 flex-col gap-3">
+    <li data-tour="sighting" className="orbit-card orbit-press flex min-w-0 flex-col gap-3">
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <h3 className={isOld ? 'orbit-h2 text-muted' : 'orbit-stop'}>{latest ? stopName(latest.stopId) : 'No sightings yet'}</h3>
-          {latest && <AgeBadge seenAt={latest.seenAt} now={now} />}
+          {latest && <span data-tour="age" className="inline-flex"><AgeBadge seenAt={latest.seenAt} now={now} /></span>}
         </div>
         <p className="tabular-nums text-muted">
           <span id={plateId}>{vehicle.plateNumber}</span>, body no. {vehicle.bodyNumber}

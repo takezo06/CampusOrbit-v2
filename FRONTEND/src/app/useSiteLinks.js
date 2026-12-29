@@ -1,6 +1,6 @@
 import {
   PiHouse, PiHouseFill, PiInfo, PiInfoFill, PiMapPin, PiMapPinFill, PiMapPinPlusFill,
-  PiSignIn, PiSignInFill, PiUserCircle, PiUserCircleFill,
+  PiUserCircle, PiUserCircleFill, PiUserPlus, PiUserPlusFill,
 } from 'react-icons/pi';
 import { useAccount } from '@/account/useAccount';
 
@@ -20,7 +20,7 @@ export function useSiteLinks() {
     privacy: { to: '/privacy', label: 'Privacy' },
     account: account
       ? { to: '/dashboard', label: 'My account', shortLabel: 'Account', Icon: PiUserCircle, ActiveIcon: PiUserCircleFill }
-      : { to: '/login', label: 'Sign in', Icon: PiSignIn, ActiveIcon: PiSignInFill },
+      : { to: '/signup', label: 'Sign up', Icon: PiUserPlus, ActiveIcon: PiUserPlusFill },
     admin: account?.user.isAdmin ? { to: '/admin', label: 'Admin' } : null,
   };
 }

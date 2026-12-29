@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { PiWifiHighBold } from 'react-icons/pi';
 import heroImage from '@/assets/hero.webp';
+import HomeInvites from '@/tour/HomeInvites';
 import RefreshButton from '@/transit/RefreshButton';
 import VehicleList from '@/transit/VehicleList';
 import Section from '@/ui/Section';
@@ -32,6 +33,8 @@ export default function HomePage() {
       </header>
 
       <div className="orbit-container relative -mt-12 flex flex-col gap-6 pb-6 md:-mt-16 md:gap-8 md:pb-8">
+        <HomeInvites />
+
         <section aria-label="Latest sightings">
           <h2 className="sr-only">Latest sightings</h2>
           <VehicleList />

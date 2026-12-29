@@ -22,7 +22,7 @@ export default function StopsPage() {
             <ul className="orbit-list">
               {/* Stops with no sightings keep their order on the route, at the end. */}
               {stops.toSorted((a, b) => lastSeen(b) - lastSeen(a)).map((stop) => (
-                <li key={stop.id} className="orbit-row !py-2">
+                <li key={stop.id} data-tour="stops" className="orbit-row !py-2">
                   {stop.sightings?.length > 0 ? (
                     <Stop stop={stop} now={now} isOpen={isOpen(stop.id)} onToggle={(open) => setOpen(stop.id, open)} />
                   ) : (
@@ -46,7 +46,10 @@ function useOpenStops() {
   const setOpen = (id, open) => {
     if (open === isOpen(id)) return;
     const others = params.getAll('open').filter((other) => other !== String(id));
-    setParams({ open: open ? [...others, String(id)] : others }, { replace: true, preventScrollReset: true });
+    const next = new URLSearchParams(params); // Keeps the rest, such as an open tip
+    next.delete('open');
+    for (const shown of open ? [...others, String(id)] : others) next.append('open', shown);
+    setParams(next, { replace: true, preventScrollReset: true });
   };
 
   return { isOpen, setOpen };

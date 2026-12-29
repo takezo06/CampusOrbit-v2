@@ -42,7 +42,7 @@ export default function DashboardPage() {
 
 function Level({ level, points, pointsToNextLevel }) {
   return (
-    <div className="orbit-card orbit-maroon flex flex-col gap-3 tabular-nums">
+    <div data-tour="points" className="orbit-card orbit-maroon flex flex-col gap-3 tabular-nums">
       <p className="orbit-h3">Level {level} · {points} points</p>
       <progress
         value={POINTS_PER_LEVEL - pointsToNextLevel}
@@ -105,7 +105,10 @@ function RecentReports({ reports }) {
   return (
     <Section title="Recent reports">
       {reports.length === 0 ? (
-        <Empty>You have not made any reports yet.</Empty>
+        <div className="orbit-card flex flex-col items-start gap-3">
+          <p>You have not made any reports yet. Each one earns 10 points.</p>
+          <Link to="/report" className="orbit-btn orbit-btn-primary">Report a sighting</Link>
+        </div>
       ) : (
         <ul className="orbit-list">
           {reports.map((report) => (

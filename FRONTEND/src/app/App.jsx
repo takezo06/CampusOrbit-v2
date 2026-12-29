@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import LoginPage from '@/account/LoginPage';
+import SignupPage from '@/account/SignupPage';
 import AboutPage from '@/pages/AboutPage';
 import DashboardPage from '@/pages/DashboardPage';
 import HomePage from '@/pages/HomePage';
@@ -28,6 +29,7 @@ const App = () => (
         <Route path="report" element={<ReportPage />} />
         <Route path="about" element={<AboutPage />} />
         <Route path="privacy" element={<PrivacyPage />} />
+        <Route path="signup" element={<SignupPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="dashboard" element={<DashboardPage />} />
         <Route
@@ -44,7 +46,6 @@ const App = () => (
         <Route path="units" element={<Navigate to="/" replace />} />
         <Route path="times" element={<Navigate to="/stops" replace />} />
         <Route path="ping" element={<Navigate to="/report" replace />} />
-        <Route path="signup" element={<Navigate to="/login" replace />} />
 
         <Route path="*" element={<NotFound />} />
       </Route>

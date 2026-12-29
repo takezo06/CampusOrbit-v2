@@ -2,9 +2,19 @@
 
 CampusOrbit answers one question: **where was the jeep last seen?** There is no GPS yet. Students who see a jeep report it, and everyone else sees the latest report and how old it is.
 
+## Learning the app
+
+New students can try the app before they join. **Sign up** and a small card on Home both start a tour of four tips on the real pages: where a jeep was last seen, how old that is, the Stops page, and reporting. It ends with a practice report on the real form, which is never saved or sent.
+
+- The tour can be skipped from any tip. The phone remembers that it was finished, skipped or dismissed.
+- The **?** button on every page except Admin explains that page.
+- After signing in, students with no reports yet land on Home, and everyone else on My account. Anyone who came from Report goes back there.
+
+The words are in `FRONTEND/src/tour/tips.js`. A tip points at whatever has the matching `data-tour` in the page.
+
 ## Reporting a sighting
 
-1. Sign in with a UP Google account (`@up.edu.ph`).
+1. Sign up or sign in with a UP Google account (`@up.edu.ph`). Both use the same button.
 2. Choose the vehicle and the stop, and add a note such as "full" if it helps.
 3. The report is saved on the phone first. For 8 seconds you can tap **Undo**, then it is sent.
 
@@ -19,7 +29,7 @@ On Android, waiting reports can often be sent even after the app is closed. On i
 | Opening the app after the first visit | New sightings |
 | The last downloaded sightings, with their age | Signing in or out |
 | The 5 latest sightings at each stop | Confirming a sighting, and older sightings at a stop |
-| Saving a report | The leaderboard and admin pages |
+| Saving a report, and the tour | The leaderboard and admin pages |
 
 Open the app on Wi-Fi before heading out, so the phone has recent sightings.
 

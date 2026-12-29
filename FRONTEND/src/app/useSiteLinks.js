@@ -19,6 +19,8 @@ export function useSiteLinks() {
     report: { to: '/report', label: 'Report', Icon: PiMapPinPlusFill },
     about: { to: '/about', label: 'About', Icon: PiInfo, ActiveIcon: PiInfoFill },
     privacy: { to: '/privacy', label: 'Privacy' },
+    cookies: { to: '/cookies', label: 'Cookies' },
+    terms: { to: '/terms', label: 'Terms' },
     account: account
       ? { to: '/dashboard', label: 'My account', shortLabel: 'Account', Icon: PiUserCircle, ActiveIcon: PiUserCircleFill, isAccount: true }
       : { to: '/signup', label: 'Sign up', Icon: PiUserPlus, ActiveIcon: PiUserPlusFill, isAccount: true },

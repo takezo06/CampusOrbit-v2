@@ -150,6 +150,9 @@ it('invites students to report from the footer, except on the Report page', asyn
   renderPage(appRoutes());
   const footer = within(await screen.findByRole('contentinfo'));
   expect(footer.getByRole('link', { name: 'Source on GitHub' })).toHaveAttribute('href', 'https://github.com/takezo06/CampusOrbit-v2');
+  expect(footer.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
+  expect(footer.getByRole('link', { name: 'Cookies' })).toHaveAttribute('href', '/cookies');
+  expect(footer.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms');
 
   await user.click(footer.getByRole('link', { name: 'Report it' }));
   expect(screen.getByRole('heading', { name: 'Report page' })).toBeInTheDocument();

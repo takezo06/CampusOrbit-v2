@@ -39,4 +39,4 @@ npm run check
 
 Jed Somera, Zach Tia and Joshua Papica built the original CampusOrbit. Jed leads the project and rebuilt it as this open-source version.
 
-The code is under the [MIT licence](LICENSE). The UP Mindanao seal and the team's photos are not part of it.
+The code is under the [MIT licence](LICENSE). The team's photos are not part of it.

@@ -3,9 +3,11 @@ import { BrowserRouter, Link, Navigate, Route } from 'react-router-dom';
 import LoginPage from '@/account/LoginPage';
 import SignupPage from '@/account/SignupPage';
 import AboutPage from '@/pages/AboutPage';
+import CookiesPage from '@/legal/CookiesPage';
+import PrivacyPage from '@/legal/PrivacyPage';
+import TermsPage from '@/legal/TermsPage';
 import DashboardPage from '@/pages/DashboardPage';
 import HomePage from '@/pages/HomePage';
-import PrivacyPage from '@/pages/PrivacyPage';
 import ReportPage from '@/reports/ReportPage';
 import StopsPage from '@/transit/StopsPage';
 import Page from '@/ui/Page';
@@ -30,6 +32,8 @@ const App = () => (
         <Route path="report" element={<ReportPage />} />
         <Route path="about" element={<AboutPage />} />
         <Route path="privacy" element={<PrivacyPage />} />
+        <Route path="cookies" element={<CookiesPage />} />
+        <Route path="terms" element={<TermsPage />} />
         <Route path="signup" element={<SignupPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="dashboard" element={<DashboardPage />} />

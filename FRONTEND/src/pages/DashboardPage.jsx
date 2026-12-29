@@ -57,6 +57,7 @@ function Student({ account, points, level, pointsToNextLevel }) {
       <div className="flex flex-col gap-4 md:items-start">
         {isAdmin && <Link to="/admin" className="orbit-btn orbit-btn-secondary">Admin</Link>}
         <SignOut userId={id} />
+        <DeleteAccount userId={id} />
       </div>
     </>
   );
@@ -257,6 +258,51 @@ function SignOut({ userId }) {
             {askedAbout === 1 ? 'It' : 'They'} will stay on this phone until you sign in again.
           </p>
         )}
+      </Dialog>
+      <ErrorMessage error={error} />
+    </>
+  );
+}
+
+function DeleteAccount({ userId }) {
+  const { deleteAccount } = useAccount();
+  const [isAsking, setIsAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function doDelete() {
+    setIsAsking(false);
+    setBusy(true);
+    setError(null);
+    try {
+      await deleteAccount(userId);
+    } catch (failure) {
+      setError(failure.isTemporary ? new Error('You need a connection to delete your account.') : failure);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <button type="button" aria-disabled={busy} onClick={() => !busy && setIsAsking(true)} className="orbit-btn orbit-btn-quiet">
+        Delete my account
+      </button>
+      <Dialog
+        open={isAsking}
+        title="Delete your account?"
+        onClose={() => setIsAsking(false)}
+        actions={
+          <>
+            <button type="button" onClick={() => setIsAsking(false)} className="orbit-btn orbit-btn-secondary">Cancel</button>
+            <button type="button" onClick={doDelete} className="orbit-btn orbit-btn-primary">Delete for good</button>
+          </>
+        }
+      >
+        <p>
+          This erases your name, email, points and badges, and any reports not sent yet. Sightings you already
+          reported stay for other students, without your name or notes. It can't be undone.
+        </p>
       </Dialog>
       <ErrorMessage error={error} />
     </>

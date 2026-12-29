@@ -1,9 +1,10 @@
 import { Hono } from 'hono';
 import { BACKED_UP_AT, BADGES, DAY_MS, MANILA_OFFSET_MS, OLD_AFTER_MS, POINTS_PER_LEVEL, manilaDayStart } from '../../../SHARED/rules';
+import { eraseUser } from '../accounts';
 import type { AppEnv } from '../http';
 import { confirmPointsOnDay, pointsOnDay } from '../points';
 import { RECENT_PER_STUDENT } from '../rules';
-import { requireUser } from '../session';
+import { endSession, requireUser } from '../session';
 
 type Recent = {
   id: string; plateNumber: string; stopName: string | null; seenAt: number; points: number; hidden: number;
@@ -113,6 +114,13 @@ me.get('/me', async (c) => {
   });
 });
 
+/** Deletes the account. Signing in again later starts a new one. */
+me.delete('/me', async (c) => {
+  await eraseUser(c.env.DB, requireUser(c).id, Date.now());
+  await endSession(c);
+  return c.json({ ok: true });
+});
+
 /**
  * Counts only what was received or confirmed before today. If a new report counted at once, comparing
  * this list with the public sightings would show which student had just reported, and from which stop.
@@ -134,7 +142,7 @@ me.get('/leaderboard', async (c) => {
      )
      SELECT u.id, u.name, SUM(e.points) AS points
      FROM earned e JOIN users u ON u.id = e.user_id
-     WHERE u.suspended = 0
+     WHERE u.suspended = 0 AND u.deleted_at IS NULL
      GROUP BY u.id
      HAVING SUM(e.points) > 0
      ORDER BY SUM(e.points) DESC, u.name, u.id

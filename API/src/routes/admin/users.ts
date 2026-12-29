@@ -18,7 +18,7 @@ users.get('/', async (c) => {
     `SELECT u.id, u.name, u.email, u.suspended,
             (SELECT COUNT(*) FROM sightings s WHERE s.user_id = u.id AND s.hidden = 0) AS reportCount
      FROM users u
-     WHERE u.name LIKE ?1 ESCAPE '\\' OR u.email LIKE ?1 ESCAPE '\\'
+     WHERE u.deleted_at IS NULL AND (u.name LIKE ?1 ESCAPE '\\' OR u.email LIKE ?1 ESCAPE '\\')
      ORDER BY u.name, u.id
      LIMIT ?2`,
   ).bind(pattern, MAX_USERS).all<{ id: string; name: string; email: string; suspended: number; reportCount: number }>();

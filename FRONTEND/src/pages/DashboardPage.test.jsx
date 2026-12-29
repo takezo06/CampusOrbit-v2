@@ -251,3 +251,38 @@ it('marks nothing on the first visit after the update', async () => {
   await waitFor(async () => expect(await readSaved('seenConfirmations:u1')).toEqual({ a: 2 }));
   expect(screen.queryByText('New:')).not.toBeInTheDocument();
 });
+
+const deletePages = () => (
+  <Routes>
+    <Route path="/dashboard" element={<DashboardPage />} />
+    <Route path="/login" element={<p>Login page</p>} />
+  </Routes>
+);
+
+it('deletes the account after asking, with everything about the student on this phone', async () => {
+  await saveTransit();
+  await saveAccount();
+  await db.outbox.bulkAdd([savedReport(), savedReport({ id: 'other', userId: 'u2' })]);
+  await writeSaved('lastReport:u1', 1);
+  await writeSaved('lastReport:u2', 2);
+  const fetch = fakeServer({ 'GET /me': student, 'GET /leaderboard': { leaders: [] }, 'DELETE /me': { ok: true } });
+  renderPage(deletePages(), { path: '/dashboard' });
+  await userEvent.click(await screen.findByRole('button', { name: 'Delete my account' }));
+  expect(requests(fetch, 'DELETE /me')).toHaveLength(0);
+  await userEvent.click(screen.getByRole('button', { name: 'Delete for good' }));
+  await screen.findByText('Login page');
+  expect((await db.saved.toCollection().primaryKeys()).sort()).toEqual(['lastReport:u2', 'transit']);
+  expect(await db.outbox.toCollection().primaryKeys()).toEqual(['other']);
+});
+
+it('keeps everything when the account cannot be deleted without a connection', async () => {
+  await saveAccount();
+  await db.outbox.add(savedReport());
+  fakeServer({ 'GET /me': student, 'GET /leaderboard': { leaders: [] } });
+  renderPage(deletePages(), { path: '/dashboard' });
+  await userEvent.click(await screen.findByRole('button', { name: 'Delete my account' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Delete for good' }));
+  await screen.findByText('You need a connection to delete your account.');
+  expect(await readSaved('account')).toBeDefined();
+  expect(await db.outbox.count()).toBe(1);
+});

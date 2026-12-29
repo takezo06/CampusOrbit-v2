@@ -22,6 +22,12 @@ const moved = () => {
   return { cards: inList.filter((call) => !isBadge(call)).map(stopOf), badges: inList.filter(isBadge).map(stopOf) };
 };
 
+/** Waits for the first cards and leaves out how they arrived, so that moved() has only what a change did. */
+async function arrived(name) {
+  await screen.findByRole('heading', { name });
+  play.mockClear();
+}
+
 const LatestSightings = () => <><RefreshButton /><VehicleList /></>;
 
 it('shows the sightings page loading state before saved data arrives', () => {
@@ -135,6 +141,7 @@ it('moves nothing when a refresh brings nothing new', async () => {
   await saveTransit(same, 5);
   fakeServer({ 'GET /transit': transit([same[0], { ...same[1], sightings: [{ ...same[1].sightings[0], confirmations: 3 }] }]) });
   renderPage(<LatestSightings />);
+  await arrived('Library');
   await screen.findByText('Confirmed by 3 students');
   await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
   await screen.findByText('Sightings refreshed.');
@@ -147,7 +154,7 @@ it('slides in a new sighting and marks its age once', async () => {
   const newest = sighting({ id: 's3', stopId: 1 });
   await saveTransit([vehicle({ sightings: [first] }), vehicle({ id: 2, sightings: [second] })], 5);
   renderPage(<LatestSightings />);
-  await screen.findByRole('heading', { name: 'Library' });
+  await arrived('Library');
 
   await saveTransit([vehicle({ sightings: [newest, first] }), vehicle({ id: 2, sightings: [second] })]);
   await waitFor(() => expect(moved()).toEqual({ cards: ['Gate 1'], badges: ['Gate 1'] }));
@@ -158,7 +165,7 @@ it('does not mark an older sighting as new when the newest one is taken away', a
   const older = sighting({ id: 's2', stopId: 2, seenAt: Date.now() - 5 * 60_000 });
   await saveTransit([vehicle({ sightings: [sighting(), older] })], 5);
   renderPage(<LatestSightings />);
-  await screen.findByRole('heading', { name: 'Gate 1' });
+  await arrived('Gate 1');
   await saveTransit([vehicle({ sightings: [older] })]);
   await screen.findByRole('heading', { name: 'Library' });
   expect(moved()).toEqual({ cards: [], badges: [] });
@@ -168,7 +175,7 @@ it('does not mark an older sighting as new when the newest one is taken away', a
   await waitFor(() => expect(moved()).toEqual({ cards: ['Gate 1'], badges: ['Gate 1'] }));
 });
 
-it('brings in the newest card first when Home opens, and only the first time', async () => {
+it('brings in the newest card first, and from less far when someone comes back to Home', async () => {
   const older = vehicle({ sightings: [sighting({ seenAt: Date.now() - 10 * 60_000 })] });
   await saveTransit([older, vehicle({ id: 2, sightings: [sighting({ id: 's2', stopId: 2 })] })]);
   fakeServer({});
@@ -181,10 +188,12 @@ it('brings in the newest card first when Home opens, and only the first time', a
   const [newest, next] = play.mock.calls.map(([, , { delay }]) => delay);
   expect(newest).toBe(0);
   expect(next).toBeGreaterThan(0);
+  const { duration } = play.mock.calls[0][2];
 
   unmount();
   play.mockClear();
   renderPage(<HomePage />);
   await screen.findByRole('heading', { name: 'Library' });
-  expect(play).not.toHaveBeenCalled();
+  expect(play).toHaveBeenCalledTimes(2);
+  expect(play.mock.calls[0][2].duration).toBeLessThan(duration);
 });

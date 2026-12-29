@@ -11,6 +11,7 @@ import HomePage from '@/pages/HomePage';
 import ReportPage from '@/reports/ReportPage';
 import StopsPage from '@/transit/StopsPage';
 import Page from '@/ui/Page';
+import { SkeletonRows } from '@/ui/Skeleton';
 import Layout from './Layout';
 import PageRoutes from './PageRoutes';
 
@@ -40,9 +41,9 @@ const App = () => (
         <Route
           path="admin/*"
           element={
-            <Suspense fallback={<p role="status" className="orbit-container py-12 text-muted">Loading…</p>}>
-              <AdminPage />
-            </Suspense>
+            <Page title="Admin">
+              <Suspense fallback={<SkeletonRows label="Loading…" />}><AdminPage /></Suspense>
+            </Page>
           }
         />
 

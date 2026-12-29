@@ -12,6 +12,7 @@ import Field from '@/ui/Field';
 import Jeep from '@/ui/Jeep';
 import { prefersReducedMotion } from '@/ui/motion';
 import Page from '@/ui/Page';
+import Skeleton, { Bone } from '@/ui/Skeleton';
 import { report, useCooldown } from './useReports';
 
 export default function ReportPage() {
@@ -151,9 +152,9 @@ function ReportForm({ onReport, submitLabel, waitMs = 0 }) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="orbit-enter flex flex-col gap-4">
       {/* Only the fields are inside the gate, so a note survives the list becoming empty. */}
-      <TransitGate>
+      <TransitGate skeleton={<FormSkeleton />}>
         {() => (
           <form onSubmit={submit} noValidate className="orbit-card flex flex-col gap-6">
             <div data-tour="report">
@@ -206,6 +207,24 @@ function ReportForm({ onReport, submitLabel, waitMs = 0 }) {
 
       <ErrorMessage error={error} />
     </div>
+  );
+}
+
+/** The two groups of choices, in the same columns as ChoiceGroup. */
+function FormSkeleton() {
+  return (
+    <Skeleton label="Loading the form…">
+      <div className="orbit-card flex flex-col gap-6">
+        {[2, 6].map((count) => (
+          <div key={count} className="flex flex-col gap-2">
+            <Bone className="w-20" />
+            <div className="grid grid-cols-2 gap-2">
+              {Array.from({ length: count }, (_, index) => <Bone key={index} className="!my-0 !h-12 !rounded-xl" />)}
+            </div>
+          </div>
+        ))}
+      </div>
+    </Skeleton>
   );
 }
 

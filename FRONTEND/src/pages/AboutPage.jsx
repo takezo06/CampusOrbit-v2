@@ -42,7 +42,7 @@ export default function AboutPage() {
         </div>
       </header>
 
-      <div className="orbit-container flex flex-col gap-6 py-6 md:gap-8 md:py-10">
+      <div className="orbit-container orbit-enter flex flex-col gap-6 py-6 md:gap-8 md:py-10">
         <Section title="How we got here">
           <ol className="orbit-card orbit-route">
             {STORY.map(({ title, text }) => (

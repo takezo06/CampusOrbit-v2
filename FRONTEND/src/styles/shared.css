@@ -509,6 +509,83 @@
   }
 }
 
+/* ==========================================================================
+   ARRIVING AND LOADING
+   ========================================================================== */
+@layer components {
+  /* The parts of a page rise into place one after another when they first show. The heading does not: it comes
+     with the page, and may have the focus. All of it is over in 0.6s, and everything can be tapped meanwhile.
+     orbit-still: a part that moves by itself, such as the cards on Home */
+  .orbit-enter > :not(header, .orbit-enter, .orbit-still, .orbit-skeleton) {
+    animation: orbit-enter 400ms theme('transitionTimingFunction.orbit') backwards;
+  }
+
+  .orbit-enter > :nth-child(3) {
+    animation-delay: 50ms;
+  }
+
+  .orbit-enter > :nth-child(4) {
+    animation-delay: 100ms;
+  }
+
+  .orbit-enter > :nth-child(5) {
+    animation-delay: 150ms;
+  }
+
+  .orbit-enter > :nth-child(n + 6) {
+    animation-delay: 200ms;
+  }
+
+  /* A list that takes the place of its skeleton. Only fades, because its section may still be rising. */
+  .orbit-appear {
+    animation: orbit-fade 250ms ease-out;
+  }
+
+  /* ui/Skeleton.jsx. The wait keeps it from flashing when the answer is already on the phone. */
+  .orbit-skeleton > [aria-hidden] {
+    animation: orbit-fade 250ms 150ms ease-out backwards;
+  }
+
+  /* Breathes for just under five seconds, then rests: a longer wait should not keep moving beside the text. */
+  .orbit-bone {
+    display: block;
+    height: 16px;
+    margin-block: 4px;
+    background-color: rgb(var(--wash));
+    border-radius: 8px;
+    animation: orbit-breathe 1600ms ease-in-out 3;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-enter > :not(header, .orbit-enter, .orbit-still, .orbit-skeleton) {
+      animation: orbit-fade 150ms ease-out;
+    }
+
+    .orbit-bone {
+      animation: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .orbit-bone {
+      border: 1px solid GrayText;
+    }
+  }
+}
+
+@keyframes orbit-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+}
+
+@keyframes orbit-breathe {
+  50% {
+    opacity: 0.5;
+  }
+}
+
 @keyframes orbit-rise {
   from {
     opacity: 0;
@@ -711,12 +788,12 @@
 @keyframes orbit-page-out {
   to {
     opacity: 0;
-    transform: translateX(calc(var(--slide) * -16px));
+    transform: translateX(calc(var(--slide) * -12px));
   }
 }
 
 @keyframes orbit-page-in {
   from {
-    transform: translateX(calc(var(--slide) * 48px));
+    transform: translateX(calc(var(--slide) * 24px));
   }
 }

@@ -23,6 +23,7 @@ import ErrorMessage, { Problem } from '@/ui/ErrorMessage';
 import { focusHeading } from '@/ui/focusHeading';
 import Page from '@/ui/Page';
 import Section from '@/ui/Section';
+import Skeleton, { Bone, SkeletonRows } from '@/ui/Skeleton';
 
 export default function DashboardPage() {
   const { account, isLoaded } = useAccount();
@@ -32,8 +33,28 @@ export default function DashboardPage() {
 
   return (
     <Page title="My account">
-      {rewards ? <Student key={rewards.account.user.id} {...rewards} /> : <p role="status" className="text-muted">Loading…</p>}
+      {rewards ? <Student key={rewards.account.user.id} {...rewards} /> : <AccountSkeleton />}
     </Page>
+  );
+}
+
+/** The name and the level, which are at the top. */
+function AccountSkeleton() {
+  return (
+    <Skeleton label="Loading your account…">
+      <div className="flex flex-col gap-6 md:gap-8">
+        <div className="orbit-card">
+          <Bone className="!h-5 w-2/5" />
+          <Bone className="mt-2 w-3/5" />
+        </div>
+        <div className="orbit-card">
+          <Bone className="w-20" />
+          <Bone className="!h-7 w-2/5" />
+          <Bone className="mt-8 w-full" />
+          <Bone className="mt-4 w-1/2" />
+        </div>
+      </div>
+    </Skeleton>
   );
 }
 
@@ -41,7 +62,7 @@ export default function DashboardPage() {
 function Student({ account, points, level, pointsToNextLevel }) {
   const { id, name, email, isAdmin } = account.user;
   const seen = useLastSeen(`seenRewards:${id}`, { points, badges: earnedBadges(account.badges) });
-  if (seen === undefined) return null;
+  if (seen === undefined) return <AccountSkeleton />;
 
   return (
     <>
@@ -166,11 +187,12 @@ function Leaderboard() {
   const { data, isError } = useQuery({ queryKey: queryKeys.leaderboard, queryFn: () => api('/leaderboard') });
 
   let body;
-  if (!data) body = <Empty>{isError ? 'Connect to see the leaderboard.' : 'Loading…'}</Empty>;
+  if (isError && !data) body = <Empty>Connect to see the leaderboard.</Empty>;
+  else if (!data) body = <SkeletonRows label="Loading the leaderboard…" count={5} lines={1} />;
   else if (data.leaders.length === 0) body = <Empty>No points yet.</Empty>;
   else {
     body = (
-      <ol className="orbit-list tabular-nums">
+      <ol className="orbit-list orbit-appear tabular-nums">
         {data.leaders.map((leader, index) => (
           <li key={index} className={`orbit-row flex justify-between gap-4 ${leader.isYou ? 'font-semibold' : ''}`}>
             <span className="min-w-0">

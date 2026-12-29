@@ -12,7 +12,7 @@ const STEPS = [
   { title: 'Everyone knows', text: 'Classmates see the latest sighting and can confirm it.' },
 ];
 
-// The photo settles and the cards come in when the app opens, not every time someone comes back to Home.
+// The photo settles and the cards come from further when the app opens, not every time someone comes back to Home.
 let hasArrived = false;
 
 export default function HomePage() {
@@ -40,10 +40,10 @@ export default function HomePage() {
         </div>
       </header>
 
-      <div className="orbit-campus-page orbit-container relative -mt-12 flex flex-col gap-6 pb-6 md:-mt-16 md:gap-8 md:pb-8">
+      <div className="orbit-campus-page orbit-container orbit-enter relative -mt-12 flex flex-col gap-6 pb-6 md:-mt-16 md:gap-8 md:pb-8">
         <HomeInvites />
 
-        <section aria-label="Latest sightings">
+        <section aria-label="Latest sightings" className="orbit-still">
           <h2 className="sr-only">Latest sightings</h2>
           <VehicleList isArriving={isArriving} />
         </section>

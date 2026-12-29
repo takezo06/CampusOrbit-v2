@@ -4,6 +4,7 @@ import { PiCaretDownBold } from 'react-icons/pi';
 import { Link } from 'react-router-dom';
 import { formatClock, formatDateTime } from '@/lib/time';
 import { play } from '@/ui/motion';
+import Skeleton, { Bone } from '@/ui/Skeleton';
 import { useReorder } from '@/ui/useReorder';
 import AgeBadge from './AgeBadge';
 import ConfirmButton from './ConfirmButton';
@@ -27,9 +28,25 @@ function useCardKeys(vehicles) {
   return ({ id }) => `${id}-${next[id].version}`;
 }
 
-/** The newest sighting comes first. When all are old, a card above them says so. isArriving: the cards come in one by one */
+/** The newest sighting comes first. When all are old, a card above them says so. The cards come in one by one, further when isArriving: the app was just opened */
 export default function VehicleList({ isArriving = false }) {
-  return <TransitGate>{(transit) => <Cards {...transit} isArriving={isArriving} />}</TransitGate>;
+  return <TransitGate skeleton={<CardsSkeleton />}>{(transit) => <Cards {...transit} isArriving={isArriving} />}</TransitGate>;
+}
+
+function CardsSkeleton() {
+  return (
+    <Skeleton label="Loading sightings…">
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        {['w-3/5', 'w-2/5', 'w-1/2'].map((width) => (
+          <div key={width} className="orbit-card flex flex-col gap-1">
+            <Bone className={`!h-7 ${width}`} />
+            <Bone className="w-4/5" />
+            <Bone className="mt-4 w-1/2" />
+          </div>
+        ))}
+      </div>
+    </Skeleton>
+  );
 }
 
 function Cards({ vehicles, stopName, now, isArriving }) {
@@ -41,11 +58,11 @@ function Cards({ vehicles, stopName, now, isArriving }) {
   useReorder(list, [...(isNothingRecent ? ['nothing-recent'] : []), ...sorted.map(cardKey)]);
 
   useLayoutEffect(() => {
-    if (!isArriving) return;
+    const [from, duration, step] = isArriving ? [28, 0.6, 0.09] : [12, 0.4, 0.05];
     // The card inside each item, because useReorder moves the item itself.
     [...list.current.children].forEach(({ firstElementChild: card }, index) => {
-      const options = { duration: 0.6, delay: 0.09 * Math.min(index, 5) };
-      play(card, { transform: ['translateY(28px)', 'none'], opacity: [0, 1] }, options)?.finished.then(() => {
+      const options = { duration, delay: step * Math.min(index, 5) };
+      play(card, { transform: [`translateY(${from}px)`, 'none'], opacity: [0, 1] }, options)?.finished.then(() => {
         // Otherwise the card would no longer give under a finger.
         card.style.transform = '';
         card.style.opacity = '';

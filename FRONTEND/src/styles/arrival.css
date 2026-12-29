@@ -157,6 +157,35 @@
     min-height: 44px;
   }
 
+  /* Maroon all the way down to the footer, which is maroon too. So main leaves out its usual space at the end. */
+  main:has(> .orbit-board-page) {
+    padding-bottom: 0;
+    background-color: rgb(var(--maroon));
+  }
+
+  .orbit-board-page {
+    color: #ffffff;
+    background-color: rgb(var(--maroon));
+  }
+
+  .orbit-board-page .orbit-card {
+    color: rgb(var(--ink));
+  }
+
+  /* Straight on the maroon, so the usual grey and maroon text cannot be read. */
+  .orbit-board-page > .orbit-container > :not(.orbit-card) > :is(p, a),
+  .orbit-board-page > .orbit-container > p {
+    color: #ffffff;
+  }
+
+  .orbit-board-page :focus-visible {
+    outline-color: #ffffff;
+  }
+
+  .orbit-board-page .orbit-card :focus-visible {
+    outline-color: rgb(var(--accent));
+  }
+
   /* On computers the scene leaves its panel and fills BoardingPage.jsx, behind the column on the left. */
   @media (min-width: 1024px) {
     .orbit-board-page {
@@ -166,8 +195,6 @@
       align-items: center;
       min-height: max(36rem, calc(100dvh - 4rem)); /* The screen below the header */
       overflow: hidden;
-      color: #ffffff;
-      background-color: rgb(var(--maroon));
     }
 
     .orbit-board-page > .orbit-container {
@@ -176,24 +203,6 @@
 
     .orbit-board-page > .orbit-container > * {
       max-width: 27rem;
-    }
-
-    .orbit-board-page .orbit-card {
-      color: rgb(var(--ink));
-    }
-
-    /* Straight on the maroon, so the usual grey and maroon text cannot be read. */
-    .orbit-board-page > .orbit-container > :not(.orbit-card) > :is(p, a),
-    .orbit-board-page > .orbit-container > p {
-      color: #ffffff;
-    }
-
-    .orbit-board-page :focus-visible {
-      outline-color: #ffffff;
-    }
-
-    .orbit-board-page .orbit-card :focus-visible {
-      outline-color: rgb(var(--accent));
     }
 
     .orbit-board {

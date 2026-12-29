@@ -1,7 +1,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it, onTestFinished } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import { readSaved } from '@/lib/db';
 import { useRewards } from '@/rewards/useRewards';
 import { saveAccount, saveTransit, sighting, student, transit, vehicle } from '@/test/fixtures';
@@ -90,6 +90,44 @@ it('still says Confirmed after a reload', async () => {
   fakeServer({});
   renderPage(<VehicleList />);
   expect(await screen.findByRole('button', { name: 'Confirmed' })).toHaveAttribute('aria-disabled', 'true');
+});
+
+/** Everything as after a reload: new modules, the same database. */
+async function reload(view) {
+  view.unmount();
+  vi.resetModules();
+  const [{ default: List }, { useRewards: useNewRewards }, { renderPage: render }] = await Promise.all([
+    import('./VehicleList'), import('@/rewards/useRewards'), import('@/test/render'),
+  ]);
+  const NewTotal = () => <p>{useNewRewards()?.points} points</p>;
+  render(<><List /><NewTotal /></>);
+}
+
+it('forgets a confirmation without an answer after a reload, and offers it again', async () => {
+  await saveTransit();
+  await saveAccount();
+  slowServer({});
+  const view = renderPage(<><VehicleList /><Total /></>);
+  await userEvent.click(await screen.findByRole('button', { name: 'I see it too' }));
+  await screen.findByText('32 points');
+
+  await reload(view);
+  expect(await screen.findByText('30 points')).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: 'I see it too' })).toHaveAttribute('aria-disabled', 'false');
+  expect(screen.queryByText(/Confirmed by/)).not.toBeInTheDocument();
+});
+
+it('keeps an accepted confirmation after a reload, even before the account has it', async () => {
+  await saveTransit();
+  await saveAccount();
+  fakeServer({ 'POST /sightings/s1/confirm': { confirmations: 1, points: 2 } });
+  const view = renderPage(<><VehicleList /><Total /></>);
+  await userEvent.click(await screen.findByRole('button', { name: 'I see it too' }));
+  await waitFor(async () => expect((await readSaved('awards:u1'))[0].pendingIn).toBeUndefined());
+
+  await reload(view);
+  expect(await screen.findByText('32 points')).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: 'Confirmed' })).toBeInTheDocument();
 });
 
 it('fails at once without signal instead of waiting for it', async () => {

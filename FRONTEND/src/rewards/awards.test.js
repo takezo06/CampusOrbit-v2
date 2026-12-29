@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { REQUEST_TIMEOUT_MS } from '@shared/rules';
 import { db, readSaved, writeSaved } from '@/lib/db';
 import { saveAccount, savedReport, saveTransit, student } from '@/test/fixtures';
@@ -85,8 +85,26 @@ it('takes a failed confirmation back', async () => {
   expect(await shownPoints()).toBe(30);
 });
 
-it('forgets a confirmation whose request ended with the app', async () => {
-  await saveAccount();
-  await writeSaved('awards:u1', [{ id: 's1', kind: 'confirm', points: 2, isPending: true, savedAt: Date.now() - 2 * REQUEST_TIMEOUT_MS }]);
-  expect(await shownPoints()).toBe(30);
+describe('a confirmation that another page load is waiting for', () => {
+  const pending = (id, savedAt) => ({ id, kind: 'confirm', points: 2, confirmations: 1, pendingIn: 'another page', savedAt });
+
+  it('does not count here, and stays for that page until it can have no answer', async () => {
+    await saveAccount();
+    await writeSaved('awards:u1', [
+      pending('waiting', Date.now()),
+      pending('expired', Date.now() - 2 * REQUEST_TIMEOUT_MS),
+      pending('future', Date.now() + 9_999_999), // The phone's clock was moved back
+    ]);
+    expect(await shownPoints()).toBe(30);
+    await dropCountedAwards('u1', Date.now());
+    expect((await readSaved('awards:u1')).map(({ id }) => id)).toEqual(['waiting']);
+  });
+
+  it('is not taken away when this page fails to confirm the same sighting', async () => {
+    await saveAccount();
+    await writeSaved('awards:u1', [pending('s1', Date.now())]);
+    fakeServer({});
+    await expect(confirmSighting({ userId: 'u1', sightingId: 's1', points: 2 })).rejects.toThrow();
+    expect(await readSaved('awards:u1')).toMatchObject([{ pendingIn: 'another page' }]);
+  });
 });

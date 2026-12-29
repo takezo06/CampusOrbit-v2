@@ -1,6 +1,6 @@
 import { useCallback, useId, useState } from 'react';
 import { EMAIL_DOMAIN } from '@shared/rules';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { queryKeys } from '@/lib/queryKeys';
 import ErrorMessage from '@/ui/ErrorMessage';
@@ -9,12 +9,19 @@ import BoardingScene from './BoardingScene';
 import GoogleSignIn from './GoogleSignIn';
 import { useAccount } from './useAccount';
 
+/** Whether the account was downloaded. signIn does not say so, because the student is signed in either way. */
+function hasAccount(client) {
+  const { status, fetchStatus, data } = client.getQueryState(queryKeys.account) ?? {};
+  return status === 'success' && fetchStatus !== 'paused' && Boolean(data.user);
+}
+
 /**
  * The maroon panel with Google's button, and the development form where that is allowed. Creates the account the first time.
  * It goes nowhere itself: the page around it moves on once there is an account.
  */
 export default function SignInForm({ isNew = false }) {
   const { signIn } = useAccount();
+  const client = useQueryClient();
   const titleId = useId();
   const [email, setEmail] = useState('');
   const config = useQuery({
@@ -22,8 +29,11 @@ export default function SignInForm({ isNew = false }) {
     queryFn: () => api('/config'),
     staleTime: 60 * 60_000,
   });
-  const { mutate, isPending, error } = useMutation({
-    mutationFn: ({ path, body }) => signIn(path, body),
+  const { mutate, isPending, isSuccess, error } = useMutation({
+    mutationFn: async ({ path, body }) => {
+      await signIn(path, body);
+      if (!hasAccount(client)) throw new Error('Signed in, but your account could not be loaded. Try again.');
+    },
   });
   // Kept stable, because GoogleSignIn sets its button up again whenever this changes.
   const onCredential = useCallback(
@@ -55,7 +65,8 @@ export default function SignInForm({ isNew = false }) {
   return (
     <div className="flex flex-col gap-4">
       <section aria-labelledby={titleId} className="orbit-board orbit-maroon">
-        <BoardingScene isLeaving={isPending} />
+        {/* Once signed in the jeep keeps going, so it does not come back just before the next page. */}
+        <BoardingScene isLeaving={isPending || isSuccess} />
         <div className="orbit-board-content">
           <div className="flex flex-col gap-1">
             <h2 id={titleId} className="orbit-h2">{isNew ? 'Create your account' : 'Hop back on'}</h2>

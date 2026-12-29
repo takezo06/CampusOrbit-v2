@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router-dom';
-import logo from '@/assets/orbit.png';
+import LogoMark from '@/ui/LogoMark';
 import ThemeButton from './ThemeButton';
 import { useSiteLinks } from './useSiteLinks';
 
@@ -15,13 +15,9 @@ export default function Navbar() {
   return (
     <header className="orbit-maroon sticky top-0 z-50">
       <div className="orbit-container flex h-14 items-center justify-between gap-4 md:h-16">
-        <Link to="/" aria-label="CampusOrbit home" className="flex min-h-11 shrink-0 items-center rounded-xl">
-          {/* The logo file is white, so it only needs help when the device replaces our colours. */}
-          <span
-            aria-hidden="true"
-            className="h-8 w-[71px] bg-white forced-colors:bg-[CanvasText]"
-            style={{ mask: `url("${logo}") center / contain no-repeat` }}
-          />
+        <Link to="/" aria-label="CampusOrbit home" className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl">
+          <LogoMark className="h-8 w-8" />
+          <span className="text-xl font-bold tracking-tight">CampusOrbit</span>
         </Link>
 
         <div className="flex items-center gap-2">

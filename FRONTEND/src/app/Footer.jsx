@@ -82,9 +82,9 @@ function JeepRoad() {
 /** Drawn as a picture, because textLength makes it fill the width in any device's font. */
 function Wordmark() {
   return (
-    <svg viewBox="0 0 1000 118" aria-hidden="true" className="mt-2 w-full">
-      <text x="0" y="112" textLength="1000" lengthAdjust="spacingAndGlyphs" fontSize="146" fontWeight="800" className="fill-white forced-colors:fill-[CanvasText]">
-        CAMPUSORBIT
+    <svg viewBox="0 0 1000 166" aria-hidden="true" className="mt-2 w-full">
+      <text x="0" y="128" textLength="1000" lengthAdjust="spacingAndGlyphs" fontSize="172" fontWeight="700" className="fill-white forced-colors:fill-[CanvasText]">
+        CampusOrbit
       </text>
     </svg>
   );

@@ -2,11 +2,13 @@ import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { COOLDOWN_MS, NOTE_MAX, OLD_AFTER_MS } from '../../../SHARED/rules';
 import { ApiError, notFound, readBody, type AppEnv } from '../http';
-import { DAILY_POINTS_CAP, DAY_MS, MAX_REPORT_AGE_MS, MIN_GAP_MS, POINTS_PER_REPORT, manilaDayStart } from '../rules';
+import { DAILY_POINTS_CAP, DAY_MS, LATE_AFTER_MS, LATE_PER_DAY, MAX_REPORT_AGE_MS, MIN_GAP_MS, POINTS_PER_REPORT, manilaDayStart } from '../rules';
 import { requireUser } from '../session';
 
 const reportBody = z.object({
   id: z.uuid(),
+  /** Who saved the report. Older versions of the website do not send it. */
+  userId: z.string().optional(),
   vehicleId: z.number().int().positive(),
   stopId: z.number().int().positive(),
   note: z.string().trim().max(NOTE_MAX).default(''),
@@ -30,6 +32,11 @@ export const sightings = new Hono<AppEnv>();
 sightings.post('/sightings', async (c) => {
   const user = requireUser(c);
   const body = await readBody(c, reportBody);
+  // On a shared phone, someone else may have signed in while this report was waiting. The website
+  // keeps a report waiting after a 401, so it is sent when its own student signs in again.
+  if (body.userId && body.userId !== user.id) {
+    throw new ApiError(401, 'OTHER_ACCOUNT', 'This report was saved by another student.');
+  }
   const receivedAt = Date.now();
   const age = body.sentAt - body.seenAt;
 
@@ -44,7 +51,7 @@ sightings.post('/sightings', async (c) => {
   if (stored) return answerRepeat(c, body.id, stored, user.id);
 
   if (age < 0) throw new ApiError(422, 'IN_FUTURE', 'This report is dated after it was sent.');
-  if (age > MAX_REPORT_AGE_MS) throw new ApiError(422, 'TOO_OLD', 'This report is more than 24 hours old.');
+  if (age > MAX_REPORT_AGE_MS) throw new ApiError(422, 'TOO_OLD', `This report is more than ${MAX_REPORT_AGE_MS / 3_600_000} hours old.`);
   if (!vehicle?.results.length) {
     throw new ApiError(422, 'UNKNOWN_VEHICLE', 'That vehicle is not in service.');
   }
@@ -54,7 +61,11 @@ sightings.post('/sightings', async (c) => {
 
   // The phone's clock may be wrong, so the time is worked out from when the server received it.
   const seenAt = receivedAt - age;
-  // The cooldown check and the insert are one statement, so two requests at once cannot both pass.
+  // Late reports received in the last 24 hours. None was seen more than 48 hours ago, and saying so lets the index help.
+  const lateCount = `SELECT COUNT(*) FROM sightings
+                     WHERE user_id = ?2 AND seen_at > ?7 - ${DAY_MS} - ${MAX_REPORT_AGE_MS}
+                       AND received_at > ?7 - ${DAY_MS} AND received_at - seen_at > ${LATE_AFTER_MS}`;
+  // The limits and the insert are one statement, so two requests at once cannot both pass.
   const inserted = await c.env.DB.prepare(
     `INSERT INTO sightings (id, source, user_id, vehicle_id, stop_id, note, seen_at, received_at, points)
      SELECT ?1, 'student', ?2, ?3, ?4, ?5, ?6, ?7,
@@ -63,6 +74,7 @@ sightings.post('/sightings', async (c) => {
             THEN ?9 ELSE 0 END
      WHERE NOT EXISTS (SELECT 1 FROM sightings
                        WHERE user_id = ?2 AND seen_at > ?6 - ?11 AND seen_at < ?6 + ?11)
+       AND (?7 - ?6 <= ${LATE_AFTER_MS} OR (${lateCount}) < ${LATE_PER_DAY})
      ON CONFLICT (id) DO NOTHING
      RETURNING points`,
   ).bind(
@@ -72,9 +84,14 @@ sightings.post('/sightings', async (c) => {
 
   if (inserted) return c.json({ id: body.id, seenAt, points: inserted.points }, 201);
 
-  // Nothing was inserted: either the same report arrived twice at once, or the cooldown refused it.
+  // Nothing was inserted: the same report arrived twice at once, or one of the limits refused it.
   const raced = await findStored(c.env.DB, body.id).first<Stored>();
   if (raced) return answerRepeat(c, body.id, raced, user.id);
+  const tooClose = await c.env.DB.prepare('SELECT 1 FROM sightings WHERE user_id = ?1 AND seen_at > ?2 - ?3 AND seen_at < ?2 + ?3')
+    .bind(user.id, seenAt, MIN_GAP_MS).first();
+  if (!tooClose) {
+    throw new ApiError(422, 'TOO_MANY_LATE', `Only ${LATE_PER_DAY} late reports are accepted in 24 hours.`);
+  }
   throw new ApiError(409, 'COOLDOWN', `You can report once every ${COOLDOWN_MS / 60_000} minutes.`);
 });
 

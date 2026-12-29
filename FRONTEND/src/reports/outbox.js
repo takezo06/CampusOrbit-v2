@@ -5,6 +5,15 @@ import { db, forgetSaved, readSaved, writeSaved } from '@/lib/db';
 
 export const SYNC_TAG = 'send-reports';
 
+/** How long a new report is kept back, so the student can undo it before anyone sees it. */
+export const UNDO_MS = 8_000;
+
+/** Milliseconds left to undo a report, or 0. More than UNDO_MS means the phone's clock was moved back. */
+export function undoLeft({ holdUntil = 0 }) {
+  const left = holdUntil - Date.now();
+  return left > 0 && left <= UNDO_MS ? left : 0;
+}
+
 const lastReportKey = (userId) => `lastReport:${userId}`;
 
 /** Milliseconds until this student can report again, or 0. */
@@ -24,23 +33,30 @@ async function endCooldown(userId, seenAt) {
 /** Every report on this phone that the server does not have yet, newest first. */
 export const listReports = () => db.outbox.orderBy('seenAt').reverse().toArray();
 
-/** Saves a report on this phone first, so it survives having no signal. Returns its id. */
-export async function saveReport({ userId, vehicleId, stopId, note = '' }) {
+/** Saves a report on this phone first, so it survives having no signal. It can be undone for holdMs. Returns its id. */
+export async function saveReport({ userId, vehicleId, stopId, note = '', holdMs = 0 }) {
   return db.transaction('rw', db.outbox, db.saved, async () => {
     if ((await cooldownLeft(userId)) > 0) throw new Error('Please wait before reporting again.');
     const seenAt = Date.now();
-    const report = { id: crypto.randomUUID(), userId, vehicleId, stopId, note: note.trim(), seenAt, state: 'pending', reason: '' };
+    const report = { id: crypto.randomUUID(), userId, vehicleId, stopId, note: note.trim(), seenAt, holdUntil: seenAt + holdMs, state: 'pending', reason: '' };
     await db.outbox.add(report);
     await writeSaved(lastReportKey(userId), seenAt);
     return report.id;
   });
 }
 
-/** What became of a report: status is 'sent', 'saved' (still waiting) or 'rejected', which has a reason. */
-export async function reportOutcome(id) {
-  const left = await db.outbox.get(id);
-  if (!left) return { status: 'sent' };
-  return left.state === 'rejected' ? { status: 'rejected', reason: left.reason } : { status: 'saved' };
+/**
+ * Takes back a report that is still being kept back, and ends its cooldown. Returns false when it is
+ * too late. sendPending only takes reports that can no longer be undone, so the two never meet.
+ */
+export async function undoReport(id) {
+  return db.transaction('rw', db.outbox, db.saved, async () => {
+    const report = await db.outbox.get(id);
+    if (!report || undoLeft(report) === 0) return false;
+    await db.outbox.delete(id);
+    await endCooldown(report.userId, report.seenAt);
+    return true;
+  });
 }
 
 export const discardReport = (id) => db.outbox.delete(id);
@@ -51,12 +67,14 @@ async function sendPending() {
 
   const reports = await db.outbox.where('userId').equals(userId).sortBy('seenAt');
   const pending = reports.filter((report) => report.state === 'pending');
+  const ready = pending.filter((report) => undoLeft(report) === 0);
   let sent = 0;
   let rejected = 0;
-  for (const { id, vehicleId, stopId, note, seenAt } of pending) {
+  for (const { id, vehicleId, stopId, note, seenAt } of ready) {
     try {
+      // userId lets the server refuse it if another student has signed in since this loop started.
       // sentAt lets the server work out the report's age even if this phone's clock is wrong.
-      await api('/sightings', { method: 'POST', body: { id, vehicleId, stopId, note, seenAt, sentAt: Date.now() } });
+      await api('/sightings', { method: 'POST', body: { id, userId, vehicleId, stopId, note, seenAt, sentAt: Date.now() } });
       await db.outbox.delete(id);
       sent += 1;
     } catch (error) {

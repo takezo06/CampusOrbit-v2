@@ -33,8 +33,11 @@ The website and the API are separate packages. `SHARED/rules.ts` holds the rules
 | Sign-in checks | `API/src/google.ts`, `API/src/accounts.ts`, `API/src/routes/auth.ts` |
 | Sessions, admin access, blocking other websites | `API/src/session.ts` |
 | Database tables | `API/migrations/`. Add a new file; never edit one that is already deployed |
+| How many sightings a stop shows, and how many Show more loads | `API/src/rules.ts` |
 | Nightly job | `API/src/nightly.ts` |
-| Colours and font | `FRONTEND/tailwind.config.js` |
+| Colours | `FRONTEND/src/index.css`. The maroon is also in `FRONTEND/index.html` and `FRONTEND/vite.config.js` |
+| Font and names of colours | `FRONTEND/tailwind.config.js` |
+| Links in the header, tab bar and footer | `FRONTEND/src/app/useSiteLinks.js` |
 | Buttons, cards and form fields | `FRONTEND/src/index.css` |
 | Website security policy | `FRONTEND/public/_headers` |
 
@@ -43,8 +46,8 @@ The API routes and their data are listed in the [design](superpowers/specs/2026-
 ## How offline works
 
 - **The service worker** (`FRONTEND/src/sw.js`) keeps a copy of the app on the phone, so it opens without signal.
-- **Pages read from phone storage only**, through `useTransit`, `useUsualTimes`, `useAccount` and `useOutbox`. When there is signal, the hooks download fresh data every 30 seconds into that storage, and the pages update.
-- **Reports go into an outbox** on the phone. They are sent when the app opens, when signal returns, when the app comes back on screen, and every 30 seconds while open. Android browsers can also send in the background.
+- **Pages read from phone storage only**, through `useTransit`, `useAccount` and `useOutbox`. The exceptions are pages that need signal anyway, such as admin, and the older sightings that **Show more** loads on the Stops page. When there is signal, the hooks download fresh data every 30 seconds into that storage, and the pages update.
+- **Reports go into an outbox** on the phone. A new one is kept back for 8 seconds so it can be undone. Then they are sent when that time is over, when the app opens, when signal returns, when the app comes back on screen, and every 30 seconds while open. Android browsers can also send in the background.
 - A failed connection leaves the report waiting. If the server refuses it, the student sees why.
 
 ## Details that prevent bugs
@@ -52,12 +55,14 @@ The API routes and their data are listed in the [design](superpowers/specs/2026-
 - **Wrong phone clocks:** the phone sends when it saw the jeep and when it is sending, both by its own clock. The server uses only the difference between them.
 - **Sending twice:** the phone creates the report's id, so a repeat returns the first result.
 - **Cooldown:** the check and the insert are one SQL statement, so simultaneous requests cannot both pass. The phone waits 300 seconds and the server requires 270, because a slow upload can shift a report's time.
+- **Late reports:** the phone says how old a report is, so the server accepts only 10 late ones per student in 24 hours. The limits are at the top of `API/src/rules.ts`.
 - **Points** are always added up from the sightings, never stored as a total.
 
 ## Security
 
 - Google's sign-in token is verified on the server: signature, app, expiry, verified email and the `up.edu.ph` domain.
 - The session is in a cookie that page scripts cannot read, lasts 180 days, and is stored only as a hash.
+- An account belongs to a Google id, not to an address. If the university gives an address to someone new, they get a new account, and the previous owner is signed out.
 - Writes from other websites are refused.
 - Public responses never include names, emails or user ids.
 - Development sign-in needs both `DEV_LOGIN=true` and a `localhost` address.

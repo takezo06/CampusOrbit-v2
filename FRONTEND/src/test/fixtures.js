@@ -2,8 +2,8 @@ import { saveAccount as save } from '@/account/savedAccount';
 import { writeSaved } from '@/lib/db';
 
 export const stops = [
-  { id: 1, name: 'Gate 1', description: '', lat: null, lng: null },
-  { id: 2, name: 'Library', description: '', lat: null, lng: null },
+  { id: 1, name: 'Gate 1', description: '', lat: null, lng: null, sightings: [], hasMore: false },
+  { id: 2, name: 'Library', description: '', lat: null, lng: null, sightings: [], hasMore: false },
 ];
 
 export const sighting = (overrides = {}) => ({
@@ -12,6 +12,11 @@ export const sighting = (overrides = {}) => ({
 
 export const vehicle = (overrides = {}) => ({
   id: 1, plateNumber: 'VFK307', bodyNumber: '01', type: 'ikot', sightings: [sighting()], ...overrides,
+});
+
+/** A sighting as a stop lists it, with its vehicle. */
+export const stopSighting = (overrides = {}) => ({
+  id: 's1', plateNumber: 'VFK307', bodyNumber: '01', note: '', seenAt: Date.now() - 60_000, confirmations: 0, ...overrides,
 });
 
 /** What GET /transit answers. */

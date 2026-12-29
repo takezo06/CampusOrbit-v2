@@ -1,6 +1,9 @@
-import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { PiWifiHighBold } from 'react-icons/pi';
 import heroImage from '@/assets/hero.webp';
+import RefreshButton from '@/transit/RefreshButton';
 import VehicleList from '@/transit/VehicleList';
+import Section from '@/ui/Section';
 
 const STEPS = [
   { title: 'See a jeep', text: 'Note the vehicle and the stop where you saw it.' },
@@ -9,51 +12,57 @@ const STEPS = [
 ];
 
 export default function HomePage() {
+  useEffect(() => {
+    document.title = 'CampusOrbit';
+  }, []);
+
+  // Kept short so the newest sighting is on screen as soon as a phone opens the app.
   return (
-    <div className="flex flex-col">
-      <section className="relative isolate overflow-hidden bg-maroon-dark text-white">
-        <img src={heroImage} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-40" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-br from-maroon-dark/90 via-maroon-dark/60 to-green/90" />
-        <div className="orbit-container flex min-h-[60vh] flex-col justify-center gap-6 py-16">
-          <h1 className="orbit-h1 max-w-[16ch] text-white">Know where the jeep was last seen</h1>
-          <p className="max-w-[560px] text-lg leading-relaxed text-white/90">
-            Student-reported ikot sightings for UP Mindanao. Works even with weak signal.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Link to="/vehicles" className="orbit-btn-green">See vehicles</Link>
-            <Link to="/report" className="orbit-btn-maroon border border-white/30">Report a sighting</Link>
-          </div>
+    <>
+      {/* The photo fades into the maroon of the bar above and of the text below. Both ends stay solid
+          enough for white text. The room at the bottom is where the first card overlaps. */}
+      <header className="orbit-maroon relative isolate overflow-hidden">
+        <img src={heroImage} alt="" width="1600" height="800" className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_35%]" />
+        <div className="absolute inset-0 -z-10 orbit-hero-shade" />
+        <div className="orbit-container flex flex-col gap-1 pb-16 pt-24 md:pb-24 md:pt-36">
+          <h1 tabIndex={-1} className="orbit-hero">Where’s the jeep?</h1>
+          <p>Last seen by students, even with weak signal.</p>
+          <RefreshButton />
         </div>
-      </section>
+      </header>
 
-      <section aria-labelledby="latest" className="orbit-container flex flex-col gap-6 py-12">
-        <h2 id="latest" className="text-2xl font-extrabold text-maroon">Latest sightings</h2>
-        <VehicleList />
-      </section>
+      <div className="orbit-container relative -mt-12 flex flex-col gap-6 pb-6 md:-mt-16 md:gap-8 md:pb-8">
+        <section aria-label="Latest sightings">
+          <h2 className="sr-only">Latest sightings</h2>
+          <VehicleList />
+        </section>
 
-      <section aria-labelledby="how" className="orbit-container flex flex-col gap-6 pb-12">
-        <h2 id="how" className="text-2xl font-extrabold text-maroon">How it works</h2>
-        <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {STEPS.map((step, index) => (
-            <li key={step.title} className="orbit-card flex gap-4">
-              <span
-                aria-hidden="true"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-maroon text-base font-bold text-white"
-              >
-                {index + 1}
-              </span>
-              <div className="flex flex-col gap-1">
-                <h3 className="font-bold">{step.title}</h3>
-                <p className="text-muted">{step.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <p className="rounded-2xl bg-wash p-4 text-[15px]">
-          <span className="font-bold">Tip: </span>
-          Open CampusOrbit on Wi-Fi before you head out, so the latest sightings are saved on your phone.
-        </p>
-      </section>
-    </div>
+        <Section title="How it works">
+          <ol className="orbit-list">
+            {STEPS.map((step, index) => (
+              <li key={step.title} className="orbit-row flex gap-4">
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center orbit-maroon rounded-full font-bold tabular-nums"
+                >
+                  {index + 1}
+                </span>
+                <div className="flex min-w-0 flex-col gap-1">
+                  <h3 className="orbit-h3">{step.title}</h3>
+                  <p className="text-muted">{step.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p className="orbit-card flex gap-3">
+            <PiWifiHighBold aria-hidden="true" className="h-6 w-6 shrink-0 text-accent" />
+            <span>
+              <span className="font-semibold">Tip: </span>
+              Open CampusOrbit on Wi-Fi before you head out, so the latest sightings are saved on your phone.
+            </span>
+          </p>
+        </Section>
+      </div>
+    </>
   );
 }

@@ -21,7 +21,7 @@ Show UP Mindanao students where ikot jeeps were last seen, on phones with weak o
 | Points | 10 per report, at most 100 per Manila day; level = floor(points / 100) + 1 |
 | False reports | "I see it too" confirmations; admins hide reports and suspend accounts. Hidden reports lose their points |
 | Admins | Listed in the `ADMIN_EMAILS` setting |
-| Usual times | Hours when a vehicle was seen at a stop on 3 or more days out of the last 28, rebuilt nightly |
+| Usual times | Removed on 2026-12-29. The Stops page shows the sightings themselves instead |
 | Wording | Plain English for actions. Branding will be redone later |
 | Not included | SMS, tricycles (kept but switched off), live tracking |
 | Later | ESP32 trackers: `sightings.source = 'device'` with coordinates; stops have coordinates |
@@ -46,8 +46,8 @@ All paths start with `/api`. Errors are `{ "error": { "code", "message" } }`. Ti
 | `POST /auth/google` `{ credential }` | anyone | `{ ok: true }` + cookie |
 | `POST /auth/dev` `{ email }` | local only | `{ ok: true }` + cookie |
 | `POST /auth/sign-out` | anyone | `{ ok: true }` |
-| `GET /transit` | anyone | `{ serverTime, stops: [{ id, name, description, lat, lng }], vehicles: [{ id, plateNumber, bodyNumber, type, sightings: [{ id, stopId, lat, lng, note, seenAt, confirmations }] }] }` |
-| `GET /usual-times` | anyone | `{ usualTimes: [{ stopId, hour, daysSeen }] }` |
+| `GET /transit` | anyone | `{ serverTime, stops: [{ id, name, description, lat, lng, sightings: [{ id, plateNumber, bodyNumber, note, seenAt, confirmations }], hasMore }], vehicles: [{ id, plateNumber, bodyNumber, type, sightings: [{ id, stopId, lat, lng, note, seenAt, confirmations }] }] }` |
+| `GET /stops/:id/sightings?before=<sighting id>` | anyone | `{ sightings: [{ id, plateNumber, bodyNumber, note, seenAt, confirmations }], nextBefore }` |
 | `POST /sightings` `{ id, vehicleId, stopId, note, seenAt, sentAt }` | student | 201 (200 for a repeat) `{ id, seenAt, points }` |
 | `POST /sightings/:id/confirm` | student | `{ confirmations }` |
 | `GET /me` | anyone | `{ user: null }` or `{ user: { id, name, email, isAdmin }, points, level, pointsToNextLevel, reportCount, recent: [{ id, plateNumber, stopName, seenAt, points, hidden }] }` |

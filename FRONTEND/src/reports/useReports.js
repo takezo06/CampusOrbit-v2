@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useEffect } from 'react';
 import { queryKeys } from '@/lib/queryKeys';
 import { useNow } from '@/lib/useNow';
-import { cooldownLeft, listReports, reportOutcome, requestBackgroundSend, saveReport, sendReports } from './outbox';
+import { cooldownLeft, listReports, requestBackgroundSend, saveReport, sendReports, UNDO_MS } from './outbox';
 
 /**
  * Reports on this phone that the server does not have yet, newest first: { waiting, rejected }.
@@ -24,7 +24,8 @@ export function useCooldown(userId) {
   return useLiveQuery(() => cooldownLeft(userId), [userId, now], 0);
 }
 
-function useSendReports() {
+/** Returns send(): sends the saved reports, then refreshes what they change. */
+export function useSendReports() {
   const client = useQueryClient();
   return useCallback(async () => {
     const { sent } = await sendReports();
@@ -36,16 +37,11 @@ function useSendReports() {
   }, [client]);
 }
 
-/** Returns report({ userId, vehicleId, stopId, note }): saves on the phone, tries to send, and resolves to reportOutcome. */
-export function useReport() {
-  const send = useSendReports();
-  return useCallback(async (details) => {
-    const id = await saveReport(details);
-    await send();
-    const outcome = await reportOutcome(id);
-    if (outcome.status === 'saved') await requestBackgroundSend();
-    return outcome;
-  }, [send]);
+/** Saves a report on the phone. ReportPill offers Undo, then sends it. */
+export async function report(details) {
+  await saveReport({ ...details, holdMs: UNDO_MS });
+  // In case the app is closed before the time to undo is over.
+  await requestBackgroundSend();
 }
 
 /** Mount once. Sends saved reports when the app opens, regains signal or returns to the screen. */

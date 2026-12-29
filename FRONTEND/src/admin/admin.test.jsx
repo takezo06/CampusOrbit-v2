@@ -120,6 +120,7 @@ it('loads the next page of sightings once', async () => {
   await screen.findByText('Second page');
   expect(screen.getByText('First page')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.getAllByRole('heading', { level: 3 })[1]).toHaveFocus());
 });
 
 it('suspends a student only after a second click', async () => {
@@ -147,4 +148,105 @@ it('gives admins no suspend button', async () => {
   adminAt('/admin/users');
   await screen.findByText('Ada Admin');
   expect(screen.queryByRole('button', { name: 'Suspend' })).not.toBeInTheDocument();
+});
+
+const target = { id: 'u1', name: 'Sam Reyes', email: 'sam@up.edu.ph', isAdmin: false, suspended: false, reportCount: 3 };
+
+it('cancels a suspension with Escape and returns to the button', async () => {
+  await saveAccount(admin);
+  const fetch = fakeServer({ 'GET /me': admin, 'GET /admin/users?search=': { users: [target] } });
+  adminAt('/admin/users');
+  const suspend = await screen.findByRole('button', { name: 'Suspend' });
+  await userEvent.click(suspend);
+  expect(screen.getByRole('dialog', { name: 'Suspend Sam Reyes?' })).toBeInTheDocument();
+
+  await userEvent.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(suspend).toHaveFocus();
+  expect(requests(fetch, 'PATCH /admin/users/u1')).toHaveLength(0);
+});
+
+it('announces a suspension and leaves focus on Unsuspend', async () => {
+  await saveAccount(admin);
+  let suspended = false;
+  const fetch = fakeServer({
+    'GET /me': admin,
+    'GET /admin/users?search=': () => ({ users: [{ ...target, suspended }] }),
+    'PATCH /admin/users/u1': () => {
+      suspended = true;
+      return { ok: true };
+    },
+  });
+  adminAt('/admin/users');
+  await userEvent.click(await screen.findByRole('button', { name: 'Suspend' }));
+  await userEvent.setup({ delay: null }).dblClick(screen.getByRole('button', { name: 'Yes, suspend' }));
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Sam Reyes suspended.'));
+  expect(screen.getByRole('button', { name: 'Unsuspend' })).toHaveFocus();
+  expect(requests(fetch, 'PATCH /admin/users/u1')).toHaveLength(1);
+});
+
+it('shows why a suspension failed inside the dialog', async () => {
+  await saveAccount(admin);
+  fakeServer({
+    'GET /me': admin,
+    'GET /admin/users?search=': { users: [target] },
+    'PATCH /admin/users/u1': { status: 500, body: { error: { code: 'INTERNAL', message: 'Something went wrong.' } } },
+  });
+  adminAt('/admin/users');
+  await userEvent.click(await screen.findByRole('button', { name: 'Suspend' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Yes, suspend' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong.');
+  expect(screen.getByRole('dialog')).toContainElement(screen.getByRole('alert'));
+});
+
+it('announces what a search found without leaving the search box', async () => {
+  await saveAccount(admin);
+  fakeServer({
+    'GET /me': admin,
+    'GET /admin/users?search=': { users: [] },
+    'GET /admin/users?search=sam': { users: [target] },
+  });
+  adminAt('/admin/users');
+  const box = await screen.findByLabelText('Search by name or email');
+  await userEvent.type(box, 'sam');
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('1 user found for “sam”.'));
+  expect(box).toHaveFocus();
+});
+
+const jeep = { id: 3, plateNumber: 'ABC123', bodyNumber: '02', type: 'ikot', isActive: true };
+
+it('moves to the first field to edit, and back to Edit on cancel', async () => {
+  await saveAccount(admin);
+  const fetch = fakeServer({ 'GET /me': admin, 'GET /admin/vehicles': { vehicles: [jeep] } });
+  adminAt('/admin/vehicles');
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit ABC123' }));
+  const [editedPlate] = screen.getAllByLabelText('Plate number');
+  expect(editedPlate).toHaveValue('ABC123');
+  expect(editedPlate).toHaveFocus();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.getByRole('button', { name: 'Edit ABC123' })).toHaveFocus();
+  expect(requests(fetch, 'PATCH /admin/vehicles/3')).toHaveLength(0);
+});
+
+it('returns to Edit after saving and announces it', async () => {
+  await saveAccount(admin);
+  const fetch = fakeServer({
+    'GET /me': admin,
+    'GET /admin/vehicles': { vehicles: [jeep] },
+    'PATCH /admin/vehicles/3': jeep,
+  });
+  adminAt('/admin/vehicles');
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit ABC123' }));
+  await userEvent.setup({ delay: null }).dblClick(screen.getByRole('button', { name: 'Save changes' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Edit ABC123' })).toHaveFocus());
+  expect(screen.getByRole('status')).toHaveTextContent('Changes to ABC123 saved.');
+  expect(requests(fetch, 'PATCH /admin/vehicles/3')).toHaveLength(1);
+});
+
+it('says which sighting a button acts on', async () => {
+  await saveAccount(admin);
+  fakeServer({ 'GET /me': admin, 'GET /admin/sightings': { sightings: [sighting()], nextBefore: null } });
+  adminAt('/admin');
+  expect(await screen.findByRole('button', { name: 'Hide' })).toHaveAccessibleDescription(/VFK307 at Gate 1/);
 });

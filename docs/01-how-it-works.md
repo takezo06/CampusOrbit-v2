@@ -6,7 +6,7 @@ CampusOrbit answers one question: **where was the jeep last seen?** There is no 
 
 1. Sign in with a UP Google account (`@up.edu.ph`).
 2. Choose the vehicle and the stop, and add a note such as "full" if it helps.
-3. The report is saved on the phone first, then sent.
+3. The report is saved on the phone first. For 8 seconds you can tap **Undo**, then it is sent.
 
 With no signal, the report waits on the phone and goes out when the connection returns. It keeps the time the jeep was seen, so a late report never replaces a newer one. Reports more than 24 hours old are refused.
 
@@ -18,7 +18,7 @@ On Android, waiting reports can often be sent even after the app is closed. On i
 |---|---|
 | Opening the app after the first visit | New sightings |
 | The last downloaded sightings, with their age | Signing in or out |
-| Stops, vehicles and usual times | Confirming a sighting |
+| The 5 latest sightings at each stop | Confirming a sighting, and older sightings at a stop |
 | Saving a report | The leaderboard and admin pages |
 
 Open the app on Wi-Fi before heading out, so the phone has recent sightings.
@@ -28,15 +28,15 @@ Open the app on Wi-Fi before heading out, so the phone has recent sightings.
 - Every sighting shows its age. After 30 minutes it is marked **Old sighting**.
 - Other signed-in students can tap **I see it too** within 30 minutes.
 - Admins can hide false reports and suspend accounts.
-- Each student can report once every 5 minutes.
+- Each student can report once every 5 minutes. At most 10 reports in 24 hours can arrive late, which means more than 5 minutes after the jeep was seen.
 
 ## Points
 
-Each report earns 10 points, up to 100 a day. Every 100 points is a level. Hidden reports lose their points. The leaderboard is only for signed-in students and shows first names and last initials.
+Each report earns 10 points, up to 100 a day. Every 100 points is a level. Hidden reports lose their points. The leaderboard is only for signed-in students and shows first names and last initials. It is updated once a day, at midnight, so nobody can tell from it who has just reported.
 
-## Usual times
+## Stops
 
-Every night the app works out when vehicles are usually seen at each stop: the hours with sightings on at least 3 different days in the last 28. This comes from student reports and is not an official schedule. It stays empty for the first days of the pilot.
+The Stops page lists every stop, with the most recently visited first. Open a stop to see its 5 latest sightings, however old: plate and body number, when the jeep was seen, the note and how many students confirmed it. **Show more** loads older ones. The page never says who reported a sighting, and it is only for reading: confirming is on Home.
 
 ## Admins
 

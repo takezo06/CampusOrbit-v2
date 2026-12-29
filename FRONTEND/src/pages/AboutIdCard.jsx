@@ -1,22 +1,22 @@
-import { FaFacebookF, FaGithub, FaInstagram, FaLinkedinIn } from 'react-icons/fa6';
+import { PiFacebookLogo, PiGithubLogo, PiInstagramLogo, PiLinkedinLogo } from 'react-icons/pi';
 
 const SOCIALS = [
-  { key: 'instagram', label: 'Instagram', Icon: FaInstagram },
-  { key: 'facebook', label: 'Facebook', Icon: FaFacebookF },
-  { key: 'linkedin', label: 'LinkedIn', Icon: FaLinkedinIn },
-  { key: 'github', label: 'GitHub', Icon: FaGithub },
+  { key: 'instagram', label: 'Instagram', Icon: PiInstagramLogo },
+  { key: 'facebook', label: 'Facebook', Icon: PiFacebookLogo },
+  { key: 'linkedin', label: 'LinkedIn', Icon: PiLinkedinLogo },
+  { key: 'github', label: 'GitHub', Icon: PiGithubLogo },
 ];
 
-export default function AboutIdCard({ photo, name, role, bio, socials }) {
+export default function AboutIdCard({ photo, photoPosition = 'object-top', name, role, bio, socials }) {
   return (
     <article className="orbit-card flex h-full flex-col gap-4">
-      <img src={photo} alt={name} loading="lazy" className="h-56 w-full rounded-2xl object-cover object-top" />
+      <img src={photo} alt={name} width="480" height="224" loading="lazy" className={`h-56 w-full rounded-xl object-cover ${photoPosition}`} />
       <div>
-        <h3 className="text-xl font-extrabold">{name}</h3>
-        <p className="font-semibold text-maroon">{role}</p>
+        <h3 className="orbit-h3">{name}</h3>
+        <p className="text-muted">{role}</p>
       </div>
-      <p className="text-[15px] leading-relaxed text-muted">{bio}</p>
-      <ul className="mt-auto flex flex-wrap gap-2">
+      <p>{bio}</p>
+      <ul className="mt-auto flex list-none flex-wrap gap-2 p-0">
         {SOCIALS.filter(({ key }) => socials[key]).map(({ key, label, Icon }) => (
           <li key={key}>
             <a
@@ -24,9 +24,9 @@ export default function AboutIdCard({ photo, name, role, bio, socials }) {
               target="_blank"
               rel="noreferrer"
               aria-label={`${name} on ${label}`}
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-line text-maroon hover:bg-maroon hover:text-white"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-wash text-accent hover:bg-maroon hover:text-white"
             >
-              <Icon aria-hidden="true" />
+              <Icon aria-hidden="true" className="h-6 w-6" />
             </a>
           </li>
         ))}

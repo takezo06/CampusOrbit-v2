@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { EMAIL_DOMAIN } from '@shared/rules';
+import { useTheme } from '@/ui/useTheme';
 
 // The security policy in public/_headers must allow this address.
 const SCRIPT_URL = 'https://accounts.google.com/gsi/client';
@@ -27,6 +28,8 @@ function loadGoogleScript() {
 export default function GoogleSignIn({ clientId, onCredential }) {
   const buttonRef = useRef(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [ready, setReady] = useState(false);
+  const { theme } = useTheme();
 
   useEffect(() => {
     let cancelled = false;
@@ -38,12 +41,7 @@ export default function GoogleSignIn({ clientId, onCredential }) {
           callback: (response) => onCredential(response.credential),
           hd: EMAIL_DOMAIN,
         });
-        window.google.accounts.id.renderButton(buttonRef.current, {
-          theme: 'outline',
-          size: 'large',
-          text: 'signin_with',
-          width: 320,
-        });
+        setReady(true);
       })
       .catch(() => {
         if (!cancelled) setLoadFailed(true);
@@ -53,12 +51,27 @@ export default function GoogleSignIn({ clientId, onCredential }) {
     };
   }, [clientId, onCredential]);
 
+  // Google fixes a button's colours when it draws it, so a theme change needs a new one.
+  useEffect(() => {
+    if (!ready) return;
+    const holder = buttonRef.current;
+    holder.replaceChildren();
+    window.google.accounts.id.renderButton(holder, {
+      theme: theme === 'dark' ? 'filled_black' : 'outline',
+      size: 'large',
+      text: 'signin_with',
+      // Google needs a number, and 320 px is wider than the card on a small phone.
+      width: Math.min(320, holder.clientWidth || 320),
+    });
+  }, [ready, theme]);
+
   if (loadFailed) {
     return (
-      <p role="alert" className="text-sm font-semibold text-maroon-dark">
+      <p role="alert" className="font-semibold text-accent">
         Couldn't load Google sign-in. Check your connection and refresh the page.
       </p>
     );
   }
-  return <div ref={buttonRef} className="flex min-h-11 justify-center" />;
+  // Google's button is an iframe. If its color-scheme differs from ours, dark mode paints a white box behind it.
+  return <div ref={buttonRef} className="flex min-h-11 justify-center [color-scheme:light]" />;
 }

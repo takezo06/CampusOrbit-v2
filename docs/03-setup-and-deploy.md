@@ -51,6 +51,8 @@ Leave `DEV_LOGIN` as `"false"` in `wrangler.jsonc`.
 
 Run `npm run deploy` again. Students see "A new version is ready" the next time they open the app.
 
+Until they tap **Update**, phones keep running the old website against the new API. Add to API responses freely, but do not rename or remove what the old website still reads.
+
 ## Back up the database
 
 ```bash

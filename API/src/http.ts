@@ -4,10 +4,11 @@ import type { z } from 'zod';
 export type User = { id: string; email: string; name: string; isAdmin: boolean };
 export type AppEnv = { Bindings: Env; Variables: { user: User | null } };
 
+/** The website checks for COOLDOWN in reports/outbox.js, so renaming it needs a change there too. */
 export type ErrorCode =
   | 'VALIDATION' | 'BAD_ORIGIN' | 'NOT_FOUND' | 'SERVER_ERROR'
   | 'SIGN_IN_REQUIRED' | 'INVALID_CREDENTIAL' | 'WRONG_DOMAIN' | 'SUSPENDED' | 'ADMIN_ONLY'
-  | 'COOLDOWN' | 'TOO_OLD' | 'IN_FUTURE' | 'UNKNOWN_VEHICLE' | 'UNKNOWN_STOP' | 'ID_TAKEN'
+  | 'COOLDOWN' | 'TOO_MANY_LATE' | 'TOO_OLD' | 'IN_FUTURE' | 'UNKNOWN_VEHICLE' | 'UNKNOWN_STOP' | 'ID_TAKEN' | 'OTHER_ACCOUNT'
   | 'OWN_SIGHTING' | 'ALREADY_EXISTS' | 'CANNOT_SUSPEND_ADMIN';
 
 type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 422 | 500;

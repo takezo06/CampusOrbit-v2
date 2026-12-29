@@ -1,17 +1,24 @@
+import {
+  PiHouse, PiHouseFill, PiInfo, PiInfoFill, PiMapPin, PiMapPinFill, PiMapPinPlusFill,
+  PiSignIn, PiSignInFill, PiUserCircle, PiUserCircleFill,
+} from 'react-icons/pi';
 import { useAccount } from '@/account/useAccount';
 
-/** The site's main links: pages for everyone, and personal ones that depend on who is signed in. */
+/**
+ * Every link to a main page. Each bar picks the ones it shows. admin is null for everyone but admins.
+ * Icon, ActiveIcon (for the current page) and shortLabel (when the label is too long) are for the phone's tab bar.
+ */
 export function useSiteLinks() {
   const { account } = useAccount();
-  const personal = [account ? { to: '/dashboard', label: 'My account' } : { to: '/login', label: 'Sign in' }];
-  if (account?.user.isAdmin) personal.push({ to: '/admin', label: 'Admin' });
   return {
-    pages: [
-      { to: '/', label: 'Home' },
-      { to: '/vehicles', label: 'Vehicles' },
-      { to: '/report', label: 'Report' },
-      { to: '/about', label: 'About' },
-    ],
-    personal,
+    home: { to: '/', label: 'Home', Icon: PiHouse, ActiveIcon: PiHouseFill },
+    stops: { to: '/stops', label: 'Stops', Icon: PiMapPin, ActiveIcon: PiMapPinFill },
+    report: { to: '/report', label: 'Report', Icon: PiMapPinPlusFill },
+    about: { to: '/about', label: 'About', Icon: PiInfo, ActiveIcon: PiInfoFill },
+    privacy: { to: '/privacy', label: 'Privacy' },
+    account: account
+      ? { to: '/dashboard', label: 'My account', shortLabel: 'Account', Icon: PiUserCircle, ActiveIcon: PiUserCircleFill }
+      : { to: '/login', label: 'Sign in', Icon: PiSignIn, ActiveIcon: PiSignInFill },
+    admin: account?.user.isAdmin ? { to: '/admin', label: 'Admin' } : null,
   };
 }

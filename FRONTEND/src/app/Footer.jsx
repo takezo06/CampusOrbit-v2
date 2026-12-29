@@ -46,19 +46,29 @@ export default function Footer() {
   );
 }
 
-/** The jeep drives across the first time the road is on screen, then stays parked. */
+/**
+ * The jeep drives across each time someone scrolls down to the road, and goes back to the start once out of sight.
+ * It waits until the road is 120px up the screen, where the phone's tab bar cannot hide it.
+ */
 function JeepRoad() {
   const road = useRef(null);
   const [isParked, setIsParked] = useState(() => !('IntersectionObserver' in window));
 
   useEffect(() => {
-    if (isParked) return undefined;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) setIsParked(true);
-    }, { threshold: 1 });
-    observer.observe(road.current);
-    return () => observer.disconnect();
-  }, [isParked]);
+    if (!('IntersectionObserver' in window)) return undefined;
+    const start = new IntersectionObserver((entries) => {
+      if (entries.at(-1).isIntersecting) setIsParked(true);
+    }, { threshold: 0.9, rootMargin: '0px 0px -120px' });
+    const reset = new IntersectionObserver((entries) => {
+      if (!entries.at(-1).isIntersecting) setIsParked(false);
+    });
+    start.observe(road.current);
+    reset.observe(road.current);
+    return () => {
+      start.disconnect();
+      reset.disconnect();
+    };
+  }, []);
 
   return (
     <div ref={road} aria-hidden="true" className="orbit-road">

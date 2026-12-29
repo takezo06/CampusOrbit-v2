@@ -189,7 +189,7 @@ function Leaderboard() {
   return (
     <Section title="Top reporters">
       {body}
-      <p className="text-sm text-muted">Updated once a day, at midnight. Your own points above are always up to date.</p>
+      <p className="text-sm text-muted">Updated once a day, at midnight. Your points at the top of this page are always up to date.</p>
     </Section>
   );
 }

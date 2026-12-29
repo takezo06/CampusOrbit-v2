@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { db, writeSaved } from '@/lib/db';
 import { saveAccount, saveTransit, student, transit, vehicle } from '@/test/fixtures';
 import { useRewards } from '@/rewards/useRewards';
@@ -38,6 +38,22 @@ it('offers Undo first, then sends the report once', async () => {
   expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
   expect(await db.outbox.count()).toBe(0);
 }, UNDO_MS + 7000);
+
+it('brings the button above the message once a report is sent, but not when a choice is missing', async () => {
+  await saveTransit();
+  await saveAccount();
+  fakeServer({ ...live, 'GET /me': student });
+  const scrolled = vi.fn();
+  HTMLElement.prototype.scrollIntoView = function scroll() { scrolled(this); };
+  onTestFinished(() => { delete HTMLElement.prototype.scrollIntoView; });
+  renderPage(<ReportPage />);
+  const button = await screen.findByRole('button', { name: 'Report sighting' });
+  await userEvent.click(button);
+  expect(scrolled).not.toHaveBeenCalledWith(button);
+  await userEvent.click(screen.getByRole('radio', { name: 'Library' }));
+  await userEvent.click(button);
+  expect(scrolled).toHaveBeenCalledWith(button);
+});
 
 it('takes a report back and lets the student report again', async () => {
   await saveTransit();

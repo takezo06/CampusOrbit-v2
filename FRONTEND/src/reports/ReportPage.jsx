@@ -10,6 +10,7 @@ import ChoiceGroup from '@/ui/ChoiceGroup';
 import ErrorMessage from '@/ui/ErrorMessage';
 import Field from '@/ui/Field';
 import Jeep from '@/ui/Jeep';
+import { prefersReducedMotion } from '@/ui/motion';
 import Page from '@/ui/Page';
 import { report, useCooldown } from './useReports';
 
@@ -114,6 +115,7 @@ function ReportForm({ onReport, submitLabel, waitMs = 0 }) {
   const [sentCount, setSentCount] = useState(0);
   const vehicleField = useRef(null);
   const stopField = useRef(null);
+  const sendButton = useRef(null);
 
   // A choice that has since left the list shows as nothing chosen, so it must not be sent.
   const listed = (list, choice) => (list.some((item) => String(item.id) === choice) ? choice : '');
@@ -131,6 +133,8 @@ function ReportForm({ onReport, submitLabel, waitMs = 0 }) {
     if (found.vehicle) return vehicleField.current.focus();
     if (found.stop) return stopField.current.focus();
 
+    // ReportPill is about to cover the end of the screen. rewards.css says how much room it needs.
+    sendButton.current.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     setBusy(true);
     setError(null);
     setSentCount((count) => count + 1);
@@ -192,7 +196,7 @@ function ReportForm({ onReport, submitLabel, waitMs = 0 }) {
               hint={`${note.length} of ${NOTE_MAX} characters`}
             />
 
-            <button type="submit" disabled={waitMs > 0 || busy} className="orbit-send orbit-btn orbit-btn-primary tabular-nums md:self-start">
+            <button ref={sendButton} type="submit" disabled={waitMs > 0 || busy} className="orbit-send orbit-btn orbit-btn-primary tabular-nums md:self-start">
               {(waitMs > 0 || busy) && <SendScene key={sentCount} label={submitLabel} waitMs={waitMs} isDriving={sentCount > 0} />}
               <span className="relative">{waitMs > 0 ? `You can report again in ${formatCountdown(waitMs)}` : submitLabel}</span>
             </button>

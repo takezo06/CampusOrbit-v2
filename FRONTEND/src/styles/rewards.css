@@ -77,6 +77,7 @@
 @layer components {
   .orbit-send {
     position: relative;
+    scroll-margin-bottom: 72px; /* .orbit-pill, on top of the page's own scroll-padding */
   }
 
   .orbit-send:disabled {

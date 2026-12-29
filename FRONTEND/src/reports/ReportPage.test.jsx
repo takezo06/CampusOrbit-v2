@@ -2,7 +2,8 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { db, writeSaved } from '@/lib/db';
-import { saveAccount, saveTransit, transit, vehicle } from '@/test/fixtures';
+import { saveAccount, saveTransit, student, transit, vehicle } from '@/test/fixtures';
+import { useRewards } from '@/rewards/useRewards';
 import { fakeServer, renderPage, requests } from '@/test/render';
 import { cooldownLeft, UNDO_MS } from './outbox';
 import ReportPage from './ReportPage';
@@ -13,6 +14,7 @@ beforeEach(() => {
 });
 
 const reportPage = () => <><ReportPage /><ReportPill userId="u1" /></>;
+const Total = () => <p>{useRewards()?.points} points</p>;
 const afterUndoTime = { timeout: UNDO_MS + 2000 };
 const live = { 'GET /transit': transit(), 'POST /sightings': { status: 201, body: { id: 'x', seenAt: Date.now(), points: 10 } } };
 
@@ -49,6 +51,39 @@ it('takes a report back and lets the student report again', async () => {
   expect(await cooldownLeft('u1')).toBe(0);
   expect(await screen.findByRole('button', { name: 'Report sighting' })).toBeEnabled();
   expect(requests(fetch, 'POST /sightings')).toHaveLength(0);
+});
+
+const earnedToday = (points) => ({ ...student, serverTime: Date.now(), today: { points, confirmPoints: 0, lastPaidConfirmAt: null } });
+
+it.each([
+  [0, '+10 points', '40 points'],
+  [94, '+6 points', '36 points'],
+  [100, 'Daily points reached', '30 points'],
+])('after %i points today, says %s at the tap and Undo takes it back', async (points, message, total) => {
+  await saveTransit();
+  await saveAccount(earnedToday(points));
+  fakeServer({});
+  renderPage(<>{reportPage()}<Total /></>, { path: '/report' });
+  await screen.findByText('30 points');
+  await sendReport();
+  expect(await screen.findByRole('status')).toHaveTextContent(message);
+  expect(await screen.findByText(total)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(await screen.findByText('30 points')).toBeInTheDocument();
+});
+
+it('vibrates once when a report is saved, and not when it is refused', async () => {
+  const vibrate = vi.fn();
+  vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { vibrate }));
+  await saveTransit();
+  await saveAccount();
+  fakeServer({});
+  renderPage(reportPage(), { path: '/report' });
+  await userEvent.click(await screen.findByRole('button', { name: 'Report sighting' }));
+  expect(vibrate).not.toHaveBeenCalled();
+  await sendReport();
+  await screen.findByRole('status');
+  expect(vibrate).toHaveBeenCalledOnce();
 });
 
 it('keeps a report on the phone when there is no signal, and says so', async () => {

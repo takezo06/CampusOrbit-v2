@@ -19,15 +19,149 @@
     animation: orbit-countdown linear forwards;
   }
 
+  /* rewards/Points.jsx, and news on My account. A little bounce, because points land. */
+  .orbit-points {
+    transform-origin: 0 50%;
+    animation: orbit-land 400ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  }
+
+  /* rewards/flyPoints.js puts this over the page and moves it. */
+  .orbit-coin {
+    position: fixed;
+    z-index: 60;
+    pointer-events: none;
+  }
+
+  .orbit-coin span {
+    position: absolute;
+    padding: 6px 12px;
+    font-size: 1.125rem;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: #ffffff;
+    background-color: rgb(var(--maroon));
+    border-radius: 9999px;
+    box-shadow: 0 0 0 2px #ffffff, 0 6px 16px rgb(0 0 0 / 0.24);
+    transform: translate(-50%, -50%);
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .orbit-pill {
+    .orbit-pill,
+    .orbit-points {
       animation-name: orbit-fade;
+      animation-timing-function: ease-out;
     }
   }
 }
 
-@keyframes orbit-countdown {
+/* ==========================================================================
+   REPORT BUTTON
+   ReportPage.jsx, SendScene. The jeep and the edge of the old label move together,
+   so it looks as if the jeep pulls it away.
+   ========================================================================== */
+@layer components {
+  .orbit-send {
+    position: relative;
+  }
+
+  .orbit-send:disabled {
+    color: rgb(var(--ink)); /* Grey is too faint on the part that is filled */
+  }
+
+  .orbit-send-scene {
+    --jeep: 72px;
+    --drive: 1100ms cubic-bezier(0.5, 0, 0.7, 0.6) both;
+
+    position: absolute;
+    inset: -1px; /* Over the button's border */
+    overflow: hidden;
+    border-radius: 12px;
+    container-type: size;
+  }
+
+  .orbit-send-wait,
+  .orbit-send-label {
+    position: absolute;
+    inset: 0;
+  }
+
+  .orbit-send-wait {
+    background-color: rgb(var(--line));
+    transform-origin: 0 50%;
+    transition: transform 1s linear; /* As often as the countdown changes */
+  }
+
+  .orbit-send-label {
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    background-color: rgb(var(--maroon));
+    animation: orbit-send-label var(--drive);
+  }
+
+  .orbit-send-jeep {
+    position: absolute;
+    bottom: 2px;
+    left: 0;
+    z-index: 2;
+    width: var(--jeep);
+    animation: orbit-send-jeep var(--drive);
+  }
+
+  .orbit-send-jeep .orbit-wheel {
+    animation: orbit-send-wheel var(--drive);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-send-label,
+    .orbit-send-jeep {
+      display: none;
+    }
+
+    .orbit-send-wait {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .orbit-send-scene {
+      display: none;
+    }
+  }
+}
+
+@keyframes orbit-send-label {
+  from {
+    clip-path: inset(0 0 0 calc(var(--jeep) / -2));
+  }
+
   to {
-    stroke-dashoffset: 1;
+    clip-path: inset(0 0 0 calc(100% + var(--jeep) / 2));
+  }
+}
+
+@keyframes orbit-send-jeep {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(100cqi);
+  }
+}
+
+@keyframes orbit-send-wheel {
+  to {
+    transform: rotate(1440deg);
+  }
+}
+
+@keyframes orbit-land {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
   }
 }

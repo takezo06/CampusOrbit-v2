@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { buzz } from './haptics';
 import { play, prefersReducedMotion } from './motion';
 
@@ -59,4 +59,16 @@ it('does not vibrate when motion is reduced', () => {
 
 it('does not fail where vibration is not supported', () => {
   expect(() => buzz('tap')).not.toThrow();
+});
+
+it('stays still before the first tap on a page, when browsers refuse and log an error', () => {
+  setReducedMotion(false);
+  navigator.vibrate = vi.fn();
+  navigator.userActivation = { hasBeenActive: false };
+  onTestFinished(() => { delete navigator.userActivation; });
+  buzz('rank');
+  expect(navigator.vibrate).not.toHaveBeenCalled();
+  navigator.userActivation.hasBeenActive = true;
+  buzz('rank');
+  expect(navigator.vibrate).toHaveBeenCalledOnce();
 });

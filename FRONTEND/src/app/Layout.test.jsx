@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, Route, Routes } from 'react-router-dom';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { useAccountNotice } from '@/rewards/useAccountNotice';
 import { admin, saveAccount } from '@/test/fixtures';
 import { fakeServer, renderPage } from '@/test/render';
@@ -154,4 +154,22 @@ it('invites students to report from the footer, except on the Report page', asyn
   await user.click(footer.getByRole('link', { name: 'Report it' }));
   expect(screen.getByRole('heading', { name: 'Report page' })).toBeInTheDocument();
   expect(footer.queryByRole('link', { name: 'Report it' })).not.toBeInTheDocument();
+});
+
+it('cuts no shape for the header marker while the menu is hidden, so it does not grow from the whole menu', () => {
+  const sizes = { offsetWidth: 0, offsetLeft: 0 };
+  let resized;
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback) { resized = callback; }
+    observe() {}
+    disconnect() {}
+  });
+  for (const name of Object.keys(sizes)) vi.spyOn(HTMLElement.prototype, name, 'get').mockImplementation(() => sizes[name]);
+  onTestFinished(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+  renderPage(appRoutes(), { path: '/report' });
+  const marker = document.querySelector('.orbit-nav-marker');
+  expect(marker.style.clipPath).toBe('');
+  Object.assign(sizes, { offsetWidth: 80, offsetLeft: 40 });
+  resized();
+  expect(marker.style.clipPath).toContain('40px');
 });

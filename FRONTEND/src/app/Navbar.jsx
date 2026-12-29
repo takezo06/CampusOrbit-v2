@@ -62,6 +62,11 @@ function Marker({ children }) {
     const list = row.previousElementSibling;
     const place = () => {
       const current = list.querySelector('[aria-current="page"]');
+      if (row.offsetWidth === 0) {
+        // Hidden on a narrow screen. Without a shape to start from, it appears in place when the screen widens.
+        row.style.clipPath = '';
+        return;
+      }
       row.style.opacity = current ? 1 : 0;
       if (!current) return; // Fades out where it is, on a page that has no link here
       const left = current.offsetLeft;

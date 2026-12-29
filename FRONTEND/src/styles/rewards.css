@@ -15,6 +15,20 @@
     animation: orbit-rise 350ms theme('transitionTimingFunction.orbit');
   }
 
+  /* More solid than other bars, so the small green words stay readable over the maroon footer. */
+  .orbit-pill.orbit-bar {
+    background-color: rgb(var(--card) / 0.92);
+  }
+
+  /* Beside the slim column of the Report page, so it does not cover the button and its jeep. */
+  @media (min-width: 1280px) {
+    .orbit-pill {
+      right: calc(50% + 17rem);
+      left: auto;
+      width: 21rem;
+    }
+  }
+
   .orbit-countdown {
     animation: orbit-countdown linear forwards;
   }
@@ -338,13 +352,13 @@
     position: absolute;
     inset: 0 0 auto;
     width: 100%;
-    height: calc(var(--road) + 80px);
+    height: calc(var(--road) + max(80px, 11vw)); /* Down to where the road leaves the screen at the sides */
   }
 
   .orbit-rank-photo {
     object-fit: cover;
     object-position: 50% 60%;
-    animation: orbit-settle 1800ms theme('transitionTimingFunction.orbit') both;
+    animation: orbit-rank-settle 1800ms theme('transitionTimingFunction.orbit') both;
   }
 
   .orbit-rank-shade {
@@ -407,8 +421,12 @@
 
   @media (min-width: 768px) {
     .orbit-rank {
-      --radius: 2400px;
+      --radius: max(2400px, 125vw);
       --jeep: clamp(280px, 26vw, 420px);
+    }
+
+    .orbit-rank-photo {
+      object-position: 50% 100%;
     }
   }
 
@@ -427,7 +445,7 @@ html:has(.orbit-rank[open]) {
   scrollbar-gutter: auto;
 }
 
-@keyframes orbit-settle {
+@keyframes orbit-rank-settle {
   from {
     transform: scale(1.12);
   }

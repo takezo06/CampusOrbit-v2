@@ -5,7 +5,7 @@ import { queryKeys } from '@/lib/queryKeys';
 
 /**
  * A change to one admin list, such as 'vehicles'. mutate({ id, body }) edits an entry, or adds one
- * when there is no id. Afterwards the admin lists and the public data are downloaded again.
+ * when there is no id. mutate({ id, remove: true }) deletes an entry. Afterwards the admin lists and the public data are downloaded again.
  * mutate does nothing while a change is already being sent.
  */
 export function useAdminChange(list) {
@@ -13,10 +13,10 @@ export function useAdminChange(list) {
   // Buttons stay focusable while sending (a disabled one drops focus), so double clicks stop here.
   const sending = useRef(false);
   const change = useMutation({
-    mutationFn: ({ id, body }) =>
+    mutationFn: ({ id, body, remove = false }) =>
       id === undefined
         ? api(`/admin/${list}`, { method: 'POST', body })
-        : api(`/admin/${list}/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
+        : api(`/admin/${list}/${encodeURIComponent(id)}`, { method: remove ? 'DELETE' : 'PATCH', body }),
     onSuccess: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: queryKeys.admin() }),

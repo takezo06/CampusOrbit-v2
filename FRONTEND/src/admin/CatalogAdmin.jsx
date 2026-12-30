@@ -14,8 +14,11 @@ import { useAdminChange } from './useAdminChange';
  * nameOf(entry): what to call an entry; describe(entry): its details
  * Fields: the form fields, given the entry being edited or undefined
  * toBody(formData): what to send to the API
+ * note: optional, shown above the list unless it is empty
+ * renderRow(entry, { status, actions, announce }): optional, an <li> with a key for a list whose entries show more.
+ *   status is the entry's badge, actions its buttons, and announce(message) tells screen readers a result
  */
-export default function CatalogAdmin({ list, title, noun, nameOf, describe, Fields, toBody }) {
+export default function CatalogAdmin({ list, title, noun, nameOf, describe, Fields, toBody, note, renderRow }) {
   const [editingId, setEditingId] = useState(null);
   const [notice, setNotice] = useState('');
   const editForm = useRef(null);
@@ -68,6 +71,7 @@ export default function CatalogAdmin({ list, title, noun, nameOf, describe, Fiel
     <Section title={title}>
       {!isAddError && !isEditError && <ErrorMessage error={change.error} />}
       <Announcement message={notice} />
+      {query.data?.[list].length > 0 && note}
 
       <AdminList
         query={query}
@@ -105,40 +109,40 @@ export default function CatalogAdmin({ list, title, noun, nameOf, describe, Fiel
             );
           }
           const switchLabel = entry.isActive ? 'Switch off' : 'Switch on';
+          const actions = (
+            <>
+              <button
+                type="button"
+                ref={focusIfReturning(entry.id)}
+                onClick={() => setEditingId(entry.id)}
+                aria-label={`Edit ${nameOf(entry)}`}
+                className="orbit-btn orbit-btn-secondary"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                aria-disabled={change.isPending}
+                onClick={() =>
+                  send(
+                    { id: entry.id, body: { isActive: !entry.isActive } },
+                    `${nameOf(entry)} switched ${entry.isActive ? 'off' : 'on'}.`,
+                  )
+                }
+                aria-label={`${switchLabel} ${nameOf(entry)}`}
+                className="orbit-btn orbit-btn-secondary"
+              >
+                {switchLabel}
+              </button>
+            </>
+          );
+          const status = <p className="orbit-badge">{entry.isActive ? 'On the route' : 'Switched off'}</p>;
+          if (renderRow) return renderRow(entry, { status, actions, announce: setNotice });
           return (
-            <AdminRow
-              key={entry.id}
-              actions={
-                <>
-                  <button
-                    type="button"
-                    ref={focusIfReturning(entry.id)}
-                    onClick={() => setEditingId(entry.id)}
-                    aria-label={`Edit ${nameOf(entry)}`}
-                    className="orbit-btn orbit-btn-secondary"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    aria-disabled={change.isPending}
-                    onClick={() =>
-                      send(
-                        { id: entry.id, body: { isActive: !entry.isActive } },
-                        `${nameOf(entry)} switched ${entry.isActive ? 'off' : 'on'}.`,
-                      )
-                    }
-                    aria-label={`${switchLabel} ${nameOf(entry)}`}
-                    className="orbit-btn orbit-btn-secondary"
-                  >
-                    {switchLabel}
-                  </button>
-                </>
-              }
-            >
+            <AdminRow key={entry.id} actions={actions}>
               <h3 className="orbit-h3">{nameOf(entry)}</h3>
               <p className="tabular-nums text-muted">{describe(entry)}</p>
-              <p className="orbit-badge">{entry.isActive ? 'On the route' : 'Switched off'}</p>
+              {status}
             </AdminRow>
           );
         }}

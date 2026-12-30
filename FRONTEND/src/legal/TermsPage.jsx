@@ -24,9 +24,16 @@ export default function TermsPage() {
         <p>Watch the road first. Report only when it is safe to use your phone, and never while driving.</p>
       </Clause>
 
+      <Clause title="Ratings are opinions">
+        <p>
+          Ratings and comments about drivers are what students think, not what we think. We do not check whether
+          someone took the ride they rate.
+        </p>
+      </Clause>
+
       <Clause title="Your account">
         <Points>
-          <li>You need your own @{EMAIL_DOMAIN} Google account to report or confirm sightings.</li>
+          <li>You need your own @{EMAIL_DOMAIN} Google account to report or confirm sightings, or to rate drivers.</li>
           <li>If you are under 18, you need the permission of a parent or guardian.</li>
           <li>You can delete your account at any time in <TextLink to="/dashboard">My account</TextLink>.</li>
         </Points>
@@ -36,12 +43,13 @@ export default function TermsPage() {
         <p>Please do not:</p>
         <Points>
           <li>Report or confirm something you did not see.</li>
-          <li>Write anything insulting, unlawful or private about someone in a note.</li>
+          <li>Rate a driver you have not ridden with.</li>
+          <li>Write anything insulting, unlawful or private about someone in a note or comment.</li>
           <li>Use sightings to follow or bother a driver or anyone else.</li>
           <li>Use another person's account, automate reports, or try to break or overload the app.</li>
         </Points>
         <p>
-          Admins can hide sightings and suspend accounts that break these rules. If you think that was a
+          Admins can hide sightings and reviews, and suspend accounts that break these rules. If you think that was a
           mistake, <Contact />.
         </p>
       </Clause>
@@ -53,7 +61,7 @@ export default function TermsPage() {
       <Clause title="What belongs to whom">
         <p>
           What you write stays yours. You let us store it and show it in CampusOrbit without your name, for as long
-          as the sighting is kept.
+          as the sighting or rating is kept.
         </p>
         <p>
           The code is open source under the <TextLink href={`${SOURCE_URL}/blob/main/LICENSE`}>MIT licence</TextLink>.

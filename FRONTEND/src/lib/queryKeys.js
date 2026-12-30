@@ -6,8 +6,9 @@ export const queryKeys = {
   transit: ['transit'],
   /** Under transit, so whatever refreshes the sightings refreshes these too. */
   stopHistory: (stopId) => ['transit', 'stop', stopId],
-  /** Under transit too, because Home shows the same name and average. */
-  driver: (driverId) => ['transit', 'driver', driverId],
+  /** Holds the student's own rating, so each student has their own copy and signing out forgets it. */
+  driver: (driverId, userId = null) => [PRIVATE, 'driver', driverId, userId],
+  /** Under transit, so whatever refreshes the averages on Home refreshes these too. */
   driverReviews: (driverId) => ['transit', 'driver', driverId, 'reviews'],
   account: ['account'],
   /** Everything only a signed-in user may see. Forgotten on sign-out. */

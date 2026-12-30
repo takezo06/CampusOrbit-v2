@@ -52,8 +52,15 @@ const general = {
   text: 'It shows where the jeep was last seen. Look on Home or Stops while you wait, and tap Report when you see a jeep.',
 };
 
+const driver = {
+  id: 'driver',
+  title: 'Who drives this jeep',
+  text: 'Students rate the drivers they have ridden with. You can rate each driver once, and change it later. Your name is never shown.',
+};
+
 /** What the help button explains on a page: always at least one tip. */
 export function helpTips(pathname, { isGuest, isPractice }) {
+  if (pathname.startsWith('/drivers/')) return [driver];
   switch (pathname) {
     case '/':
       return [lastSeen, age];

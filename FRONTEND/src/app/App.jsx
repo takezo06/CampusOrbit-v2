@@ -6,6 +6,7 @@ import AboutPage from '@/pages/AboutPage';
 import CookiesPage from '@/legal/CookiesPage';
 import PrivacyPage from '@/legal/PrivacyPage';
 import TermsPage from '@/legal/TermsPage';
+import DriverPage from '@/drivers/DriverPage';
 import DashboardPage from '@/pages/DashboardPage';
 import HomePage from '@/pages/HomePage';
 import ReportPage from '@/reports/ReportPage';
@@ -30,6 +31,7 @@ const App = () => (
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="stops" element={<StopsPage />} />
+        <Route path="drivers/:id" element={<DriverPage />} />
         <Route path="report" element={<ReportPage />} />
         <Route path="about" element={<AboutPage />} />
         <Route path="privacy" element={<PrivacyPage />} />

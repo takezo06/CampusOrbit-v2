@@ -58,8 +58,9 @@ export default function VehicleRow({ vehicle, details, state, driver, status, ac
   };
 
   const closeDialog = () => {
+    if (change.isPending) return; // Too late to cancel, and closing would look as if it worked
     setConfirmation((current) => ({ ...current, open: false }));
-    if (!change.isPending) change.reset();
+    change.reset();
   };
 
   const send = (variables, message) => {
@@ -181,9 +182,9 @@ export default function VehicleRow({ vehicle, details, state, driver, status, ac
         onClose={closeDialog}
         actions={
           <>
-            <button type="button" onClick={closeDialog} className="orbit-btn orbit-btn-secondary">Cancel</button>
+            <button type="button" aria-disabled={change.isPending} onClick={closeDialog} className="orbit-btn orbit-btn-secondary">Cancel</button>
             <button type="button" aria-disabled={change.isPending} onClick={confirm} className="orbit-btn orbit-btn-primary">
-              {`Yes, ${confirmation.body ? 'replace' : 'remove'} ${oldName}`}
+              {change.isPending ? 'Sending…' : `Yes, ${confirmation.body ? 'replace' : 'remove'} ${oldName}`}
             </button>
           </>
         }

@@ -23,7 +23,6 @@ CREATE TABLE driver_ratings (
   tags TEXT NOT NULL DEFAULT '[]',
   comment TEXT NOT NULL DEFAULT '',
   hidden INTEGER NOT NULL DEFAULT 0 CHECK (hidden IN (0, 1)),
-  created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   UNIQUE (driver_id, user_id)
 );

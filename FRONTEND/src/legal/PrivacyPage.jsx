@@ -80,7 +80,7 @@ export default function PrivacyPage() {
           <li>Your account details stay until you delete your account.</li>
           <li>A sign-in ends after 180 days, or when you sign out.</li>
           <li>Sightings stay as a record of when jeeps pass. After you delete your account they no longer carry your name or notes.</li>
-          <li>Your ratings stay until the driver is removed. After you delete your account, the stars and what you liked stay without your name, and your comments are erased.</li>
+          <li>Your ratings of drivers stay until you delete your account or the driver is removed.</li>
           <li>Deleted data can remain in database backups for a limited time before it is gone from there too.</li>
         </Points>
       </Clause>

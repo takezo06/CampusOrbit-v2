@@ -24,7 +24,8 @@ export default function HideableList({ list: name, title, emptyText, nameOf, Row
     getNextPageParam: (lastPage) => lastPage.nextBefore,
   });
   const change = useAdminChange(name);
-  const entries = query.data?.pages.flatMap((page) => page[name]);
+  // A review that was changed between two downloads moves to the top, and would then be in both.
+  const entries = query.data && [...new Map(query.data.pages.flatMap((page) => page[name]).map((entry) => [entry.id, entry])).values()];
   const count = entries?.length;
   const list = useRef(null);
   // How many entries were listed when Load more was pressed.

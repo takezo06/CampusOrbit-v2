@@ -83,7 +83,7 @@ Admins can add vehicles and stops, switch them on or off, hide sightings and rev
 
 The Privacy Policy, Cookie Policy and Terms of Use are linked in the footer. The Terms and the Privacy Policy are also linked below the sign-in button. They describe what the code really does, so a change to what is stored needs a change there too. The words are in `FRONTEND/src/legal/`.
 
-**Delete my account**, at the end of My account, erases a student's name, email, Google ID, notes and comments about drivers, signs them out everywhere and clears their data from that phone. Their past sightings, confirmations and stars for drivers stay without a name, so nobody else's sightings, points or averages change. Signing in again starts a new account.
+**Delete my account**, at the end of My account, erases a student's name, email, Google ID, notes and ratings of drivers, signs them out everywhere and clears their data from that phone. Their past sightings and confirmations stay without a name, so nobody else's sightings or points change. Ratings go, because a new account could otherwise rate the same driver again. Signing in again starts a new account.
 
 ## Not built yet
 

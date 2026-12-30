@@ -5,7 +5,13 @@ import { Route, Routes } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { driver, saveAccount, saveTransit, student, vehicle } from '@/test/fixtures';
 import { fakeServer, renderPage, requests } from '@/test/render';
+import Layout from '@/app/Layout';
+import HomePage from '@/pages/HomePage';
 import DriverPage from './DriverPage';
+
+vi.mock('virtual:pwa-register/react', () => ({
+  useRegisterSW: () => ({ needRefresh: [false, vi.fn()], updateServiceWorker: vi.fn() }),
+}));
 
 const details = (overrides = {}) => ({
   driver: driver(),
@@ -167,4 +173,23 @@ it('loads more reviews, lists none twice, and moves focus to the first new one',
   expect(screen.getAllByText('Always waits for us')).toHaveLength(1);
   expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
   await waitFor(() => expect(added).toHaveFocus());
+});
+
+it.each([
+  ['the name of the driver', details(), 'Kuya Ben'],
+  ['the heading that says the driver is gone', { status: 404, body: { error: { code: 'NOT_FOUND', message: 'Not found.' } } }, 'Driver not found'],
+])('moves the focus from Home to %s', async (_, answer, heading) => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  await saveTransit([vehicle({ driver: driver() })]);
+  fakeServer({ 'GET /drivers/3': answer, 'GET /drivers/3/reviews': reviews([]) });
+  renderPage(
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<HomePage />} />
+        <Route path="drivers/:id" element={<DriverPage />} />
+      </Route>
+    </Routes>,
+  );
+  await userEvent.click(await screen.findByRole('link', { name: 'Driver: Kuya Ben' }));
+  await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: heading })).toHaveFocus());
 });

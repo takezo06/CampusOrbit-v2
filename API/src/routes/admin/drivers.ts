@@ -29,7 +29,10 @@ const photo = z.string().max(PHOTO_MAX_CHARS, TOO_LARGE).transform((text, ctx) =
   }
   const type = imageType(binary);
   if (type && binary.length <= DRIVER_PHOTO_MAX_BYTES) {
-    return { type, bytes: Uint8Array.from(binary, (ch) => ch.charCodeAt(0)) };
+    // A plain loop, because the free plan allows little computing for each request.
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return { type, bytes };
   }
   ctx.addIssue({ code: 'custom', message: type ? TOO_LARGE : 'must be a WebP or JPEG picture' });
   return z.NEVER;

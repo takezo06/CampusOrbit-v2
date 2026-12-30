@@ -115,8 +115,8 @@ drivers.put('/drivers/:id/rating', async (c) => {
   // A rating that an admin hid stays hidden, so hidden is not among the columns that change.
   const [saved] = await c.env.DB.batch<OwnRow>([
     c.env.DB.prepare(
-      `INSERT INTO driver_ratings (id, driver_id, user_id, stars, tags, comment, created_at, updated_at)
-       SELECT ?1, drivers.id, ?3, ?4, ?5, ?6, ?7, ?7 FROM ${PUBLIC_DRIVER} WHERE drivers.id = ?2
+      `INSERT INTO driver_ratings (id, driver_id, user_id, stars, tags, comment, updated_at)
+       SELECT ?1, drivers.id, ?3, ?4, ?5, ?6, ?7 FROM ${PUBLIC_DRIVER} WHERE drivers.id = ?2
        ON CONFLICT (driver_id, user_id) DO UPDATE SET
          stars = excluded.stars, tags = excluded.tags, comment = excluded.comment, updated_at = excluded.updated_at
        RETURNING ${OWN_RATING}`,

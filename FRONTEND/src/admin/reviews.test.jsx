@@ -60,3 +60,13 @@ it('says when nobody has rated yet', async () => {
   open({ 'GET /admin/reviews': { reviews: [], nextBefore: null } });
   expect(await screen.findByText('No drivers have been rated yet.')).toBeInTheDocument();
 });
+
+it('lists a review once when it moved between two pages', async () => {
+  open({
+    'GET /admin/reviews': { reviews: [review()], nextBefore: 'r1' },
+    'GET /admin/reviews?before=r1': { reviews: [review(), review({ id: 'r2', comment: 'Second page' })], nextBefore: null },
+  });
+  await userEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+  await screen.findByText('Second page');
+  expect(screen.getAllByText('Always waits.')).toHaveLength(1);
+});

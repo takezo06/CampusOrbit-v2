@@ -74,4 +74,4 @@ export const DRIVER_TAGS = [
 ] as const;
 /** Photos are square. The website shrinks them to this many pixels, and the API checks the size of the file. */
 export const DRIVER_PHOTO_SIZE = 640;
-export const DRIVER_PHOTO_MAX_BYTES = 300_000;
+export const DRIVER_PHOTO_MAX_BYTES = 150_000;

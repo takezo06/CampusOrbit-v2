@@ -31,3 +31,14 @@ export const recountRatings = (db: D1Database, driverId: number) =>
        (SELECT COUNT(*), COALESCE(SUM(stars), 0) FROM driver_ratings WHERE driver_id = ?1 AND hidden = 0)
      WHERE id = ?1`,
   ).bind(driverId);
+
+/** Deletes everything a student rated. The averages come first, while it can still be seen which drivers they are. */
+export const deleteRatingsOf = (db: D1Database, userId: string) => [
+  db.prepare(
+    `UPDATE drivers SET (rating_count, rating_sum) =
+       (SELECT COUNT(*), COALESCE(SUM(stars), 0) FROM driver_ratings
+        WHERE driver_id = drivers.id AND hidden = 0 AND user_id <> ?1)
+     WHERE id IN (SELECT driver_id FROM driver_ratings WHERE user_id = ?1)`,
+  ).bind(userId),
+  db.prepare('DELETE FROM driver_ratings WHERE user_id = ?').bind(userId),
+];

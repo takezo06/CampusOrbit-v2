@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import { plural } from '@/lib/text';
 import { formatAge } from '@/lib/time';
 import { Problem } from '@/ui/ErrorMessage';
+import { focusHeading } from '@/ui/focusHeading';
 import Page from '@/ui/Page';
 import Section from '@/ui/Section';
 import Skeleton, { Bone, SkeletonRows } from '@/ui/Skeleton';
@@ -25,9 +26,25 @@ export default function DriverPage() {
   return <Driver key={id} id={id} />;
 }
 
+/** The page changes when the driver arrives, which takes the focused heading away. Then the new heading gets the focus. */
 function Driver({ id }) {
-  const { status, refetch, ...known } = useDriver(id);
+  const driver = useDriver(id);
+  const hadFocus = useRef(false);
 
+  useEffect(() => {
+    if (hadFocus.current && document.activeElement === document.body) focusHeading();
+  }, [driver.status]);
+
+  return (
+    <div onFocus={() => {
+      hadFocus.current = true;
+    }}>
+      <Content id={id} {...driver} />
+    </div>
+  );
+}
+
+function Content({ id, status, refetch, ...known }) {
   if (status === 'missing') {
     return (
       <Page title="Driver not found" intro="This driver is not listed any more.">

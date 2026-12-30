@@ -35,9 +35,9 @@
 
 **Files:** `API/migrations/0006_drivers.sql`, `API/src/drivers.ts`, `API/src/routes/drivers.ts`, `API/src/routes/admin/{drivers,reviews,index}.ts`, `API/src/routes/transit.ts`, `API/src/{index,accounts,http,rules}.ts`, `API/test/`
 
-Tables, sums, every route in the spec, and `eraseUser` clearing comments. `Cache-Control: no-store` stays the default, and the photo sets its own.
+Tables, sums, every route in the spec, and `eraseUser` deleting ratings. `Cache-Control: no-store` stays the default, and the photo sets its own.
 
-Tests: every row of the spec's table; guests get 401 and students 403 on all admin routes; one rating per student, and changing it moves the average; hidden ratings leave the average, counts and list, and stay hidden when changed; changing a driver deletes the old one and their ratings, and a conflict deletes nothing; ids are not reused; bad stars, unknown or repeated tags, long comments and fake photos are refused; no public answer contains the student's id, name, email or an exact time; deleting an account clears the comment and keeps the stars; paging neither skips nor repeats.
+Tests: every row of the spec's table; guests get 401 and students 403 on all admin routes; one rating per student, and changing it moves the average; hidden ratings leave the average, counts and list, and stay hidden when changed; changing a driver deletes the old one and their ratings, and a conflict deletes nothing; ids are not reused; bad stars, unknown or repeated tags, long comments and fake photos are refused; no public answer contains the student's id, name, email or an exact time; deleting an account deletes its ratings and corrects the averages; paging neither skips nor repeats.
 
 ## Task 3: Admin screens
 

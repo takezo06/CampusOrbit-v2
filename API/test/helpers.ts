@@ -69,9 +69,9 @@ export async function addRating(r: {
   const at = r.updatedAt ?? Date.now();
   await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO driver_ratings (id, driver_id, user_id, stars, tags, comment, hidden, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(id, r.driverId, r.userId, r.stars ?? 5, JSON.stringify(r.tags ?? []), r.comment ?? '', r.hidden ?? 0, at, at),
+      `INSERT INTO driver_ratings (id, driver_id, user_id, stars, tags, comment, hidden, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(id, r.driverId, r.userId, r.stars ?? 5, JSON.stringify(r.tags ?? []), r.comment ?? '', r.hidden ?? 0, at),
     recountRatings(env.DB, r.driverId),
   ]);
   return id;

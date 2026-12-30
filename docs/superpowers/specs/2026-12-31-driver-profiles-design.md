@@ -14,7 +14,7 @@ Students can see who drives each jeep, open a page about them, and rate them. Ag
 - **Ratings belong to the driver, not to the jeep.** A new driver starts with none. Changing or removing a driver deletes the old one with their photo and ratings, after a warning, so that nothing is kept about someone who has left or no longer agrees.
 - **Photos** are cropped to a square and shrunk to 640 pixels on the admin's device, saved as WebP, and stored in D1. This also drops the place and time a camera writes into a photo. A browser that cannot make WebP sends JPEG. Drivers without a photo all get the same drawing.
 - **Without signal**, Home still shows names and averages. The driver page shows those and says that reviews need a connection. Rating needs a connection and is not saved for later.
-- **Deleting an account** erases the comments. The stars and tags stay without a name.
+- **Deleting an account** deletes the student's ratings. If the stars stayed, a student could rate the same driver again and again with new accounts.
 
 ## Agreement between API and website
 
@@ -57,4 +57,4 @@ Everything under `/api/drivers/:id` answers 404 when the driver does not exist o
 
 - **The count and sum of stars are stored on the driver**, and worked out again from the ratings in the same batch as every change. Every open app asks for `/transit` twice a minute, and adding up all ratings each time would use up the free plan's daily rows.
 - **Driver ids are never used again** (`AUTOINCREMENT`), so an old link or a saved photo can never show the wrong person.
-- **Only the month leaves the server**, not the time with an instruction to hide it.
+- **Only the month leaves the server**, not the time with an instruction to hide it. A driver who keeps looking can still see when a new review appears. Showing new ratings only from the next day, as the leaderboard does, would close that.

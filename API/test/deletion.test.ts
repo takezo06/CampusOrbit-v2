@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { expect, it } from 'vitest';
 import { saveUser } from '../src/accounts';
+import { SESSION_COOKIE, createSession } from '../src/session';
 import { addConfirmation, addDriver, addRating, addSighting, asAdmin, call, get, signedIn } from './helpers';
 
 const DAY = 86_400_000;
@@ -31,17 +32,26 @@ it('keeps the sightings for everyone else, without the notes', async () => {
   expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM confirmations').first('n')).toBe(1);
 });
 
-it('erases the comments on drivers, and keeps the stars and tags', async () => {
-  const sam = await signedIn('sam@up.edu.ph');
+it('takes back the ratings, so that a new account cannot rate the same driver twice', async () => {
+  const profile = { sub: 'sub-1', email: 'sam@up.edu.ph', name: 'Sam Student' };
   const ben = await signedIn('ben@up.edu.ph', 'Ben Other');
   const driverId = await addDriver();
-  await addRating({ driverId, userId: sam.id, stars: 2, tags: ['safe'], comment: 'Sam was here', updatedAt: 1000 });
-  await addRating({ driverId, userId: ben.id, stars: 5, comment: 'Kind', updatedAt: 2000 });
-  await call('/api/me', { method: 'DELETE', cookie: sam.cookie });
-  expect(await get(`/api/drivers/${driverId}/reviews`)).toMatchObject({
-    reviews: [{ stars: 5, comment: 'Kind' }, { stars: 2, tags: ['safe'], comment: '' }],
-  });
-  expect(await get(`/api/drivers/${driverId}`)).toMatchObject({ driver: { average: 3.5, ratingCount: 2 } });
+  const otherId = await addDriver(2, 'Kuya Jun');
+  await addRating({ driverId, userId: ben.id, stars: 5, comment: 'Kind' });
+  await addRating({ driverId: otherId, userId: ben.id, stars: 4 });
+
+  for (let round = 0; round < 2; round++) {
+    const { id } = await saveUser(env.DB, profile);
+    const cookie = `${SESSION_COOKIE}=${await createSession(env.DB, id)}`;
+    const res = await call(`/api/drivers/${driverId}/rating`, { method: 'PUT', cookie, body: { stars: 1, comment: 'Sam was here' } });
+    expect(res.status).toBe(200);
+    expect(await get(`/api/drivers/${driverId}`)).toMatchObject({ driver: { average: 3, ratingCount: 2 } });
+    await call('/api/me', { method: 'DELETE', cookie });
+  }
+
+  expect(await get(`/api/drivers/${driverId}`)).toMatchObject({ driver: { average: 5, ratingCount: 1 } });
+  expect(await get(`/api/drivers/${driverId}/reviews`)).toMatchObject({ reviews: [{ stars: 5, comment: 'Kind' }] });
+  expect(await get(`/api/drivers/${otherId}`)).toMatchObject({ driver: { average: 4, ratingCount: 1 } });
 });
 
 it('leaves the leaderboard and the list of users', async () => {

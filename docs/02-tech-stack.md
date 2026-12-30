@@ -78,7 +78,7 @@ The API routes and their data are listed in the [design](superpowers/specs/2026-
 - The session is in a cookie that page scripts cannot read, lasts 180 days, and is stored only as a hash.
 - An account belongs to a Google id, not to an address. If the university gives an address to someone new, they get a new account, and the previous owner is signed out.
 - Writes from other websites are refused.
-- Public responses never include names, emails or user ids of students. Reviews carry only their month, because an exact time could tell a driver which passenger wrote one.
+- Public responses never include names, emails or user ids of students. Reviews carry only their month, because an exact time could tell a driver which passenger wrote one. That does not hide everything: reviews appear at once, so a driver who keeps looking can see when a new one arrives.
 - Driver photos are redrawn on the admin's device, which drops the place and time a camera writes into them. The server accepts only real WebP and JPEG files.
 - Development sign-in needs both `DEV_LOGIN=true` and a `localhost` address.
 

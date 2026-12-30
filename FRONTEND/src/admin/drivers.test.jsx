@@ -231,3 +231,24 @@ it('uses the last of two pictures, and cannot save before it is ready', async ()
   await userEvent.click(save);
   await waitFor(() => expect(requests(fetch, 'PATCH /admin/drivers/3')).toEqual([{ photo: 'base64 of last' }]));
 });
+
+it('cannot be cancelled once the driver is being deleted', async () => {
+  const list = [ben];
+  let finish;
+  open(list, {
+    'DELETE /admin/drivers/3': () => new Promise((resolve) => {
+      finish = () => {
+        list.pop();
+        resolve({ ok: true });
+      };
+    }),
+  });
+  await click('Remove driver Kuya Ben of ABC123');
+  await click('Yes, remove Kuya Ben');
+  await screen.findByRole('button', { name: 'Sending…' });
+  await click('Cancel');
+  await userEvent.keyboard('{Escape}');
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  finish();
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+});

@@ -13,6 +13,12 @@ const ADMIN_ROUTES: Array<[method: string, path: string, body?: unknown]> = [
   ['PATCH', '/api/admin/sightings/abc', { hidden: true }],
   ['GET', '/api/admin/users'],
   ['PATCH', '/api/admin/users/abc', { suspended: true }],
+  ['GET', '/api/admin/drivers'],
+  ['POST', '/api/admin/drivers', { vehicleId: 1, nickname: 'Mang Boy' }],
+  ['PATCH', '/api/admin/drivers/1', { nickname: 'Mang Boy' }],
+  ['DELETE', '/api/admin/drivers/1'],
+  ['GET', '/api/admin/reviews'],
+  ['PATCH', '/api/admin/reviews/abc', { hidden: true }],
 ];
 
 describe('admin routes refuse non-admins', () => {

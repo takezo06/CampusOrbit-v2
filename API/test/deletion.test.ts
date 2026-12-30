@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { expect, it } from 'vitest';
 import { saveUser } from '../src/accounts';
-import { addConfirmation, addSighting, asAdmin, call, get, signedIn } from './helpers';
+import { addConfirmation, addDriver, addRating, addSighting, asAdmin, call, get, signedIn } from './helpers';
 
 const DAY = 86_400_000;
 
@@ -29,6 +29,19 @@ it('keeps the sightings for everyone else, without the notes', async () => {
   expect(await env.DB.prepare('SELECT note FROM sightings WHERE id = ?').bind(own).first('note')).toBe('');
   expect(await env.DB.prepare('SELECT note FROM sightings WHERE id = ?').bind(others).first('note')).toBe('Full');
   expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM confirmations').first('n')).toBe(1);
+});
+
+it('erases the comments on drivers, and keeps the stars and tags', async () => {
+  const sam = await signedIn('sam@up.edu.ph');
+  const ben = await signedIn('ben@up.edu.ph', 'Ben Other');
+  const driverId = await addDriver();
+  await addRating({ driverId, userId: sam.id, stars: 2, tags: ['safe'], comment: 'Sam was here', updatedAt: 1000 });
+  await addRating({ driverId, userId: ben.id, stars: 5, comment: 'Kind', updatedAt: 2000 });
+  await call('/api/me', { method: 'DELETE', cookie: sam.cookie });
+  expect(await get(`/api/drivers/${driverId}/reviews`)).toMatchObject({
+    reviews: [{ stars: 5, comment: 'Kind' }, { stars: 2, tags: ['safe'], comment: '' }],
+  });
+  expect(await get(`/api/drivers/${driverId}`)).toMatchObject({ driver: { average: 3.5, ratingCount: 2 } });
 });
 
 it('leaves the leaderboard and the list of users', async () => {

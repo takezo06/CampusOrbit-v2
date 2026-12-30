@@ -1,4 +1,5 @@
 import { env, exports } from 'cloudflare:workers';
+import { recountRatings } from '../src/drivers';
 import { SESSION_COOKIE, createSession } from '../src/session';
 
 const BASE = 'http://localhost';
@@ -52,3 +53,41 @@ export async function addConfirmation(c: {
   await env.DB.prepare('INSERT INTO confirmations (sighting_id, user_id, created_at, points, author_points) VALUES (?, ?, ?, ?, ?)')
     .bind(c.sightingId, c.userId, c.createdAt ?? Date.now(), c.points ?? 0, c.authorPoints ?? 0).run();
 }
+
+/** Inserts a driver directly, and returns their id. */
+export async function addDriver(vehicleId = 1, nickname = 'Mang Boy'): Promise<number> {
+  const id = await env.DB.prepare('INSERT INTO drivers (vehicle_id, nickname) VALUES (?, ?) RETURNING id')
+    .bind(vehicleId, nickname).first<number>('id');
+  return id!;
+}
+
+/** Inserts a rating directly, at any time, and updates the driver's average. */
+export async function addRating(r: {
+  driverId: number; userId: string; stars?: number; tags?: string[]; comment?: string; hidden?: 0 | 1; updatedAt?: number;
+}): Promise<string> {
+  const id = crypto.randomUUID();
+  const at = r.updatedAt ?? Date.now();
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO driver_ratings (id, driver_id, user_id, stars, tags, comment, hidden, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(id, r.driverId, r.userId, r.stars ?? 5, JSON.stringify(r.tags ?? []), r.comment ?? '', r.hidden ?? 0, at, at),
+    recountRatings(env.DB, r.driverId),
+  ]);
+  return id;
+}
+
+/** Adds this many students with one rating each. Returns the ids of the ratings. */
+export async function addRatings(driverId: number, count: number, updatedAt: (i: number) => number): Promise<string[]> {
+  const ids: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const { id: userId } = await signedIn(`rater${driverId}.${i}@up.edu.ph`);
+    ids.push(await addRating({ driverId, userId, updatedAt: updatedAt(i) }));
+  }
+  return ids;
+}
+
+const base64 = (bytes: number[], size: number) => btoa(String.fromCharCode(...bytes).padEnd(size, '\0'));
+/** The start of a real file of each kind, filled up to `size` bytes. */
+export const webp = (size = 100) => base64([...'RIFF\0\0\0\0WEBP'].map((ch) => ch.charCodeAt(0)), size);
+export const jpeg = (size = 100) => base64([0xff, 0xd8, 0xff, 0xe0], size);

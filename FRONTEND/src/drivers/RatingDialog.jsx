@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { COMMENT_MAX, DRIVER_TAGS, MAX_STARS } from '@shared/rules';
-import { PiStarFill } from 'react-icons/pi';
+import { PiStar, PiStarFill } from 'react-icons/pi';
 import { plural } from '@/lib/text';
 import Dialog from '@/ui/Dialog';
 import ErrorMessage, { Problem } from '@/ui/ErrorMessage';
@@ -110,6 +110,7 @@ function StarChoice({ value, onChange, problem }) {
       <div className="flex justify-between gap-1">
         {WORDS.map((word, index) => {
           const stars = index + 1;
+          const Icon = stars <= value ? PiStarFill : PiStar; // Not only another colour
           return (
             <label key={word} data-filled={stars <= value} className="orbit-star">
               <input
@@ -121,7 +122,7 @@ function StarChoice({ value, onChange, problem }) {
                 aria-label={`${plural(stars, 'star')}, ${word}`}
                 className="sr-only"
               />
-              <PiStarFill aria-hidden="true" className="h-9 w-9" />
+              <Icon aria-hidden="true" className="h-9 w-9" />
             </label>
           );
         })}

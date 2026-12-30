@@ -71,7 +71,7 @@
     }
 
     .orbit-profile-columns {
-      grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+      grid-template-columns: clamp(16rem, 32vw, 22rem) minmax(0, 1fr);
       align-items: start;
       gap: 32px;
       padding-block: 40px;

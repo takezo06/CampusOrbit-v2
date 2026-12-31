@@ -23,18 +23,12 @@ function switchTheme() {
 
 let latest = null; // The last transition, because an earlier one may end after it has started
 
-/** Switches the theme. The new one opens as a circle from the button, which shared.css draws. */
-function toggle(button) {
+/** Switches the theme. The new one fades in over the old one, as shared.css says. */
+function toggle() {
   if (!document.startViewTransition) {
     switchTheme();
     return;
   }
-  const { left, top, width, height } = button.getBoundingClientRect();
-  const x = left + width / 2;
-  const y = top + height / 2;
-  const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-  root.style.setProperty('--theme-from', `${x}px ${y}px`);
-  root.style.setProperty('--theme-radius', `${radius}px`);
   root.dataset.themeChange = '';
 
   const transition = document.startViewTransition(switchTheme);
@@ -47,7 +41,7 @@ function toggle(button) {
   letTapsThrough(transition);
 }
 
-/** The theme on screen, 'light' or 'dark', and a function that switches and remembers it, given the button pressed. */
+/** The theme on screen, 'light' or 'dark', and a function that switches and remembers it. */
 export function useTheme() {
   return { theme: useSyncExternalStore(subscribe, currentTheme), toggle };
 }

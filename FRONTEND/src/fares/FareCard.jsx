@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Field from '@/ui/Field';
 import Section from '@/ui/Section';
+import { Bone, SectionBones } from '@/ui/Skeleton';
 import { fareBetween, inPesos } from './fares';
 
 /**
@@ -32,6 +33,25 @@ export default function FareCard({ stops, fares }) {
         <p className="orbit-card text-muted">Connect to the internet once to download the fares.</p>
       )}
     </Section>
+  );
+}
+
+/** The shapes of the card: two menus, and a line under them. */
+export function FareBones() {
+  return (
+    <SectionBones>
+      <div className="orbit-card flex flex-col gap-4">
+        <div className="grid gap-4 md:grid-cols-2">
+          {['w-12', 'w-8'].map((width) => (
+            <div key={width} className="flex flex-col gap-2">
+              <Bone className={width} />
+              <Bone className="!my-0 !h-11 !rounded-xl" />
+            </div>
+          ))}
+        </div>
+        <Bone className="w-3/5" />
+      </div>
+    </SectionBones>
   );
 }
 

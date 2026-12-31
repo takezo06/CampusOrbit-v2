@@ -112,7 +112,7 @@ Accounts already saved on phones lack these fields, so the website must work wit
 House rules, which replace the Motion row in the [Apple-style design](2026-12-28-apple-ui-design.md):
 
 - Motion answers a touch or shows a real change. No loops while the student is reading, and nothing fades in only because it was scrolled to.
-- Feedback starts on press. No task, link or redirect waits for motion.
+- Feedback starts on press. No task, link or redirect waits for motion. One exception, added on 2026-12-31: the first time each main page is opened, its skeleton shows for at least 0.6 seconds.
 - Springs without bounce by default. A little bounce only after a flick or when points land.
 - Only `transform`, `opacity` and `clip-path` move. Exceptions already in the code stay.
 - Everything can be interrupted and starts from where it is on screen.

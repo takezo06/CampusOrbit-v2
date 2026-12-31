@@ -1,11 +1,11 @@
 import { startTransition, useOptimistic, useRef } from 'react';
 import { PiCaretDownBold } from 'react-icons/pi';
 import { useSearchParams } from 'react-router-dom';
-import FareCard from '@/fares/FareCard';
+import FareCard, { FareBones } from '@/fares/FareCard';
 import { plural } from '@/lib/text';
 import { play } from '@/ui/motion';
 import Page from '@/ui/Page';
-import { SkeletonRows } from '@/ui/Skeleton';
+import { RowBones } from '@/ui/Skeleton';
 import { useReorder } from '@/ui/useReorder';
 import AgeBadge from './AgeBadge';
 import StopSightings from './StopSightings';
@@ -17,7 +17,7 @@ const lastSeen = (stop) => stop.sightings?.[0]?.seenAt ?? 0;
 export default function StopsPage() {
   return (
     <Page title="Stops" intro="Open a stop to see which jeeps were seen there, newest first.">
-      <TransitGate needsVehicles={false} skeleton={<SkeletonRows label="Loading stops…" count={6} />}>
+      <TransitGate needsVehicles={false} label="Loading stops…" page="stops" skeleton={<><FareBones /><RowBones count={6} /></>}>
         {({ stops, fares, now }) =>
           stops.length === 0 ? (
             <p className="orbit-card text-muted">No stops are in use right now.</p>

@@ -3,6 +3,9 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { db } from '@/lib/db';
 
+// Pages show their skeleton for a moment the first time they are opened. Only Reveal.test.jsx waits for that.
+vi.mock('@/ui/useHold', () => ({ useHold: () => false }));
+
 beforeEach(async () => {
   await Promise.all(db.tables.map((table) => table.clear()));
 });

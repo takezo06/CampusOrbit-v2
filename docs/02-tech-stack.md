@@ -34,6 +34,8 @@ The website and the API are separate packages. `SHARED/rules.ts` holds the rules
 | Oldest accepted report | `API/src/rules.ts` |
 | Sending saved reports | `FRONTEND/src/reports/outbox.js` |
 | A field of a vehicle or stop | `API/src/routes/admin/vehicles.ts` or `stops.ts`, `FRONTEND/src/admin/AdminVehicles.jsx` or `AdminStops.jsx`, and a migration. For students to see it, also `API/src/routes/transit.ts` |
+| The lowest and highest fare | `SHARED/rules.ts`, and a migration, because the database checks them too |
+| How fares are stored, and what a pair of stops costs | `API/src/fares.ts` and `FRONTEND/src/fares/fares.js` |
 | Driver tags, and the longest nickname and comment | `SHARED/rules.ts` |
 | How averages are counted | `API/src/drivers.ts` |
 | How driver photos are shrunk | `FRONTEND/src/admin/shrinkPhoto.js` |
@@ -50,7 +52,7 @@ The website and the API are separate packages. `SHARED/rules.ts` holds the rules
 | Buttons, cards and form fields | `FRONTEND/src/styles/shared.css` |
 | Website security policy | `FRONTEND/public/_headers` |
 
-The API routes and their data are listed in the [design](superpowers/specs/2026-12-22-offline-pwa-design.md#api). Points, ranks and badges changed three of them, as listed in the [newer design](superpowers/specs/2026-12-29-immersive-motion-design.md#agreement-between-api-and-website). Drivers have [their own](superpowers/specs/2026-12-31-driver-profiles-design.md#agreement-between-api-and-website).
+The API routes and their data are listed in the [design](superpowers/specs/2026-12-22-offline-pwa-design.md#api). Points, ranks and badges changed three of them, as listed in the [newer design](superpowers/specs/2026-12-29-immersive-motion-design.md#agreement-between-api-and-website). Drivers have [their own](superpowers/specs/2026-12-31-driver-profiles-design.md#agreement-between-api-and-website), and so do [fares](superpowers/specs/2026-12-31-fares-design.md#api-and-data).
 
 ## How offline works
 

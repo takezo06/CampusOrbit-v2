@@ -1,9 +1,6 @@
-import { Fragment, useId } from 'react';
+import { useId } from 'react';
 import { Problem } from './ErrorMessage';
-
-/** Lets a long name such as "CHSS/Admin" wrap after its slash instead of in the middle of a word. */
-const wrapAtSlash = (text) =>
-  text.split('/').map((part, index) => <Fragment key={index}>{index > 0 && <>/<wbr /></>}{part}</Fragment>);
+import { wrapAtSlash } from './wrapAtSlash';
 
 /**
  * Pick one option from a visible list of radio buttons.

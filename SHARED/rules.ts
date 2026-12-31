@@ -60,6 +60,10 @@ export const DESCRIPTION_MAX = 200;
 export const LATITUDE_MAX = 90;
 export const LONGITUDE_MAX = 180;
 
+/** What a ride may cost, in whole pesos. The database checks the same limits. */
+export const FARE_MIN = 1;
+export const FARE_MAX = 1000;
+
 /** Drivers and their ratings. */
 export const NICKNAME_MAX = 30;
 export const MAX_STARS = 5;

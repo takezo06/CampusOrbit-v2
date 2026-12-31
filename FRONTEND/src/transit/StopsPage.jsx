@@ -1,6 +1,7 @@
 import { startTransition, useOptimistic, useRef } from 'react';
 import { PiCaretDownBold } from 'react-icons/pi';
 import { useSearchParams } from 'react-router-dom';
+import FareCard, { FareBones } from '@/fares/FareCard';
 import { plural } from '@/lib/text';
 import { play } from '@/ui/motion';
 import Page from '@/ui/Page';
@@ -12,16 +13,19 @@ import TransitGate from './TransitGate';
 
 const lastSeen = (stop) => stop.sightings?.[0]?.seenAt ?? 0;
 
-/** Every stop and what was seen there. For reading only: confirming is on Home. */
+/** The fare between two stops, then every stop and what was seen there. For reading only: confirming is on Home. */
 export default function StopsPage() {
   return (
     <Page title="Stops" intro="Open a stop to see which jeeps were seen there, newest first.">
-      <TransitGate needsVehicles={false} label="Loading stops…" page="stops" skeleton={<RowBones count={6} />}>
-        {({ stops, now }) =>
+      <TransitGate needsVehicles={false} label="Loading stops…" page="stops" skeleton={<><FareBones /><RowBones count={6} /></>}>
+        {({ stops, fares, now }) =>
           stops.length === 0 ? (
             <p className="orbit-card text-muted">No stops are in use right now.</p>
           ) : (
-            <StopList stops={stops} now={now} />
+            <>
+              <FareCard stops={stops} fares={fares} />
+              <StopList stops={stops} now={now} />
+            </>
           )
         }
       </TransitGate>

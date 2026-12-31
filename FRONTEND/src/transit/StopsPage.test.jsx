@@ -34,7 +34,7 @@ it('lists every stop with the newest sighting first and empty stops last', async
   fakeServer({});
   show();
   await stopNamed('Gate 1');
-  expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Basak', 'Library', 'Gate 1']);
+  expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Fares', 'Basak', 'Library', 'Gate 1']);
   expect(within(await stopNamed('Gate 1')).getByText('No sightings yet')).toBeInTheDocument();
   expect((await stopNamed('Gate 1')).querySelector('details')).toBeNull();
 });

@@ -9,6 +9,7 @@ import ErrorMessage, { Problem } from '@/ui/ErrorMessage';
 import Field from '@/ui/Field';
 import Section from '@/ui/Section';
 import { SkeletonRows } from '@/ui/Skeleton';
+import { wrapAtSlash } from '@/ui/wrapAtSlash';
 import Announcement from './Announcement';
 import { useAdminChange } from './useAdminChange';
 
@@ -126,7 +127,7 @@ function Matrix({ stops, fares, onNotice }) {
               {stops.map((stop) => (
                 <th key={stop.id} scope="col" className="p-1 align-bottom font-semibold">
                   {/* The widths are inside the cells, because a table may ignore those of the cells themselves. */}
-                  <div className="w-20">{stop.name}</div>
+                  <div className="w-20">{wrapAtSlash(stop.name)}</div>
                 </th>
               ))}
             </tr>
@@ -135,7 +136,7 @@ function Matrix({ stops, fares, onNotice }) {
             {stops.map((from) => (
               <tr key={from.id}>
                 <th scope="row" className="sticky left-0 z-10 bg-card p-1 text-left font-semibold">
-                  <div className="w-20 md:w-28">{from.name}</div>
+                  <div className="w-20 md:w-28">{wrapAtSlash(from.name)}</div>
                 </th>
                 {stops.map((to) => (
                   <td key={to.id} className="p-0 text-center">

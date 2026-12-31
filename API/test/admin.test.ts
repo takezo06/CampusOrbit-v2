@@ -19,6 +19,9 @@ const ADMIN_ROUTES: Array<[method: string, path: string, body?: unknown]> = [
   ['DELETE', '/api/admin/drivers/1'],
   ['GET', '/api/admin/reviews'],
   ['PATCH', '/api/admin/reviews/abc', { hidden: true }],
+  ['GET', '/api/admin/fares'],
+  ['PATCH', '/api/admin/fares/regular', { pesos: 12 }],
+  ['PATCH', '/api/admin/fares/special', { stopIds: [1, 2], pesos: 12 }],
 ];
 
 describe('admin routes refuse non-admins', () => {

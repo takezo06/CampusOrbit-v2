@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { DRIVER_COLUMNS, toDriver, type DriverRow } from '../drivers';
+import { fareQueries, toFares, type FareResults } from '../fares';
 import { notFound, readId, type AppEnv } from '../http';
 import { RECENT_PER_STOP, RECENT_PER_VEHICLE, STOP_HISTORY_PAGE } from '../rules';
 
@@ -22,7 +23,7 @@ export const transit = new Hono<AppEnv>();
 
 /** Public, so nothing here may identify a student. */
 transit.get('/transit', async (c) => {
-  const [stops, vehicles, sightings, atStops] = await c.env.DB.batch([
+  const [stops, vehicles, sightings, atStops, ...fares] = await c.env.DB.batch([
     c.env.DB.prepare('SELECT id, name, description, lat, lng FROM stops WHERE is_active = 1 ORDER BY sort_order, id'),
     c.env.DB.prepare(
       `SELECT v.id, v.plate_number AS plateNumber, v.body_number AS bodyNumber, v.type, ${DRIVER_COLUMNS}
@@ -49,7 +50,8 @@ transit.get('/transit', async (c) => {
        WHERE st.is_active = 1
        ORDER BY s.seen_at DESC, s.id DESC`,
     ).bind(RECENT_PER_STOP + 1),
-  ]) as [D1Result<Stop>, D1Result<VehicleRow>, D1Result<Sighting>, D1Result<StopSighting & { stopId: number }>];
+    ...fareQueries(c.env.DB),
+  ]) as [D1Result<Stop>, D1Result<VehicleRow>, D1Result<Sighting>, D1Result<StopSighting & { stopId: number }>, ...FareResults];
 
   const byVehicle = Map.groupBy(sightings.results, (sighting) => sighting.vehicleId);
   const byStop = Map.groupBy(atStops.results, (sighting) => sighting.stopId);
@@ -59,6 +61,7 @@ transit.get('/transit', async (c) => {
       const recent = (byStop.get(stop.id) ?? []).map(({ stopId: _, ...sighting }) => sighting);
       return { ...stop, sightings: recent.slice(0, RECENT_PER_STOP), hasMore: recent.length > RECENT_PER_STOP };
     }),
+    fares: toFares(...fares),
     vehicles: vehicles.results.map((vehicle) => ({
       id: vehicle.id,
       plateNumber: vehicle.plateNumber,

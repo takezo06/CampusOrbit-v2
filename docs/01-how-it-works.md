@@ -29,6 +29,7 @@ On Android, waiting reports can often be sent even after the app is closed. On i
 | Opening the app after the first visit | New sightings |
 | The last downloaded sightings, with their age | Signing in or out |
 | The 5 latest sightings at each stop | Confirming a sighting, and older sightings at a stop |
+| Fares between stops | Changing fares |
 | Names and averages of drivers | Reviews, and rating a driver |
 | Saving a report, and the tour | The leaderboard and admin pages |
 
@@ -65,6 +66,14 @@ The leaderboard is only for signed-in students. It shows first names, last initi
 
 The Stops page lists every stop, with the most recently visited first. Open a stop to see its 5 latest sightings, however old: plate and body number, when the jeep was seen, the note and how many students confirmed it. **Show more** loads older ones. The page never says who reported a sighting, and it is only for reading: confirming is on Home.
 
+## Fares
+
+The top of the Stops page answers what a ride costs: choose two stops to see the fare. A fare is the same in both directions.
+
+There is one regular fare, and any pair of stops can have its own price. Admins change both under **Stops**, in the fare matrix. When prices go up, change the regular fare once, and every pair without its own price follows. Pairs with their own price stay the same until they are changed too. A new stop starts with the regular fare.
+
+Fares are whole pesos, from 1 to 1000. The app only shows them: it takes no payments and knows no discounts.
+
 ## Drivers
 
 Home lists who drives each jeep. A driver has a nickname, a jeep and, if they want one, a photo. Drivers without a photo all get the same drawing. **Add a driver only after they agree to it in person.**
@@ -77,7 +86,7 @@ Ratings belong to the driver, not the jeep. When a jeep gets a new driver, or a 
 
 ## Admins
 
-Admins can add vehicles and stops, switch them on or off, hide sightings and reviews, and suspend students. Drivers are added, changed and removed under **Vehicles**. Vehicles and stops are switched off, never deleted, so past sightings stay intact.
+Admins can add vehicles and stops, switch them on or off, change fares, hide sightings and reviews, and suspend students. Drivers are added, changed and removed under **Vehicles**. Vehicles and stops are switched off, never deleted, so past sightings stay intact.
 
 ## Privacy and legal pages
 

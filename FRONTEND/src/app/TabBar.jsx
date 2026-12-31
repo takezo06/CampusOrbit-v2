@@ -48,7 +48,7 @@ function Tab({ to, label, shortLabel, Icon, ActiveIcon, isAccount, hasDot }) {
       {({ isActive }) => (
         <>
           <span className="relative h-6 w-6">
-            <Icon aria-hidden="true" className="h-6 w-6" />
+            <Icon aria-hidden="true" data-active={isActive} className="orbit-tab-outline h-6 w-6" />
             <ActiveIcon aria-hidden="true" data-active={isActive} className="orbit-tab-fill absolute inset-0 h-6 w-6" />
             {hasDot && <NoticeDot className="absolute -right-1 -top-0.5" />}
           </span>

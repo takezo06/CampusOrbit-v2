@@ -128,6 +128,30 @@ it('switches the theme and renames the button', async () => {
   expect(await screen.findByRole('button', { name: 'Switch to dark mode' })).toBeInTheDocument();
 });
 
+it('opens the new theme from the button where the browser can', async () => {
+  const user = userEvent.setup();
+  const root = document.documentElement;
+  let end;
+  document.startViewTransition = vi.fn((change) => {
+    change();
+    return { ready: Promise.resolve(), finished: new Promise((resolve) => { end = resolve; }), skipTransition: vi.fn() };
+  });
+  try {
+    fakeServer({});
+    renderPage(appRoutes());
+    const before = root.dataset.theme === 'dark' ? 'dark' : 'light';
+    await user.click(await screen.findByRole('button', { name: /^Switch to/ }));
+    expect(document.startViewTransition).toHaveBeenCalledTimes(1);
+    expect(root.dataset.theme).not.toBe(before);
+    expect(root).toHaveAttribute('data-theme-change');
+    end();
+    await waitFor(() => expect(root).not.toHaveAttribute('data-theme-change'));
+  } finally {
+    delete document.startViewTransition;
+    root.dataset.theme = 'light';
+  }
+});
+
 it('shows the Admin link only to admins', async () => {
   fakeServer({});
   await saveAccount(admin);

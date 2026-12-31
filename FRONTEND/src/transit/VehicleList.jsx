@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { OLD_AFTER_MS } from '@shared/rules';
 import { PiCaretDownBold } from 'react-icons/pi';
 import { Link } from 'react-router-dom';
+import DriverPhoto from '@/drivers/DriverPhoto';
 import { formatClock, formatDateTime } from '@/lib/time';
 import { play } from '@/ui/motion';
 import Skeleton, { Bone } from '@/ui/Skeleton';
@@ -105,6 +106,12 @@ function VehicleCard({ cardKey, vehicle, stopName, now, isOld }) {
             <h3 className={isOld ? 'orbit-h2 text-muted' : 'orbit-stop'}>{latest ? stopName(latest.stopId) : 'No sightings yet'}</h3>
             {latest && <span data-tour="age" className="inline-flex"><AgeBadge ref={badge} seenAt={latest.seenAt} now={now} /></span>}
           </div>
+          {vehicle.driver && (
+            <Link to={`/drivers/${vehicle.driver.id}`} className="inline-flex min-h-11 max-w-full items-center gap-2 self-start rounded-xl font-semibold">
+              <DriverPhoto src={vehicle.driver.photoUrl} className="w-8 rounded-full" />
+              <span className="min-w-0"><span className="sr-only">Driver:</span>{' '}{vehicle.driver.nickname}</span>
+            </Link>
+          )}
           <p className="tabular-nums text-muted">
             <span id={plateId}>{vehicle.plateNumber}</span>, body no. {vehicle.bodyNumber}
             {latest && <>. Seen at {formatClock(latest.seenAt)}.</>}

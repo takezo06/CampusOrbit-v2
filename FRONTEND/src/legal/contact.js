@@ -5,4 +5,4 @@
 export const CONTACT_EMAIL = 'somera.jed@gmail.com';
 
 /** Change this whenever the words on a legal page change. */
-export const LAST_UPDATED = '29 December 2026';
+export const LAST_UPDATED = '31 December 2026';

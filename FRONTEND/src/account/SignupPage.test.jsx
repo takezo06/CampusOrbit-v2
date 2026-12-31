@@ -18,6 +18,7 @@ const routes = () => (
     <Route path="/login" element={<LoginPage />} />
     <Route path="/" element={<Arrived at="Home" />} />
     <Route path="/report" element={<Arrived at="Report" />} />
+    <Route path="/drivers/3" element={<Arrived at="Driver 3" />} />
     <Route path="/dashboard" element={<Arrived at="Account" />} />
   </Routes>
 );
@@ -60,6 +61,8 @@ it.each([
   ['a newcomer on Home with a welcome', '/signup', newcomer, 'Home with a welcome'],
   ['someone who has reported on their account', '/signup', student, 'Account'],
   ['someone who came from Report back there', '/signup?from=report', newcomer, 'Report'],
+  ['someone who wanted to rate a driver back there', '/signup?from=driver-3', newcomer, 'Driver 3'],
+  ['someone with a made-up address on Home', '/signup?from=driver-3/../../admin', newcomer, 'Home with a welcome'],
 ])('puts %s', async (_, path, account, arrival) => {
   signInServer(account);
   renderPage(routes(), { path });

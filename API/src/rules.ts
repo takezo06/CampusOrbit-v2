@@ -20,5 +20,7 @@ export const RECENT_PER_VEHICLE = 5;
 export const RECENT_PER_STOP = 5;
 /** Sightings in each page of a stop's full history. More than RECENT_PER_STOP, so the first page adds to what is shown. */
 export const STOP_HISTORY_PAGE = 20;
+/** Reviews in each page of a driver's reviews. */
+export const REVIEW_PAGE = 20;
 /** The website also uses these to recognise a student's own sighting, which they cannot confirm. */
 export const RECENT_PER_STUDENT = 5;

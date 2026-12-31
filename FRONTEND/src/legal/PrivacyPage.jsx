@@ -20,6 +20,7 @@ export default function PrivacyPage() {
           <li>Your name, your UP email address and the ID Google gives your account. We never see your password.</li>
           <li>The sightings you report: the vehicle, stop, time and note.</li>
           <li>The sightings you confirm, and the points all of these earn.</li>
+          <li>The drivers you rate: the stars, what you liked, your comment and when you last changed it.</li>
           <li>When you joined and signed in, and whether an admin suspended your account.</li>
         </Points>
         <p>
@@ -28,9 +29,22 @@ export default function PrivacyPage() {
         </p>
       </Clause>
 
+      <Clause title="If you are a driver">
+        <p>
+          We show a driver only after they agree. We store the nickname they choose, the jeep they drive and, if they
+          want one, a photo. We do not ask for a full name, phone number or licence.
+        </p>
+        <p>
+          Everyone can see these, with the ratings and comments students give. If you are a driver and want something
+          corrected or hidden, or no longer want to be listed, <Contact />. When we remove a driver, their nickname,
+          photo and ratings are deleted.
+        </p>
+      </Clause>
+
       <Clause title="Why we use it">
         <Points>
-          <li>To run your account, reports, points and the leaderboard. You agree to this when you sign up, and you can take it back by deleting your account.</li>
+          <li>To run your account, reports, ratings, points and the leaderboard. You agree to this when you sign up, and you can take it back by deleting your account.</li>
+          <li>To show who drives each jeep, and how students find the ride. Drivers agree to this before we add them.</li>
           <li>To keep out false reports and misuse. This is our legitimate interest, and that of the students who rely on the sightings.</li>
           <li>To follow the law, when it requires us to keep or share something.</li>
         </Points>
@@ -40,8 +54,9 @@ export default function PrivacyPage() {
       <Clause title="Who can see it">
         <Points>
           <li>Everyone sees sightings with their notes, but never who reported or confirmed them. Do not write names or other personal details in a note.</li>
+          <li>Everyone sees driver ratings with their comments and the month, but never who wrote them.</li>
           <li>Signed-in students see the leaderboard: first name, last initial, level and rank of the top 10. It is updated once a day, so it does not show who has just reported.</li>
-          <li>Admins see names, email addresses and who made each report, so they can check reports.</li>
+          <li>Admins see names, email addresses, and who made each report and rating, so they can check them.</li>
         </Points>
       </Clause>
 
@@ -65,6 +80,7 @@ export default function PrivacyPage() {
           <li>Your account details stay until you delete your account.</li>
           <li>A sign-in ends after 180 days, or when you sign out.</li>
           <li>Sightings stay as a record of when jeeps pass. After you delete your account they no longer carry your name or notes.</li>
+          <li>Your ratings of drivers stay until you delete your account or the driver is removed.</li>
           <li>Deleted data can remain in database backups for a limited time before it is gone from there too.</li>
         </Points>
       </Clause>

@@ -15,6 +15,11 @@ export const vehicle = (overrides = {}) => ({
   id: 1, plateNumber: 'VFK307', bodyNumber: '01', type: 'ikot', sightings: [sighting()], ...overrides,
 });
 
+/** A vehicle's driver. Vehicles saved on a phone before there were drivers lack the whole field. */
+export const driver = (overrides = {}) => ({
+  id: 3, nickname: 'Kuya Ben', photoUrl: null, average: 4.8, ratingCount: 23, ...overrides,
+});
+
 /** A sighting as a stop lists it, with its vehicle. */
 export const stopSighting = (overrides = {}) => ({
   id: 's1', plateNumber: 'VFK307', bodyNumber: '01', note: '', seenAt: Date.now() - 60_000, confirmations: 0, ...overrides,

@@ -322,8 +322,8 @@ function DeleteAccount({ userId }) {
         }
       >
         <p>
-          This erases your name, email, points and badges, and any reports not sent yet. Sightings you already
-          reported stay for other students, without your name or notes. It can't be undone.
+          This erases your name, email, points and badges, your ratings of drivers, and any reports not sent yet.
+          Sightings you already reported stay for other students, without your name or notes. It can't be undone.
         </p>
       </Dialog>
       <ErrorMessage error={error} />

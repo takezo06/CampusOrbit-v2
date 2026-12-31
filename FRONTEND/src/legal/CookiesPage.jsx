@@ -22,7 +22,7 @@ export default function CookiesPage() {
       <Clause title="What is saved on your phone">
         <p>These are not cookies, but they are also kept in your browser. They let the app work without signal:</p>
         <Points>
-          <li>The app itself, and the latest sightings, stops and vehicles.</li>
+          <li>The app itself, and the latest sightings, stops, vehicles and drivers.</li>
           <li>Your account details, points and badges, and which of them you have already seen.</li>
           <li>Reports waiting for signal. If you sign out, they stay until you sign in again with the same account.</li>
           <li>Your light or dark theme, and whether you have seen the tour.</li>

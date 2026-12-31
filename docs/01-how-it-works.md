@@ -29,6 +29,7 @@ On Android, waiting reports can often be sent even after the app is closed. On i
 | Opening the app after the first visit | New sightings |
 | The last downloaded sightings, with their age | Signing in or out |
 | The 5 latest sightings at each stop | Confirming a sighting, and older sightings at a stop |
+| Names and averages of drivers | Reviews, and rating a driver |
 | Saving a report, and the tour | The leaderboard and admin pages |
 
 Open the app on Wi-Fi before heading out, so the phone has recent sightings.
@@ -64,15 +65,25 @@ The leaderboard is only for signed-in students. It shows first names, last initi
 
 The Stops page lists every stop, with the most recently visited first. Open a stop to see its 5 latest sightings, however old: plate and body number, when the jeep was seen, the note and how many students confirmed it. **Show more** loads older ones. The page never says who reported a sighting, and it is only for reading: confirming is on Home.
 
+## Drivers
+
+Home lists who drives each jeep. A driver has a nickname, a jeep and, if they want one, a photo. Drivers without a photo all get the same drawing. **Add a driver only after they agree to it in person.**
+
+A driver's page shows where their jeep was last seen, their average, and every review. A signed-in student can rate each driver once, with 1 to 5 stars, a few tags such as "Safe driver", and a comment, and can change it later. Rating earns no points, because that would reward rating strangers. The app cannot check that a student took the ride.
+
+Reviews show the month but never who wrote them. Admins can see who did, and can hide a review. It then no longer counts in the average.
+
+Ratings belong to the driver, not the jeep. When a jeep gets a new driver, or a driver no longer wants to be listed, the old driver is deleted with their photo and ratings.
+
 ## Admins
 
-Admins can add vehicles and stops, switch them on or off, hide sightings and suspend students. Vehicles and stops are switched off, never deleted, so past sightings stay intact.
+Admins can add vehicles and stops, switch them on or off, hide sightings and reviews, and suspend students. Drivers are added, changed and removed under **Vehicles**. Vehicles and stops are switched off, never deleted, so past sightings stay intact.
 
 ## Privacy and legal pages
 
 The Privacy Policy, Cookie Policy and Terms of Use are linked in the footer. The Terms and the Privacy Policy are also linked below the sign-in button. They describe what the code really does, so a change to what is stored needs a change there too. The words are in `FRONTEND/src/legal/`.
 
-**Delete my account**, at the end of My account, erases a student's name, email, Google ID and notes, signs them out everywhere and clears their data from that phone. Their past sightings and confirmations stay without a name, so nobody else's sightings or points change. Signing in again starts a new account.
+**Delete my account**, at the end of My account, erases a student's name, email, Google ID, notes and ratings of drivers, signs them out everywhere and clears their data from that phone. Their past sightings and confirmations stay without a name, so nobody else's sightings or points change. Ratings go, because a new account could otherwise rate the same driver again. Signing in again starts a new account.
 
 ## Not built yet
 

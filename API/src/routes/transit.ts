@@ -1,9 +1,11 @@
 import { Hono } from 'hono';
+import { DRIVER_COLUMNS, toDriver, type DriverRow } from '../drivers';
 import { notFound, readId, type AppEnv } from '../http';
 import { RECENT_PER_STOP, RECENT_PER_VEHICLE, STOP_HISTORY_PAGE } from '../rules';
 
 type Stop = { id: number; name: string; description: string; lat: number | null; lng: number | null };
 type Vehicle = { id: number; plateNumber: string; bodyNumber: string; type: string };
+type VehicleRow = Vehicle & (DriverRow | { driverId: null });
 type Sighting = {
   id: string; vehicleId: number; stopId: number | null; lat: number | null; lng: number | null;
   note: string; seenAt: number; confirmations: number;
@@ -23,8 +25,9 @@ transit.get('/transit', async (c) => {
   const [stops, vehicles, sightings, atStops] = await c.env.DB.batch([
     c.env.DB.prepare('SELECT id, name, description, lat, lng FROM stops WHERE is_active = 1 ORDER BY sort_order, id'),
     c.env.DB.prepare(
-      `SELECT id, plate_number AS plateNumber, body_number AS bodyNumber, type
-       FROM vehicles WHERE is_active = 1 ORDER BY body_number, id`,
+      `SELECT v.id, v.plate_number AS plateNumber, v.body_number AS bodyNumber, v.type, ${DRIVER_COLUMNS}
+       FROM vehicles v LEFT JOIN drivers ON drivers.vehicle_id = v.id
+       WHERE v.is_active = 1 ORDER BY v.body_number, v.id`,
     ),
     // CROSS JOIN makes SQLite start from the few vehicles. With a plain JOIN it reads every sighting ever made.
     c.env.DB.prepare(
@@ -46,7 +49,7 @@ transit.get('/transit', async (c) => {
        WHERE st.is_active = 1
        ORDER BY s.seen_at DESC, s.id DESC`,
     ).bind(RECENT_PER_STOP + 1),
-  ]) as [D1Result<Stop>, D1Result<Vehicle>, D1Result<Sighting>, D1Result<StopSighting & { stopId: number }>];
+  ]) as [D1Result<Stop>, D1Result<VehicleRow>, D1Result<Sighting>, D1Result<StopSighting & { stopId: number }>];
 
   const byVehicle = Map.groupBy(sightings.results, (sighting) => sighting.vehicleId);
   const byStop = Map.groupBy(atStops.results, (sighting) => sighting.stopId);
@@ -57,7 +60,11 @@ transit.get('/transit', async (c) => {
       return { ...stop, sightings: recent.slice(0, RECENT_PER_STOP), hasMore: recent.length > RECENT_PER_STOP };
     }),
     vehicles: vehicles.results.map((vehicle) => ({
-      ...vehicle,
+      id: vehicle.id,
+      plateNumber: vehicle.plateNumber,
+      bodyNumber: vehicle.bodyNumber,
+      type: vehicle.type,
+      driver: vehicle.driverId === null ? null : toDriver(vehicle),
       sightings: (byVehicle.get(vehicle.id) ?? []).map(({ vehicleId: _, ...sighting }) => sighting),
     })),
   });

@@ -53,6 +53,7 @@ Use the address it prints: if the name is taken, Cloudflare adds extra character
 
 - [ ] Sign in with a real UP account. Check that a personal Gmail account is refused.
 - [ ] In **Admin**, replace the sample plate numbers with the real ones and switch off any you don't use.
+- [ ] Ask each driver whether they want to be listed, by which nickname, and with a photo or not. Then add them under **Admin**, **Vehicles**.
 - [ ] Check the stop order and add each stop's map location.
 - [ ] On an Android phone: install the app, turn on airplane mode, reopen it, save a report, reconnect, and check that it arrives.
 - [ ] Repeat on an iPhone, including Google sign-in **from the installed app**. Installed iPhone apps can treat pop-up windows differently, so this needs a real device.

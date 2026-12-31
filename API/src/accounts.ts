@@ -1,4 +1,5 @@
 import { EMAIL_DOMAIN } from '../../SHARED/rules';
+import { deleteRatingsOf } from './drivers';
 import { ApiError } from './http';
 import { deleteSessionsOf } from './session';
 
@@ -13,7 +14,8 @@ export const wrongDomain = () => new ApiError(403, 'WRONG_DOMAIN', `Please use y
 
 /**
  * Forgets who a student was and signs them out everywhere. Their sightings and confirmations stay for everyone
- * else. The notes go, because students write those themselves and may have named someone.
+ * else. The notes go, because students write those themselves and may have named someone. Their ratings of drivers
+ * go too: otherwise a new account could rate the same driver again, and again.
  */
 export async function eraseUser(db: D1Database, userId: string, now: number): Promise<void> {
   await db.batch([
@@ -22,6 +24,7 @@ export async function eraseUser(db: D1Database, userId: string, now: number): Pr
        WHERE id = ?1`,
     ).bind(userId, now),
     db.prepare("UPDATE sightings SET note = '' WHERE user_id = ?").bind(userId),
+    ...deleteRatingsOf(db, userId),
     deleteSessionsOf(db, userId),
   ]);
 }

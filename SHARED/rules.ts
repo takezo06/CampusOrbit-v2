@@ -59,3 +59,19 @@ export const NOTE_MAX = 200;
 export const DESCRIPTION_MAX = 200;
 export const LATITUDE_MAX = 90;
 export const LONGITUDE_MAX = 180;
+
+/** Drivers and their ratings. */
+export const NICKNAME_MAX = 30;
+export const MAX_STARS = 5;
+export const COMMENT_MAX = 200;
+/** Only good things: a complaint belongs in the comment. The database stores the ids, so never change or reuse one. */
+export const DRIVER_TAGS = [
+  { id: 'safe', label: 'Safe driver' },
+  { id: 'friendly', label: 'Friendly' },
+  { id: 'smooth', label: 'Smooth ride' },
+  { id: 'clean', label: 'Clean jeep' },
+  { id: 'helpful', label: 'Helpful' },
+] as const;
+/** Photos are square. The website shrinks them to this many pixels, and the API checks the size of the file. */
+export const DRIVER_PHOTO_SIZE = 640;
+export const DRIVER_PHOTO_MAX_BYTES = 150_000;

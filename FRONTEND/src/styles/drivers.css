@@ -1,0 +1,179 @@
+/* A driver's page and the stars. */
+@layer components {
+  .orbit-profile {
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* Only on bigger screens, behind the top of both columns. */
+  .orbit-profile-backdrop {
+    display: none;
+  }
+
+  .orbit-profile-columns {
+    display: grid;
+    gap: 24px;
+    padding-bottom: 24px;
+  }
+
+  /* Out to both edges of a phone, right under the header. */
+  .orbit-profile-card {
+    margin-inline: -16px;
+    overflow: hidden;
+  }
+
+  .orbit-profile-photo {
+    position: relative;
+    max-height: 26rem;
+    overflow: hidden;
+  }
+
+  /* Solid enough for white text from where the name starts */
+  .orbit-profile-photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(transparent 45%, rgb(var(--maroon) / 0.85) 80%, rgb(var(--maroon)) 98%);
+  }
+
+  .orbit-profile-text {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: -56px;
+    padding: 0 16px 24px;
+  }
+
+  .orbit-profile-average {
+    font-size: 3.5rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (min-width: 768px) {
+    .orbit-profile-backdrop {
+      position: absolute;
+      inset: 0 0 auto;
+      z-index: -1;
+      display: block;
+      height: 15rem;
+      overflow: hidden;
+    }
+
+    /* The driver's own photo, far out of focus. */
+    .orbit-profile-backdrop > * {
+      margin-top: -25%;
+      opacity: 0.3; /* White stays readable on it, even with a white photo */
+      filter: blur(48px);
+    }
+
+    .orbit-profile-columns {
+      grid-template-columns: clamp(16rem, 32vw, 22rem) minmax(0, 1fr);
+      align-items: start;
+      gap: 32px;
+      padding-block: 40px;
+    }
+
+    .orbit-profile-card {
+      position: sticky;
+      top: 5rem; /* Below the header */
+      max-height: calc(100dvh - 6rem);
+      margin-inline: 0;
+      overflow-y: auto;
+      border-radius: theme('borderRadius.card');
+      box-shadow: 0 16px 32px rgb(0 0 0 / 0.32);
+    }
+
+    .orbit-profile-photo {
+      max-height: 45vh; /* Leaves room for the button on a short screen */
+    }
+
+    /* The first heading stands on the backdrop. */
+    .orbit-profile-columns > .orbit-enter > :first-child > h2 {
+      color: #ffffff;
+    }
+  }
+
+  /* How many gave each number of stars */
+  .orbit-spread {
+    flex: 1;
+    height: 8px;
+    overflow: hidden;
+    background-color: rgb(var(--wash));
+    border-radius: 9999px;
+  }
+
+  .orbit-spread > span {
+    display: block;
+    height: 100%;
+    background-color: rgb(var(--accent));
+    border-radius: 9999px;
+  }
+
+  /* One of the five stars in RatingDialog.jsx */
+  .orbit-star {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    color: rgb(var(--control));
+    border-radius: 12px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 100ms ease-out, color 100ms ease-out;
+  }
+
+  .orbit-star[data-filled='true'] {
+    color: rgb(var(--accent));
+  }
+
+  .orbit-star:active {
+    transform: scale(0.9);
+  }
+
+  .orbit-star:has(:focus-visible) {
+    outline: 3px solid rgb(var(--accent));
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orbit-star:active {
+      transform: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .orbit-profile-photo::after {
+      display: none;
+    }
+
+    .orbit-profile-text {
+      margin-top: 16px;
+    }
+
+    .orbit-profile-card {
+      border: 1px solid CanvasText;
+    }
+
+    .orbit-star {
+      color: GrayText;
+    }
+
+    .orbit-star[data-filled='true'] {
+      color: Highlight;
+    }
+
+    .orbit-spread {
+      border: 1px solid CanvasText;
+    }
+
+    .orbit-spread > span {
+      background-color: Highlight;
+      forced-color-adjust: none;
+    }
+  }
+}

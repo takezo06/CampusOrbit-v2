@@ -2,6 +2,7 @@
 @import './styles/arrival.css';
 @import './styles/rewards.css';
 @import './styles/explore.css';
+@import './styles/drivers.css';
 
 @tailwind base;
 @tailwind components;

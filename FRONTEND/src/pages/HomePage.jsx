@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PiWifiHighBold } from 'react-icons/pi';
 import heroImage from '@/assets/hero.webp';
+import DriversSection from '@/drivers/DriversSection';
 import HomeInvites from '@/tour/HomeInvites';
 import RefreshButton from '@/transit/RefreshButton';
 import VehicleList from '@/transit/VehicleList';
@@ -47,6 +48,8 @@ export default function HomePage() {
           <h2 className="sr-only">Latest sightings</h2>
           <VehicleList isArriving={isArriving} />
         </section>
+
+        <DriversSection />
 
         <Section title="How it works">
           <ol className="orbit-list">

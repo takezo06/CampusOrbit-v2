@@ -116,10 +116,10 @@ function Matrix({ stops, fares, onNotice }) {
   return (
     <>
       <p className="text-muted">
-        Press a fare to change it. Both directions change together. Outlined fares have their own price, and stay the same when
+        Press a fare to change it. Both directions change together. Bold, outlined fares have their own price, and stay the same when
         the regular fare changes.
       </p>
-      <div className="orbit-card overflow-x-auto !p-0">
+      <div className="orbit-card scroll-pl-28 overflow-x-auto !p-0 md:scroll-pl-40">
         <table aria-label="Fares between stops" className="isolate border-separate border-spacing-1 p-2 text-sm tabular-nums md:p-4">
           <thead>
             <tr>
@@ -170,6 +170,8 @@ function Fare({ from, to, fare: { pesos, isSpecial }, onPress }) {
   );
 }
 
+const namesOf = (pair) => (pair ? `${pair[0].name} and ${pair[1].name}` : '');
+
 /**
  * Changes the fare of one pair. Keep it mounted and change isOpen.
  * pair: the two stops, or null before the first time; onSaved(pair) is called once the server has it
@@ -184,7 +186,8 @@ function FareDialog({ pair, isOpen, fares, onClose, onSaved, onNotice }) {
   const [from, to] = pair ?? [];
   const { pesos, isSpecial } = pair ? fareBetween(fares, from.id, to.id) : {};
   const text = draft.pair === pair && draft.text !== undefined ? draft.text : String(pesos ?? '');
-  const names = pair ? `${from.name} and ${to.name}` : '';
+  const names = namesOf(pair);
+  const isOwnChange = change.variables?.pair === pair;
 
   const save = (price) => {
     onNotice('');
@@ -197,7 +200,8 @@ function FareDialog({ pair, isOpen, fares, onClose, onSaved, onNotice }) {
   };
 
   const close = () => {
-    if (!change.isPending) change.reset();
+    // A failure for another pair is still to be shown on the page.
+    if (change.isError && isOwnChange) change.reset();
     onClose();
   };
 
@@ -245,7 +249,7 @@ function FareDialog({ pair, isOpen, fares, onClose, onSaved, onNotice }) {
           hint="The same in both directions."
         />
         {/* Not a failure from another pair. */}
-        {isOpen && change.variables?.pair === pair && <ErrorMessage error={change.error} />}
+        {isOpen && isOwnChange && <ErrorMessage error={change.error} />}
       </form>
     </Dialog>
   );
@@ -253,7 +257,9 @@ function FareDialog({ pair, isOpen, fares, onClose, onSaved, onNotice }) {
   return (
     <>
       {/* The dialog may have been closed before the answer came. */}
-      {!isOpen && <ErrorMessage error={change.error} />}
+      {!isOpen && change.isError && (
+        <Problem role="alert">The fare between {namesOf(change.variables.pair)} was not saved. {change.error.message}</Problem>
+      )}
       {dialog}
     </>
   );

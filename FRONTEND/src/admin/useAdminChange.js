@@ -13,6 +13,8 @@ export function useAdminChange(list) {
   // Buttons stay focusable while sending (a disabled one drops focus), so double clicks stop here.
   const sending = useRef(false);
   const change = useMutation({
+    // Fails at once without signal. Otherwise it would wait, and be sent later even if it was cancelled by then.
+    networkMode: 'always',
     mutationFn: ({ id, body, remove = false }) =>
       id === undefined
         ? api(`/admin/${list}`, { method: 'POST', body })

@@ -1,13 +1,16 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { onlineManager } from '@tanstack/react-query';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
-import { expect, it } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import { admin, fares, saveAccount } from '@/test/fixtures';
 import { fakeServer, renderPage, requests } from '@/test/render';
 import AdminPage from './AdminPage';
 
 const stop = (id, name, overrides = {}) => ({ id, name, description: '', lat: null, lng: null, sortOrder: id, isActive: true, ...overrides });
 const stops = [stop(1, 'Sports Complex'), stop(2, 'CSM'), stop(3, 'Mintal'), stop(4, 'Old Gate', { isActive: false })];
+
+afterEach(() => onlineManager.setOnline(true));
 
 /** Opens the admin Stops page. Changes to fares are remembered, as the real server does. */
 async function open(routes = {}) {
@@ -143,16 +146,73 @@ it('says why there is no matrix with fewer than two stops', async () => {
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
 });
 
-it('says so on the page when a save fails after its dialog was closed', async () => {
-  let fail;
-  await open({
-    'PATCH /admin/fares/special': () => new Promise((resolve) => {
-      fail = () => resolve({ status: 500, body: { error: { code: 'SERVER_ERROR', message: 'Something went wrong.' } } });
-    }),
+const failure = { status: 500, body: { error: { code: 'SERVER_ERROR', message: 'Something went wrong.' } } };
+
+/** A route whose answer waits until answer(body) is called. */
+function slow() {
+  const route = {};
+  route.handler = () => new Promise((resolve) => {
+    route.answer = resolve;
   });
+  return route;
+}
+
+it('names the pair on the page when a save fails after its dialog was closed', async () => {
+  const route = slow();
+  await open({ 'PATCH /admin/fares/special': route.handler });
   await userEvent.click(await cell('CSM to Mintal, ₱10'));
   await retype(screen.getByLabelText('Fare in pesos'), '13{Enter}');
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-  fail();
-  expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong.');
+  route.answer(failure);
+  expect(await screen.findByRole('alert')).toHaveTextContent('The fare between CSM and Mintal was not saved. Something went wrong.');
+});
+
+it('still tells about a failed save when another pair was open by then', async () => {
+  const route = slow();
+  await open({ 'PATCH /admin/fares/special': route.handler });
+  await userEvent.click(await cell('CSM to Mintal, ₱10'));
+  await retype(screen.getByLabelText('Fare in pesos'), '13{Enter}');
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await userEvent.click(await cell('Sports Complex to CSM, ₱10'));
+  await act(async () => route.answer(failure));
+  const save = screen.getByRole('button', { name: 'Save price' });
+  await waitFor(() => expect(save).toHaveAttribute('aria-disabled', 'false'));
+  expect(within(screen.getByRole('dialog')).queryByRole('alert')).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('The fare between CSM and Mintal was not saved.');
+});
+
+it('leaves the dialog of another pair open when an earlier save succeeds', async () => {
+  const route = slow();
+  await open({ 'PATCH /admin/fares/special': route.handler });
+  await userEvent.click(await cell('CSM to Mintal, ₱10'));
+  await retype(screen.getByLabelText('Fare in pesos'), '13{Enter}');
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await userEvent.click(await cell('Sports Complex to CSM, ₱10'));
+  await act(async () => route.answer({ ok: true }));
+  await screen.findByText('The fare between CSM and Mintal is now ₱13.');
+  expect(screen.getByRole('dialog', { name: 'Sports Complex and CSM' })).toBeInTheDocument();
+});
+
+it('keeps what is typed while the regular fare is being saved', async () => {
+  const route = slow();
+  await open({ 'PATCH /admin/fares/regular': route.handler });
+  const box = await screen.findByLabelText('Regular fare in pesos');
+  await retype(box, '12{Enter}');
+  await retype(box, '14');
+  await act(async () => route.answer({ ok: true }));
+  await screen.findByText('Regular fare is now ₱12.');
+  expect(box).toHaveValue('14');
+});
+
+it('fails at once without signal, and never sends the price later', async () => {
+  const fetch = await open({ 'PATCH /admin/fares/special': () => Promise.reject(new TypeError('offline')) });
+  await userEvent.click(await cell('CSM to Mintal, ₱10'));
+  act(() => onlineManager.setOnline(false));
+  await retype(screen.getByLabelText('Fare in pesos'), '13{Enter}');
+  expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent("Can't reach CampusOrbit right now.");
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  act(() => onlineManager.setOnline(true));
+  await screen.findByRole('table');
+  expect(requests(fetch, 'PATCH /admin/fares/special')).toHaveLength(1);
 });

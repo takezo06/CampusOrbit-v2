@@ -12,17 +12,28 @@ import Field from '@/ui/Field';
 import Jeep from '@/ui/Jeep';
 import { prefersReducedMotion } from '@/ui/motion';
 import Page from '@/ui/Page';
-import Skeleton, { Bone } from '@/ui/Skeleton';
+import Reveal from '@/ui/Reveal';
+import { Bone } from '@/ui/Skeleton';
 import { report, useCooldown } from './useReports';
 
 export default function ReportPage() {
   const { account, isLoaded } = useAccount();
   const isPractice = useSearchParams()[0].has('practice') && !account;
+  const isInvite = isLoaded && !account && !isPractice;
+  const { status } = useTransit();
 
   return (
     <Page title={isLoaded && isPractice ? 'Practice report' : 'Report a sighting'} narrow>
-      {isLoaded && account && <StudentReport userId={account.user.id} />}
-      {isLoaded && !account && (isPractice ? <PracticeReport /> : <GuestInvite />)}
+      <Reveal
+        label="Loading the form…"
+        page="report"
+        isReady={isInvite || (isLoaded && status !== 'loading')}
+        skeleton={isInvite ? <InviteBones /> : <FormBones />}
+      >
+        {account && <StudentReport userId={account.user.id} />}
+        {isPractice && <PracticeReport />}
+        {isInvite && <GuestInvite />}
+      </Reveal>
     </Page>
   );
 }
@@ -154,7 +165,7 @@ function ReportForm({ onReport, submitLabel, waitMs = 0 }) {
   return (
     <div className="orbit-enter flex flex-col gap-4">
       {/* Only the fields are inside the gate, so a note survives the list becoming empty. */}
-      <TransitGate skeleton={<FormSkeleton />}>
+      <TransitGate label="Loading the form…" skeleton={<FormBones />}>
         {() => (
           <form onSubmit={submit} noValidate className="orbit-card flex flex-col gap-6">
             <div data-tour="report">
@@ -210,21 +221,41 @@ function ReportForm({ onReport, submitLabel, waitMs = 0 }) {
   );
 }
 
-/** The two groups of choices, in the same columns as ChoiceGroup. */
-function FormSkeleton() {
+/** The two groups of choices, in the same columns as ChoiceGroup, the note and the button. */
+function FormBones() {
   return (
-    <Skeleton label="Loading the form…">
-      <div className="orbit-card flex flex-col gap-6">
-        {[2, 6].map((count) => (
-          <div key={count} className="flex flex-col gap-2">
-            <Bone className="w-20" />
-            <div className="grid grid-cols-2 gap-2">
-              {Array.from({ length: count }, (_, index) => <Bone key={index} className="!my-0 !h-12 !rounded-xl" />)}
-            </div>
+    <div className="orbit-card flex flex-col gap-6">
+      {[2, 6].map((count) => (
+        <div key={count} className="flex flex-col gap-2">
+          <Bone className="w-20" />
+          <div className="grid grid-cols-2 gap-2">
+            {Array.from({ length: count }, (_, index) => <Bone key={index} className="!my-0 !h-12 !rounded-xl" />)}
           </div>
-        ))}
+        </div>
+      ))}
+      <div className="flex flex-col gap-2">
+        <Bone className="w-32" />
+        <Bone className="!my-0 !h-24 !rounded-xl" />
       </div>
-    </Skeleton>
+      <Bone className="!my-0 !h-12 !rounded-full md:w-40" />
+    </div>
+  );
+}
+
+/** What guests see instead of the form. */
+function InviteBones() {
+  return (
+    <div className="orbit-card flex flex-col gap-4">
+      <div>
+        <Bone className="w-full" />
+        <Bone className="mt-2 w-11/12" />
+        <Bone className="mt-2 w-3/5" />
+      </div>
+      <div className="flex flex-col gap-2 md:flex-row">
+        <Bone className="!my-0 !h-12 !rounded-full md:w-40" />
+        <Bone className="!my-0 !h-12 !rounded-full md:w-32" />
+      </div>
+    </div>
   );
 }
 

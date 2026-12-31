@@ -516,24 +516,24 @@
   /* The parts of a page rise into place one after another when they first show. The heading does not: it comes
      with the page, and may have the focus. All of it is over in 0.6s, and everything can be tapped meanwhile.
      orbit-still: a part that moves by itself, such as the cards on Home */
-  .orbit-enter > :not(header, .orbit-enter, .orbit-still, .orbit-skeleton) {
-    animation: orbit-enter 400ms theme('transitionTimingFunction.orbit') backwards;
+  .orbit-enter > :not(header, .orbit-enter, .orbit-still, .orbit-skeleton, .orbit-reveal) {
+    animation: orbit-enter 400ms var(--wait, 0ms) theme('transitionTimingFunction.orbit') backwards;
   }
 
   .orbit-enter > :nth-child(3) {
-    animation-delay: 50ms;
+    animation-delay: calc(var(--wait, 0ms) + 50ms);
   }
 
   .orbit-enter > :nth-child(4) {
-    animation-delay: 100ms;
+    animation-delay: calc(var(--wait, 0ms) + 100ms);
   }
 
   .orbit-enter > :nth-child(5) {
-    animation-delay: 150ms;
+    animation-delay: calc(var(--wait, 0ms) + 150ms);
   }
 
   .orbit-enter > :nth-child(n + 6) {
-    animation-delay: 200ms;
+    animation-delay: calc(var(--wait, 0ms) + 200ms);
   }
 
   /* A list that takes the place of its skeleton. Only fades, because its section may still be rising. */
@@ -541,28 +541,102 @@
     animation: orbit-fade 250ms ease-out;
   }
 
+  /* ui/Reveal.jsx. Its content lies under the leaving skeleton, and rises further when there was one to see. */
+  .orbit-reveal {
+    position: relative;
+  }
+
+  /* A leaving skeleton passes behind the page's heading. */
+  .orbit-enter > header {
+    position: relative;
+    z-index: 2;
+  }
+
+  .orbit-reveal[data-seen] {
+    --rise: 40px;
+    --wait: 160ms; /* So the skeleton is mostly gone before there is anything to read */
+  }
+
   /* ui/Skeleton.jsx. The wait keeps it from flashing when the answer is already on the phone. */
   .orbit-skeleton > [aria-hidden] {
     animation: orbit-fade 250ms 150ms ease-out backwards;
   }
 
-  /* Breathes for just under five seconds, then rests: a longer wait should not keep moving beside the text. */
+  /* The first time a page is opened, its skeleton is there from the start. */
+  .orbit-reveal[data-held] > .orbit-skeleton > [aria-hidden] {
+    animation: none;
+  }
+
+  .orbit-skeleton[data-leaving] {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .orbit-skeleton[data-leaving] > [aria-hidden] > * {
+    animation: orbit-leave 300ms cubic-bezier(0.4, 0, 0.9, 0.6) both;
+  }
+
+  /* The cards of a grid leave one by one. The grid itself only holds them. */
+  .orbit-skeleton[data-leaving] > [aria-hidden] > .orbit-parts {
+    animation: none;
+  }
+
+  .orbit-skeleton[data-leaving] .orbit-parts > * {
+    animation: orbit-leave 300ms cubic-bezier(0.4, 0, 0.9, 0.6) both;
+  }
+
+  .orbit-skeleton[data-leaving] .orbit-parts > :nth-child(2),
+  .orbit-skeleton[data-leaving] > [aria-hidden] > :nth-child(2) {
+    animation-delay: 50ms;
+  }
+
+  .orbit-skeleton[data-leaving] .orbit-parts > :nth-child(3),
+  .orbit-skeleton[data-leaving] > [aria-hidden] > :nth-child(3) {
+    animation-delay: 100ms;
+  }
+
+  .orbit-skeleton[data-leaving] > [aria-hidden] > :nth-child(n + 4) {
+    animation-delay: 150ms;
+  }
+
   .orbit-bone {
+    position: relative;
     display: block;
     height: 16px;
     margin-block: 4px;
-    background-color: rgb(var(--wash));
+    overflow: hidden;
+    background-color: rgb(var(--ink) / 0.1);
     border-radius: 8px;
-    animation: orbit-breathe 1600ms ease-in-out 3;
+  }
+
+  /* A light sweeps across for just under five seconds, then rests: a longer wait should not keep moving beside the text. */
+  .orbit-bone::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(100deg, transparent 20%, var(--sweep) 50%, transparent 80%);
+    transform: translateX(-100%);
+    animation: orbit-sweep 1200ms ease-in-out 4;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .orbit-enter > :not(header, .orbit-enter, .orbit-still, .orbit-skeleton) {
+    .orbit-enter > :not(header, .orbit-enter, .orbit-still, .orbit-skeleton, .orbit-reveal) {
       animation: orbit-fade 150ms ease-out;
     }
 
-    .orbit-bone {
-      animation: none;
+    .orbit-reveal[data-seen] {
+      --wait: 0ms;
+    }
+
+    .orbit-skeleton[data-leaving] .orbit-parts > *,
+    .orbit-skeleton[data-leaving] > [aria-hidden] > * {
+      animation: orbit-fade 150ms ease-out reverse both;
+    }
+
+    .orbit-bone::after {
+      display: none;
     }
   }
 
@@ -576,13 +650,25 @@
 @keyframes orbit-enter {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.985);
+    transform: translateY(var(--rise, 12px)) scale(0.985);
   }
 }
 
-@keyframes orbit-breathe {
+/* Stays solid for the first part of the way, so that it is seen to slide and not only to fade. */
+@keyframes orbit-leave {
   50% {
-    opacity: 0.5;
+    opacity: 0.9;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-96px);
+  }
+}
+
+@keyframes orbit-sweep {
+  to {
+    transform: translateX(100%);
   }
 }
 

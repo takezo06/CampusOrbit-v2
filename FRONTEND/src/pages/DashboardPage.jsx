@@ -22,39 +22,44 @@ import Dialog from '@/ui/Dialog';
 import ErrorMessage, { Problem } from '@/ui/ErrorMessage';
 import { focusHeading } from '@/ui/focusHeading';
 import Page from '@/ui/Page';
+import Reveal from '@/ui/Reveal';
 import Section from '@/ui/Section';
-import Skeleton, { Bone, SkeletonRows } from '@/ui/Skeleton';
+import { Bone, RowBones, SectionBones } from '@/ui/Skeleton';
 
 export default function DashboardPage() {
   const { account, isLoaded } = useAccount();
   const rewards = useRewards();
+  useLeaderboard(Boolean(account)); // Starts the download while the skeleton is still showing
 
   if (isLoaded && !account) return <Navigate to="/login" replace />;
 
   return (
     <Page title="My account">
-      {rewards ? <Student key={rewards.account.user.id} {...rewards} /> : <AccountSkeleton />}
+      <Reveal label="Loading your account…" page="dashboard" isReady={rewards !== null} skeleton={<AccountBones />}>
+        {rewards && <Student key={rewards.account.user.id} {...rewards} />}
+      </Reveal>
     </Page>
   );
 }
 
-/** The name and the level, which are at the top. */
-function AccountSkeleton() {
+/** The name, the level, the badges, the reports and the leaderboard. */
+function AccountBones() {
   return (
-    <Skeleton label="Loading your account…">
-      <div className="flex flex-col gap-6 md:gap-8">
-        <div className="orbit-card">
-          <Bone className="!h-5 w-2/5" />
-          <Bone className="mt-2 w-3/5" />
-        </div>
-        <div className="orbit-card">
-          <Bone className="w-20" />
-          <Bone className="!h-7 w-2/5" />
-          <Bone className="mt-8 w-full" />
-          <Bone className="mt-4 w-1/2" />
-        </div>
+    <>
+      <div className="orbit-card">
+        <Bone className="!h-5 w-2/5" />
+        <Bone className="mt-2 w-3/5" />
       </div>
-    </Skeleton>
+      <div className="orbit-card">
+        <Bone className="w-20" />
+        <Bone className="!h-7 w-2/5" />
+        <Bone className="mt-8 w-full" />
+        <Bone className="mt-4 w-1/2" />
+      </div>
+      <SectionBones><RowBones count={3} /></SectionBones>
+      <SectionBones><RowBones count={3} lines={1} /></SectionBones>
+      <SectionBones><RowBones count={5} lines={1} /></SectionBones>
+    </>
   );
 }
 
@@ -62,7 +67,7 @@ function AccountSkeleton() {
 function Student({ account, points, level, pointsToNextLevel }) {
   const { id, name, email, isAdmin } = account.user;
   const seen = useLastSeen(`seenRewards:${id}`, { points, badges: earnedBadges(account.badges) });
-  if (seen === undefined) return <AccountSkeleton />;
+  if (seen === undefined) return null; // Only for the moment it takes to read it from the phone
 
   return (
     <>
@@ -183,16 +188,18 @@ function Mark({ isNew, children }) {
   );
 }
 
-function Leaderboard() {
-  const { data, isError } = useQuery({ queryKey: queryKeys.leaderboard, queryFn: () => api('/leaderboard') });
+const useLeaderboard = (enabled = true) =>
+  useQuery({ queryKey: queryKeys.leaderboard, queryFn: () => api('/leaderboard'), enabled });
 
-  let body;
+function Leaderboard() {
+  const { data, isError } = useLeaderboard();
+
+  let body = null;
   if (isError && !data) body = <Empty>Connect to see the leaderboard.</Empty>;
-  else if (!data) body = <SkeletonRows label="Loading the leaderboard…" count={5} lines={1} />;
-  else if (data.leaders.length === 0) body = <Empty>No points yet.</Empty>;
-  else {
+  else if (data?.leaders.length === 0) body = <Empty>No points yet.</Empty>;
+  else if (data) {
     body = (
-      <ol className="orbit-list orbit-appear tabular-nums">
+      <ol className="orbit-list tabular-nums">
         {data.leaders.map((leader, index) => (
           <li key={index} className={`orbit-row flex justify-between gap-4 ${leader.isYou ? 'font-semibold' : ''}`}>
             <span className="min-w-0">
@@ -211,7 +218,7 @@ function Leaderboard() {
   }
   return (
     <Section title="Top reporters">
-      {body}
+      <Reveal label="Loading the leaderboard…" isReady={body !== null} skeleton={<RowBones count={5} lines={1} />}>{body}</Reveal>
       <p className="text-sm text-muted">Updated once a day, at midnight. Your points at the top of this page are always up to date.</p>
     </Section>
   );

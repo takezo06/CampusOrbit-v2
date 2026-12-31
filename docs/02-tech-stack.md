@@ -70,7 +70,7 @@ The API routes and their data are listed in the [design](superpowers/specs/2026-
 - **Points at the tap:** the phone adds what is waiting to the saved account. What the server has accepted is kept as an award on the phone until a newer account includes it, so the total does not dip.
 - **Motion:** use `play` in `FRONTEND/src/ui/motion.js`, which respects reduced motion. Import only from `motion/mini`, because the full library is about ten times larger.
 - **Arriving:** the direct children of `.orbit-enter` rise into place when a page opens (`Page` has it already). Add `.orbit-still` to a child that moves by itself.
-- **Loading:** hold the place of what is coming with `FRONTEND/src/ui/Skeleton.jsx`, in the same shape. It stays invisible for the first 150 ms, so what is already on the phone shows without a flash.
+- **Loading:** hold the place of what is coming with `FRONTEND/src/ui/Reveal.jsx` and shapes from `Skeleton.jsx`. When the content is ready, the skeleton slides away and the content rises into its place. The main pages show theirs for at least 0.6 seconds the first time each is opened. Otherwise it stays invisible for the first 150 ms, so what is already on the phone shows without a flash.
 
 ## Security
 

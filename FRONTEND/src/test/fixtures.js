@@ -7,6 +7,9 @@ export const stops = [
   { id: 2, name: 'Library', description: '', lat: null, lng: null, sightings: [], hasMore: false },
 ];
 
+/** What GET /admin/fares answers, and GET /transit as fares. */
+export const fares = { regular: 10, special: [{ stopIds: [1, 3], pesos: 15 }] };
+
 export const sighting = (overrides = {}) => ({
   id: 's1', stopId: 1, lat: null, lng: null, note: '', seenAt: Date.now() - 60_000, confirmations: 0, ...overrides,
 });

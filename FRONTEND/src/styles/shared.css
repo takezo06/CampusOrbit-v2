@@ -350,6 +350,8 @@
       background-color: rgb(var(--accent) / 0.08);
     }
 
+    /* Pointers hover over nothing while the theme fades, and the button would blink. */
+    :root[data-theme-change] .orbit-maroon .orbit-theme-button,
     .orbit-maroon .orbit-btn-quiet:hover {
       background-color: rgb(255 255 255 / 0.12);
     }
@@ -429,6 +431,24 @@
     opacity: 0;
   }
 
+  /* app/ThemeButton.jsx. One icon turns away while the other turns in, both the same way round. */
+  .orbit-theme-icon {
+    transition: transform 600ms theme('transitionTimingFunction.orbit'), opacity 200ms 100ms ease-out;
+  }
+
+  /* Gone before the other one shows, so the two never mix. */
+  .orbit-theme-icon[data-active='false'] {
+    transition-duration: 600ms, 120ms;
+    transition-delay: 0ms;
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.4);
+  }
+
+  /* The moon waits on the other side. */
+  .orbit-theme-icon + .orbit-theme-icon[data-active='false'] {
+    transform: rotate(90deg) scale(0.4);
+  }
+
   /* app/Navbar.jsx sets clip-path, which is the shape. */
   .orbit-nav-marker {
     transition: clip-path 300ms theme('transitionTimingFunction.orbit'), opacity 200ms ease-out;
@@ -503,11 +523,18 @@
       transition-property: opacity;
     }
 
+    .orbit-theme-icon,
+    .orbit-theme-icon[data-active='false'] {
+      transition: opacity 150ms ease-out;
+    }
+
     .orbit-message {
       transition: opacity 200ms ease-out, display 200ms allow-discrete;
     }
 
     .orbit-tab-fill[data-active='false'],
+    .orbit-theme-icon[data-active='false'],
+    .orbit-theme-icon + .orbit-theme-icon[data-active='false'],
     .orbit-message[hidden] {
       transform: none;
     }
@@ -880,30 +907,23 @@
   }
 }
 
-/* Switching the theme. The whole screen is one picture, so the header and tab bar change with the page, and the
-   new theme opens over the old one from the button. ui/useTheme.js sets data-theme-change and the variables. */
-:root[data-theme-change] * {
+/* Switching the theme. The new theme fades in over the old one as one picture, so the header and tab bar change
+   with the page. Only the button stays apart, because its icon moves meanwhile. ui/useTheme.js sets
+   data-theme-change. */
+:root[data-theme-change] *:not(.orbit-theme-button) {
   view-transition-name: none !important;
 }
 
+:root[data-theme-change] .orbit-theme-button {
+  view-transition-name: orbit-theme-button;
+}
+
 :root[data-theme-change]::view-transition-old(root) {
-  animation: none;
+  animation: none; /* Stays underneath, so the page never turns see-through */
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  :root[data-theme-change]::view-transition-new(root) {
-    animation: orbit-theme-open 450ms ease-in-out both;
-  }
-}
-
-@keyframes orbit-theme-open {
-  from {
-    clip-path: circle(0 at var(--theme-from));
-  }
-
-  to {
-    clip-path: circle(var(--theme-radius) at var(--theme-from));
-  }
+:root[data-theme-change]::view-transition-new(root) {
+  animation: orbit-fade 350ms ease-in-out both;
 }
 
 @keyframes orbit-page-out {

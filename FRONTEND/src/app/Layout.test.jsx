@@ -128,7 +128,7 @@ it('switches the theme and renames the button', async () => {
   expect(await screen.findByRole('button', { name: 'Switch to dark mode' })).toBeInTheDocument();
 });
 
-it('opens the new theme from the button where the browser can', async () => {
+it('fades to the new theme where the browser can', async () => {
   const user = userEvent.setup();
   const root = document.documentElement;
   let end;

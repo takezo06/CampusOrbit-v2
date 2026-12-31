@@ -31,6 +31,7 @@
     --wash: 236 236 240;
     --accent: var(--maroon); /* Links, error text and focus outlines */
     --fresh: 27 107 44;
+    --sweep: rgb(255 255 255 / 0.75); /* The light that crosses a skeleton */
   }
 
   :root[data-theme='dark'] {
@@ -44,6 +45,7 @@
     --wash: 44 44 46;
     --accent: 245 245 247;
     --fresh: 111 208 140;
+    --sweep: rgb(255 255 255 / 0.16);
   }
 
   @media (prefers-contrast: more) {

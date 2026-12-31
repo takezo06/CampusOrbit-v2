@@ -186,8 +186,7 @@ it('brings in the newest card first, and from less far when someone comes back t
   await screen.findByRole('heading', { name: 'Library' });
   expect(play.mock.calls.map(([card]) => within(card).getAllByRole('heading')[0].textContent)).toEqual(['Library', 'Gate 1']);
   const [newest, next] = play.mock.calls.map(([, , { delay }]) => delay);
-  expect(newest).toBe(0);
-  expect(next).toBeGreaterThan(0);
+  expect(next).toBeGreaterThan(newest);
   const { duration } = play.mock.calls[0][2];
 
   unmount();
@@ -196,4 +195,5 @@ it('brings in the newest card first, and from less far when someone comes back t
   await screen.findByRole('heading', { name: 'Library' });
   expect(play).toHaveBeenCalledTimes(2);
   expect(play.mock.calls[0][2].duration).toBeLessThan(duration);
+  expect(play.mock.calls[0][2].delay).toBe(0); // Only the skeleton of the first visit is worth waiting for
 });

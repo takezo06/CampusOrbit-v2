@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import DriverPhoto from '@/drivers/DriverPhoto';
 import { formatClock, formatDateTime } from '@/lib/time';
 import { play } from '@/ui/motion';
-import Skeleton, { Bone } from '@/ui/Skeleton';
+import { Bone } from '@/ui/Skeleton';
 import { useReorder } from '@/ui/useReorder';
 import AgeBadge from './AgeBadge';
 import ConfirmButton from './ConfirmButton';
@@ -31,22 +31,21 @@ function useCardKeys(vehicles) {
 
 /** The newest sighting comes first. When all are old, a card above them says so. The cards come in one by one, further when isArriving: the app was just opened */
 export default function VehicleList({ isArriving = false }) {
-  return <TransitGate skeleton={<CardsSkeleton />}>{(transit) => <Cards {...transit} isArriving={isArriving} />}</TransitGate>;
+  return <TransitGate skeleton={<CardBones />}>{(transit) => <Cards {...transit} isArriving={isArriving} />}</TransitGate>;
 }
 
-function CardsSkeleton() {
+/** The shapes of the cards. */
+export function CardBones() {
   return (
-    <Skeleton label="Loading sightings…">
-      <div className="grid items-start gap-4 md:grid-cols-2">
-        {['w-3/5', 'w-2/5', 'w-1/2'].map((width) => (
-          <div key={width} className="orbit-card flex flex-col gap-1">
-            <Bone className={`!h-7 ${width}`} />
-            <Bone className="w-4/5" />
-            <Bone className="mt-4 w-1/2" />
-          </div>
-        ))}
-      </div>
-    </Skeleton>
+    <div className="orbit-parts grid items-start gap-4 md:grid-cols-2">
+      {['w-3/5', 'w-2/5', 'w-1/2'].map((width) => (
+        <div key={width} className="orbit-card flex flex-col gap-1">
+          <Bone className={`!h-7 ${width}`} />
+          <Bone className="w-4/5" />
+          <Bone className="mt-4 w-1/2" />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -59,10 +58,11 @@ function Cards({ vehicles, stopName, now, isArriving }) {
   useReorder(list, [...(isNothingRecent ? ['nothing-recent'] : []), ...sorted.map(cardKey)]);
 
   useLayoutEffect(() => {
-    const [from, duration, step] = isArriving ? [28, 0.6, 0.09] : [12, 0.4, 0.05];
+    // When the app opens, the skeleton leaves first.
+    const [from, duration, step, wait] = isArriving ? [40, 0.6, 0.09, 0.16] : [12, 0.4, 0.05, 0];
     // The card inside each item, because useReorder moves the item itself.
     [...list.current.children].forEach(({ firstElementChild: card }, index) => {
-      const options = { duration, delay: step * Math.min(index, 5) };
+      const options = { duration, delay: wait + step * Math.min(index, 5) };
       play(card, { transform: [`translateY(${from}px)`, 'none'], opacity: [0, 1] }, options)?.finished.then(() => {
         // Otherwise the card would no longer give under a finger.
         card.style.transform = '';
@@ -72,7 +72,7 @@ function Cards({ vehicles, stopName, now, isArriving }) {
   }, [isArriving]);
 
   return (
-    <ul ref={list} className="grid list-none items-start gap-4 p-0 md:grid-cols-2">
+    <ul ref={list} className="orbit-still grid list-none items-start gap-4 p-0 md:grid-cols-2">
       {isNothingRecent && <NothingRecent />}
       {sorted.map((vehicle) => (
         <VehicleCard key={vehicle.id} cardKey={cardKey(vehicle)} vehicle={vehicle} stopName={stopName} now={now} isOld={isOld(vehicle)} />

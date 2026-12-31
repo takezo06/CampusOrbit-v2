@@ -10,7 +10,7 @@ export default function ThemeButton() {
       type="button"
       className="orbit-btn orbit-btn-quiet w-11 shrink-0 !px-0"
       aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-      onClick={toggle}
+      onClick={(event) => toggle(event.currentTarget)}
     >
       <Icon aria-hidden="true" className="h-6 w-6" />
     </button>
